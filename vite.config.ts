@@ -28,7 +28,7 @@ export default defineConfig({
         scope: '/sprout-and-spark/',
         display: 'fullscreen',
         display_override: ['fullscreen', 'standalone'],
-        orientation: 'landscape',
+        orientation: 'landscape-primary',
         background_color: '#FFF3D6',
         theme_color: '#FFF3D6',
         icons: [
