@@ -52,7 +52,7 @@ The player's decisions are: which creature to tap, when to press the egg, when t
 
 - James's PC runs **Windows**. Use PowerShell (or git bash). Paths use `\` in the shell but `/` in code and config.
 - Node: an LTS version. Package manager: **npm**. Do not switch to pnpm or yarn.
-- **Remote:** the GitHub repo is **NOT created yet.** It will be `jmitchell238/sprout-and-spark` (Pages site https://jmitchell238.github.io/sprout-and-spark/). Until James approves the final bead, **do not create a GitHub repo, do not add a remote, do not push.** Commit locally only. The deploy workflow is in `.github/workflows/deploy.yml` and will not run until a remote exists.
+- **Remote:** `origin` is `git@github.com:jmitchell238/sprout-and-spark.git` (public). Pages (GitHub Actions, `.github/workflows/deploy.yml`) serves https://jmitchell238.github.io/sprout-and-spark/. After each finished bead: bump GAME_VERSION, commit (no co-author lines), `git push origin main`, watch the deploy, check the live `js/config.js`. Never force-push or add another remote.
 - Windows line endings: `.gitattributes` is already set. Do not "fix" line endings across the repo.
 - Commit only files you meant to change (`git add <paths>`). Never commit `node_modules`, `dist` or secrets. Commit `.beads/issues.jsonl` with the bead; do not commit `.beads/embeddeddolt/`.
 
