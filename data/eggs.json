@@ -1,0 +1,13 @@
+{
+  "_note": "starter - James to approve",
+  "levelBelowBest": 2,
+  "minLevel": 1,
+  "luckyChance": 0.2,
+  "luckyLevelBonus": 1,
+  "elementWeights": {
+    "fire": 1,
+    "water": 1,
+    "earth": 1,
+    "air": 1
+  }
+}

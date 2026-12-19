@@ -1,0 +1,85 @@
+import { z } from 'zod';
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const shape = z.enum(['circle', 'triangle', 'square', 'diamond', 'star']);
+
+export const ElementSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  color: hexColor,
+  shape,
+  /** The element this one is strong against. */
+  beats: z.string().min(1),
+});
+
+export const ElementsFileSchema = z.object({
+  maxLevel: z.number().int().min(2),
+  powerPerLevel: z.number().positive(),
+  strengthMultiplier: z.number().positive(),
+  elements: z.array(ElementSchema).min(2),
+});
+
+export const CreatureSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  /** An element id, or 'hybrid'. */
+  element: z.string().min(1),
+  level: z.number().int().min(1),
+  power: z.number().positive(),
+  color: hexColor,
+  shape,
+  parents: z.tuple([z.string(), z.string()]).optional(),
+});
+
+export const CreaturesFileSchema = z.object({
+  creatures: z.array(CreatureSchema).min(1),
+  hybrids: z.array(CreatureSchema),
+});
+
+export const MixesFileSchema = z.object({
+  mixes: z.array(z.object({ a: z.string(), b: z.string(), result: z.string() })).min(1),
+});
+
+export const EggsFileSchema = z.object({
+  levelBelowBest: z.number().int().min(0),
+  minLevel: z.number().int().min(1),
+  luckyChance: z.number().min(0).max(1),
+  luckyLevelBonus: z.number().int().min(0),
+  elementWeights: z.record(z.string(), z.number().min(0)),
+});
+
+export const BoardFileSchema = z.object({
+  start: z.object({ cols: z.number().int().min(2), rows: z.number().int().min(2) }),
+  growth: z.array(z.object({ atFightLevel: z.number().int().min(1), cols: z.number().int().min(2), rows: z.number().int().min(2) })),
+});
+
+export const FightsFileSchema = z.object({
+  fightSeconds: z.number().positive(),
+  endless: z.object({ repeatLast: z.number().int().min(1), powerBonusPerLevel: z.number().min(0) }),
+  fights: z.array(
+    z.object({
+      level: z.number().int().min(1),
+      boss: z.boolean(),
+      powerMultiplier: z.number().positive(),
+      enemies: z.array(z.object({ element: z.string(), level: z.number().int().min(1) })).min(1),
+    }),
+  ),
+});
+
+export type ElementDef = z.infer<typeof ElementSchema>;
+export type Creature = z.infer<typeof CreatureSchema>;
+export type ElementsFile = z.infer<typeof ElementsFileSchema>;
+export type CreaturesFile = z.infer<typeof CreaturesFileSchema>;
+export type MixesFile = z.infer<typeof MixesFileSchema>;
+export type EggsFile = z.infer<typeof EggsFileSchema>;
+export type BoardFile = z.infer<typeof BoardFileSchema>;
+export type FightsFile = z.infer<typeof FightsFileSchema>;
+
+export interface GameData {
+  elements: ElementsFile;
+  creatures: CreaturesFile;
+  mixes: MixesFile;
+  eggs: EggsFile;
+  board: BoardFile;
+  fights: FightsFile;
+}

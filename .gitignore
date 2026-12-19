@@ -5,3 +5,30 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# dependencies / build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# logs
+npm-debug.log*
+*.log
+
+# art working files (source art lives in art/, big renders do not)
+art/out/
+art/cache/

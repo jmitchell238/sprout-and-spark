@@ -1,0 +1,91 @@
+import type { GameData } from './schema';
+
+/** Cross-file checks the schemas cannot do. Returns a list of problems; empty means the data is consistent. */
+export function crossCheck(data: GameData): string[] {
+  const problems: string[] = [];
+  const { elements, creatures, mixes, eggs, board, fights } = data;
+  const elementIds = new Set(elements.elements.map((e) => e.id));
+  const maxLevel = elements.maxLevel;
+
+  // Strength wheel: every element beats exactly one other, and every element is beaten by exactly one.
+  const beaten = new Map<string, number>();
+  for (const e of elements.elements) {
+    if (!elementIds.has(e.beats)) problems.push(`element ${e.id} beats unknown element ${e.beats}`);
+    if (e.beats === e.id) problems.push(`element ${e.id} beats itself`);
+    beaten.set(e.beats, (beaten.get(e.beats) ?? 0) + 1);
+  }
+  for (const id of elementIds) if (beaten.get(id) !== 1) problems.push(`element ${id} is beaten by ${beaten.get(id) ?? 0} elements, expected 1`);
+
+  // Creatures: every element has every level 1..maxLevel, ids unique, power doubles.
+  const ids = new Set<string>();
+  for (const c of [...creatures.creatures, ...creatures.hybrids]) {
+    if (ids.has(c.id)) problems.push(`duplicate creature id ${c.id}`);
+    ids.add(c.id);
+  }
+  for (const e of elementIds) {
+    for (let level = 1; level <= maxLevel; level++) {
+      const found = creatures.creatures.filter((c) => c.element === e && c.level === level);
+      if (found.length !== 1) {
+        problems.push(`element ${e} level ${level}: expected 1 creature, found ${found.length}`);
+        continue;
+      }
+      const expected = elements.powerPerLevel ** (level - 1);
+      if (found[0]!.power !== expected) problems.push(`${found[0]!.id} power ${found[0]!.power}, expected ${expected}`);
+    }
+  }
+  for (const c of creatures.creatures) if (!elementIds.has(c.element)) problems.push(`creature ${c.id} has unknown element ${c.element}`);
+
+  // Hybrids and mixes line up, every pair of different elements has exactly one mix.
+  const hybridIds = new Set(creatures.hybrids.map((h) => h.id));
+  for (const h of creatures.hybrids) {
+    if (h.element !== 'hybrid') problems.push(`hybrid ${h.id} must have element 'hybrid'`);
+    if (!h.parents) problems.push(`hybrid ${h.id} has no parents`);
+  }
+  const pairKey = (a: string, b: string): string => [a, b].sort().join('+');
+  const seenPairs = new Set<string>();
+  const usedResults = new Set<string>();
+  for (const m of mixes.mixes) {
+    if (!elementIds.has(m.a) || !elementIds.has(m.b)) problems.push(`mix ${m.a}+${m.b} uses an unknown element`);
+    if (m.a === m.b) problems.push(`mix ${m.a}+${m.b} mixes an element with itself`);
+    if (!hybridIds.has(m.result)) problems.push(`mix ${m.a}+${m.b} makes unknown hybrid ${m.result}`);
+    const key = pairKey(m.a, m.b);
+    if (seenPairs.has(key)) problems.push(`mix ${key} listed twice`);
+    seenPairs.add(key);
+    usedResults.add(m.result);
+    const hybrid = creatures.hybrids.find((h) => h.id === m.result);
+    if (hybrid?.parents && pairKey(hybrid.parents[0], hybrid.parents[1]) !== key) problems.push(`hybrid ${m.result} parents do not match its mix`);
+  }
+  const ids2 = [...elementIds];
+  for (let i = 0; i < ids2.length; i++) for (let j = i + 1; j < ids2.length; j++) if (!seenPairs.has(pairKey(ids2[i]!, ids2[j]!))) problems.push(`no mix for ${ids2[i]}+${ids2[j]}`);
+  for (const h of hybridIds) if (!usedResults.has(h)) problems.push(`hybrid ${h} is not the result of any mix`);
+
+  // Eggs.
+  for (const e of Object.keys(eggs.elementWeights)) if (!elementIds.has(e)) problems.push(`egg weight for unknown element ${e}`);
+  if (![...elementIds].some((e) => (eggs.elementWeights[e] ?? 0) > 0)) problems.push('no element can hatch from an egg');
+
+  // Board growth goes up and never shrinks.
+  let cols = board.start.cols;
+  let rows = board.start.rows;
+  let lastAt = 0;
+  for (const g of board.growth) {
+    if (g.atFightLevel <= lastAt) problems.push(`board growth at ${g.atFightLevel} is out of order`);
+    if (g.cols < cols || g.rows < rows) problems.push(`board shrinks at fight level ${g.atFightLevel}`);
+    cols = g.cols;
+    rows = g.rows;
+    lastAt = g.atFightLevel;
+  }
+
+  // Fights: 1..N in order, enemies exist, a boss every 10 (and only then).
+  fights.fights.forEach((f, i) => {
+    if (f.level !== i + 1) problems.push(`fight at index ${i} has level ${f.level}, expected ${i + 1}`);
+    if (f.boss !== (f.level % 10 === 0)) problems.push(`fight ${f.level}: boss flag should be ${f.level % 10 === 0}`);
+    for (const en of f.enemies) {
+      if (!elementIds.has(en.element)) problems.push(`fight ${f.level}: unknown enemy element ${en.element}`);
+      if (en.level > maxLevel) problems.push(`fight ${f.level}: enemy level ${en.level} above max ${maxLevel}`);
+    }
+  });
+  if (fights.fights.length < 30) problems.push(`only ${fights.fights.length} hand-made fights, expected at least 30`);
+  if (fights.endless.repeatLast > fights.fights.length) problems.push('endless.repeatLast is longer than the fight list');
+
+  return problems;
+}

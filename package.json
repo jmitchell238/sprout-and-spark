@@ -1,0 +1,29 @@
+{
+  "name": "sprout-and-spark",
+  "private": true,
+  "license": "UNLICENSED",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "make:icons": "node tools/make-icons.mjs"
+  },
+  "dependencies": {
+    "idb-keyval": "6.3.0",
+    "phaser": "4.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "5.1.2"
+  }
+}

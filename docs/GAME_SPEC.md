@@ -1,0 +1,106 @@
+# Sprout & Spark - game spec
+
+The design (`docs/superpowers/specs/2026-12-19-sprout-and-spark-design.md`) says what the game is. This file says how it plays, with numbers. **Every number here is a starter. James to approve.** The numbers live in `data/*.json`; if this file and the data disagree, stop and ask.
+
+## 1. Elements
+
+Four elements (`data/elements.json`). Fire's first creature is called Spark and Earth's first is called Sprout; the four are:
+
+| Id | Name | Placeholder color | Placeholder shape |
+|---|---|---|---|
+| fire | Fire | orange | triangle |
+| water | Water | blue | circle |
+| earth | Earth | green | square |
+| air | Air | lavender | diamond |
+
+Each element has levels **1..10** (starter - James to approve). Every level is its own named creature (`data/creatures.json`), drawn bigger and fancier than the one before. Level 10 is the top; two level 10s do not merge.
+
+| Level | Fire | Water | Earth | Air |
+|---|---|---|---|---|
+| 1 | Spark | Drip | Sprout | Puff |
+| 2 | Flicker | Splash | Seedling | Breeze |
+| 3 | Ember | Bubble | Pebble | Feather |
+| 4 | Cinder | Puddle | Moss | Gust |
+| 5 | Blaze | Ripple | Bramble | Whirl |
+| 6 | Torchtail | Wavelet | Boulder | Swoop |
+| 7 | Sunfox | Tidepup | Rootbear | Skyfin |
+| 8 | Flamewing | Reefray | Cliffram | Cloudbird |
+| 9 | Magmaroar | Stormwhale | Crystaling | Galewing |
+| 10 | Solar Phoenix | Ocean Serpent | Mountain Giant | Storm Eagle |
+
+These names are placeholders for James to react to.
+
+## 2. Power
+
+Each level is worth **2x** the level below (starter - James to approve): power = 2^(level - 1), so level 1 is 1 and level 10 is 512. A hybrid at level L has power 1.5 x 2^(L - 1) (starter).
+
+## 3. The board
+
+- Starts **4 x 3** (starter). It grows with fight level (`data/board.json`): 4 x 4 at fight level 4, 5 x 4 at 8, 5 x 5 at 14 (starter).
+- Every cell is a touch target of at least 110 x 110 world units. World is 1600 x 1200, landscape.
+- Pieces keep their row and column when the grid grows.
+
+## 4. Merging
+
+- **Tap** a creature. Its **nearest match** (same element or hybrid, same level; ties go to the lower cell number) hops to the tapped cell and the two become one creature one level higher, there.
+- **Drag** one creature onto another does the same, and the child picks the partner.
+- **Chains.** After a merge, if the new creature has a match anywhere, it merges again, and repeats. Chains only join identical creatures; they never start a mix.
+- A creature with no match and no mix partner does nothing when tapped. Creatures that can be tapped glow softly.
+- Level 10 does not merge further.
+
+## 5. Mixes
+
+Two **different elements at the same level** can mix (`data/mixes.json`). The mix makes a **hybrid** one level up, like a normal merge does. If a same-creature match exists, it is used before a mix. Hybrids do not mix with anything; two identical hybrids merge like any other pair. Mixes need level 9 or lower (the result is level 10 or lower).
+
+| Mix | Hybrid |
+|---|---|
+| fire + water | Steam |
+| fire + earth | Lava |
+| fire + air | Lightning |
+| water + earth | Mud |
+| water + air | Rain Cloud |
+| earth + air | Dust Bunny |
+
+(All starter - James to approve. Open question for James: should a hybrid be one creature kind that levels up, as built, or six hybrids times ten levels each with their own picture?)
+
+## 6. Eggs
+
+One big egg button (`data/eggs.json`, starter - James to approve):
+
+- Pressing it fills **every empty cell** with a hatched creature, in one tap. No coins, no cooldown shown as a number; the button simply works whenever there is an empty cell.
+- Each egg picks an element evenly at random (equal weights).
+- Hatch level = (best level reached of that element) - 2, never below 1.
+- **Lucky egg:** 20% of eggs hatch one level higher (capped at 10), with gold sparkle.
+- A full board: pressing the egg only wiggles it.
+
+## 7. Fights
+
+(Starter - James to approve.)
+
+- Big sword-picture button. The team is the creatures on the board, and the enemy team shows small at the top.
+- About **10 seconds** of automatic battle at fast speed. A skip button is always there.
+- Strength wheel: **water > fire > earth > air > water**. The stronger side deals 1.5x damage. Shown with big, clear effects, no text.
+- Enemy teams for fight levels 1..30 are in `data/fights.json`: about 1 enemy at the start up to 4, enemy creature level rising 1 every 3 fights to 10, and a **boss every 10** (one enemy, one level higher, 3x power). After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap.
+- **Win:** stars and the next fight level on the map.
+- **Too weak:** the child gets one free lucky egg and can try again. Nothing is lost, nobody sees "you lose".
+
+## 8. Map and book
+
+- The map is a path of fight levels with a boss every 10. Endless after the hand-made ones.
+- First time a creature is made: a big reveal, then it goes in the **book**. The book has a page per element (and a page for hybrids) with silhouettes for creatures not found yet.
+
+## 9. Daily gift
+
+One lucky egg a day, no streak, nothing lost by missing days. The day comes from the device date, read by the platform layer, never by the sim.
+
+## 10. Players and saves
+
+Each child is a face with a colored ring and has their own save. Saves are encoded with a checksum and a last-good copy, saved on every change (ported from Leafguard). Storage names all start with `sprout-and-spark` because every game shares the same origin.
+
+## 11. Kid rules
+
+No ads, purchases, accounts, trackers, streaks, pressure timers, loot-box feel or reading. Touch targets at least 110 world units. Original names and art only.
+
+## 12. Left to the builder (decided in the beads, James approves)
+
+Grid growth details, the enemy curve numbers, creature art and names, the sound, and how a hybrid is drawn at each level.

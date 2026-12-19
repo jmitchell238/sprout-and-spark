@@ -1,0 +1,35 @@
+{
+  "_note": "starter - James to approve. Two different elements at the same level L mix into the hybrid at level L+1 (so L can be 1..maxLevel-1).",
+  "mixes": [
+    {
+      "a": "fire",
+      "b": "water",
+      "result": "steam"
+    },
+    {
+      "a": "fire",
+      "b": "earth",
+      "result": "lava"
+    },
+    {
+      "a": "fire",
+      "b": "air",
+      "result": "lightning"
+    },
+    {
+      "a": "water",
+      "b": "earth",
+      "result": "mud"
+    },
+    {
+      "a": "water",
+      "b": "air",
+      "result": "rain_cloud"
+    },
+    {
+      "a": "earth",
+      "b": "air",
+      "result": "dust_bunny"
+    }
+  ]
+}

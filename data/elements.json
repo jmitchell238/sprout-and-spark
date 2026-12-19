@@ -1,0 +1,36 @@
+{
+  "_note": "starter - James to approve",
+  "maxLevel": 10,
+  "powerPerLevel": 2,
+  "strengthMultiplier": 1.5,
+  "elements": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "color": "#ff7043",
+      "shape": "triangle",
+      "beats": "earth"
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "color": "#42a5f5",
+      "shape": "circle",
+      "beats": "fire"
+    },
+    {
+      "id": "earth",
+      "name": "Earth",
+      "color": "#66bb6a",
+      "shape": "square",
+      "beats": "air"
+    },
+    {
+      "id": "air",
+      "name": "Air",
+      "color": "#b39ddb",
+      "shape": "diamond",
+      "beats": "water"
+    }
+  ]
+}

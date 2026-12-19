@@ -1,0 +1,317 @@
+import { describe, expect, it } from 'vitest';
+import {
+  canTap,
+  createBoard,
+  creaturesMade,
+  dragMerge,
+  eggLevel,
+  emptyCount,
+  findMatch,
+  gridForFightLevel,
+  resizeBoard,
+  spawnEggs,
+  tapMerge,
+  updateBest,
+  type Board,
+  type Cell,
+  type Rules,
+} from '../src/sim/board';
+import { mulberry32 } from '../src/sim/rng';
+
+const rules: Rules = {
+  maxLevel: 5,
+  mixes: [
+    { a: 'fire', b: 'water', result: 'steam' },
+    { a: 'fire', b: 'earth', result: 'lava' },
+  ],
+  egg: {
+    levelBelowBest: 2,
+    minLevel: 1,
+    luckyChance: 0.2,
+    luckyLevelBonus: 1,
+    elements: [
+      { id: 'fire', weight: 1 },
+      { id: 'water', weight: 1 },
+      { id: 'earth', weight: 1 },
+      { id: 'air', weight: 1 },
+    ],
+  },
+};
+
+/** Build a board from rows of 'kind:level' strings or '.' for empty. */
+function make(rowsText: string[][]): Board {
+  const rows = rowsText.length;
+  const cols = rowsText[0]!.length;
+  const cells: Cell[] = rowsText.flat().map((t) => {
+    if (t === '.') return null;
+    const [kind, level] = t.split(':');
+    return { kind: kind!, level: Number(level) };
+  });
+  return { cols, rows, cells };
+}
+
+describe('createBoard / resize / grid', () => {
+  it('starts empty', () => {
+    const b = createBoard(4, 3);
+    expect(b.cells).toHaveLength(12);
+    expect(emptyCount(b)).toBe(12);
+  });
+  it('resize keeps pieces in the same row and column and never shrinks', () => {
+    const b = make([
+      ['fire:1', '.'],
+      ['.', 'water:2'],
+    ]);
+    const bigger = resizeBoard(b, 3, 3);
+    expect(bigger.cols).toBe(3);
+    expect(bigger.cells[0]).toEqual({ kind: 'fire', level: 1 });
+    expect(bigger.cells[1 * 3 + 1]).toEqual({ kind: 'water', level: 2 });
+    expect(resizeBoard(bigger, 2, 2).cols).toBe(3);
+  });
+  it('gridForFightLevel follows the growth steps', () => {
+    const growth = [
+      { atFightLevel: 4, cols: 4, rows: 4 },
+      { atFightLevel: 8, cols: 5, rows: 4 },
+    ];
+    const start = { cols: 4, rows: 3 };
+    expect(gridForFightLevel(start, growth, 1)).toEqual(start);
+    expect(gridForFightLevel(start, growth, 4)).toEqual({ cols: 4, rows: 4 });
+    expect(gridForFightLevel(start, growth, 99)).toEqual({ cols: 5, rows: 4 });
+  });
+});
+
+describe('eggs', () => {
+  it('level is best minus 2, at least 1', () => {
+    expect(eggLevel('fire', {}, rules, false)).toBe(1);
+    expect(eggLevel('fire', { fire: 3 }, rules, false)).toBe(1);
+    expect(eggLevel('fire', { fire: 5 }, rules, false)).toBe(3);
+  });
+  it('lucky adds one and is capped at the top level', () => {
+    expect(eggLevel('fire', { fire: 5 }, rules, true)).toBe(4);
+    expect(eggLevel('fire', { fire: 99 }, rules, true)).toBe(5);
+    expect(eggLevel('fire', {}, rules, true)).toBe(2);
+  });
+  it('fills every empty cell and leaves creatures alone', () => {
+    const b = make([
+      ['fire:3', '.', '.'],
+      ['.', '.', 'air:2'],
+    ]);
+    const r = spawnEggs(b, mulberry32(1), {}, rules);
+    expect(emptyCount(r.board)).toBe(0);
+    expect(r.board.cells[0]).toEqual({ kind: 'fire', level: 3 });
+    expect(r.board.cells[5]).toEqual({ kind: 'air', level: 2 });
+    expect(r.events).toHaveLength(4);
+    expect(r.events.every((e) => e.type === 'hatch')).toBe(true);
+  });
+  it('is deterministic for a seed and does not change the input board', () => {
+    const b = createBoard(4, 3);
+    const a1 = spawnEggs(b, mulberry32(42), {}, rules);
+    const a2 = spawnEggs(b, mulberry32(42), {}, rules);
+    expect(a1.board).toEqual(a2.board);
+    expect(emptyCount(b)).toBe(12);
+    const other = spawnEggs(b, mulberry32(43), {}, rules);
+    expect(other.board).not.toEqual(a1.board);
+  });
+  it('about 1 in 5 is lucky over many eggs, and lucky ones are one level higher', () => {
+    const rng = mulberry32(7);
+    let lucky = 0;
+    let total = 0;
+    for (let n = 0; n < 200; n++) {
+      const r = spawnEggs(createBoard(5, 5), rng, { fire: 6, water: 6, earth: 6, air: 6 }, rules);
+      for (const e of r.events) {
+        if (e.type !== 'hatch') continue;
+        total++;
+        expect(e.level).toBe(e.lucky ? 5 : 4);
+        if (e.lucky) lucky++;
+      }
+    }
+    expect(lucky / total).toBeGreaterThan(0.17);
+    expect(lucky / total).toBeLessThan(0.23);
+  });
+  it('marks lucky pieces and uses every element', () => {
+    const r = spawnEggs(createBoard(5, 5), mulberry32(3), {}, rules);
+    expect(new Set(r.board.cells.map((c) => c!.kind)).size).toBe(4);
+    for (const e of r.events) if (e.type === 'hatch') expect(r.board.cells[e.index]!.lucky === true).toBe(e.lucky);
+  });
+  it('ignores elements with zero weight', () => {
+    const only: Rules = { ...rules, egg: { ...rules.egg, elements: [{ id: 'fire', weight: 0 }, { id: 'air', weight: 3 }] } };
+    const r = spawnEggs(createBoard(5, 5), mulberry32(5), {}, only);
+    expect(r.board.cells.every((c) => c!.kind === 'air')).toBe(true);
+  });
+  it('throws if nothing can hatch', () => {
+    const none: Rules = { ...rules, egg: { ...rules.egg, elements: [{ id: 'fire', weight: 0 }] } };
+    expect(() => spawnEggs(createBoard(2, 2), mulberry32(1), {}, none)).toThrow();
+  });
+});
+
+describe('tapMerge', () => {
+  it('merges the tapped creature with its match into one a level higher at the tapped cell', () => {
+    const b = make([['fire:1', 'air:1', 'fire:1']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'fire', level: 2 }, { kind: 'air', level: 1 }, null]);
+    expect(r.events).toEqual([{ type: 'merge', from: 2, to: 0, kind: 'fire', level: 2, chain: false }]);
+  });
+  it('picks the nearest match, ties to the lower index', () => {
+    const b = make([
+      ['fire:1', '.', 'fire:1'],
+      ['.', '.', '.'],
+      ['fire:1', '.', '.'],
+    ]);
+    expect(findMatch(b, 0, rules)).toBe(2);
+    const near = make([['fire:1', '.', 'fire:1', 'fire:1']]);
+    expect(findMatch(near, 3, rules)).toBe(2);
+    const far = make([['fire:1', '.', '.', 'fire:1', 'fire:1']]);
+    expect(findMatch(far, 0, rules)).toBe(3);
+  });
+  it('does nothing without a match', () => {
+    const b = make([['fire:1', 'fire:2', 'air:1']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board).toBe(b);
+    expect(r.events).toEqual([]);
+    expect(canTap(b, 0, rules)).toBe(false);
+  });
+  it('does nothing on an empty cell', () => {
+    const b = make([['.', 'fire:1']]);
+    expect(tapMerge(b, 0, rules).events).toEqual([]);
+  });
+  it('does not change the input board', () => {
+    const b = make([['fire:1', 'fire:1']]);
+    const before = JSON.stringify(b);
+    tapMerge(b, 0, rules);
+    expect(JSON.stringify(b)).toBe(before);
+  });
+  it('a top level creature does not merge any more', () => {
+    const b = make([['fire:5', 'fire:5']]);
+    expect(tapMerge(b, 0, rules).events).toEqual([]);
+    expect(canTap(b, 0, rules)).toBe(false);
+  });
+  it('chains: the new creature merges again if it has a match', () => {
+    const b = make([['fire:1', 'fire:1', 'fire:2', 'fire:3']]);
+    const r = tapMerge(b, 0, rules);
+    // 1+1 -> 2 at cell 0, then 2+2 -> 3 (cell 2 hops), then 3+3 -> 4 (cell 3 hops)
+    expect(r.board.cells).toEqual([{ kind: 'fire', level: 4 }, null, null, null]);
+    expect(r.events.map((e) => (e.type === 'merge' ? [e.level, e.chain] : null))).toEqual([
+      [2, false],
+      [3, true],
+      [4, true],
+    ]);
+  });
+  it('chain stops at the top level', () => {
+    const b = make([['fire:4', 'fire:4', 'fire:5']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'fire', level: 5 }, null, { kind: 'fire', level: 5 }]);
+  });
+  it('a lucky flag does not stick to the merged creature and does not block a match', () => {
+    const b: Board = { cols: 2, rows: 1, cells: [{ kind: 'fire', level: 1, lucky: true }, { kind: 'fire', level: 1 }] };
+    const r = tapMerge(b, 1, rules);
+    expect(r.board.cells).toEqual([null, { kind: 'fire', level: 2 }]);
+  });
+});
+
+describe('mixing', () => {
+  it('two different elements at the same level mix into the hybrid one level up', () => {
+    const b = make([['fire:2', 'water:2']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'steam', level: 3 }, null]);
+    expect(r.events).toEqual([{ type: 'mix', from: 1, to: 0, a: 'water', b: 'fire', kind: 'steam', level: 3 }]);
+  });
+  it('the mix table works in both directions', () => {
+    const b = make([['water:1', 'fire:1']]);
+    expect(tapMerge(b, 0, rules).board.cells[0]).toEqual({ kind: 'steam', level: 2 });
+  });
+  it('a same-creature match is preferred over a mix', () => {
+    const b = make([['fire:1', 'water:1', '.', 'fire:1']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells[0]).toEqual({ kind: 'fire', level: 2 });
+    expect(r.board.cells[1]).toEqual({ kind: 'water', level: 1 });
+  });
+  it('different levels do not mix', () => {
+    expect(tapMerge(make([['fire:1', 'water:2']]), 0, rules).events).toEqual([]);
+  });
+  it('pairs not in the table do not mix', () => {
+    expect(tapMerge(make([['water:1', 'earth:1']]), 0, rules).events).toEqual([]);
+  });
+  it('hybrids do not mix with anything, but two equal hybrids merge', () => {
+    expect(tapMerge(make([['steam:2', 'fire:2']]), 0, rules).events).toEqual([]);
+    const r = tapMerge(make([['steam:2', 'steam:2']]), 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'steam', level: 3 }, null]);
+  });
+  it('cannot mix past the top level', () => {
+    expect(tapMerge(make([['fire:5', 'water:5']]), 0, rules).events).toEqual([]);
+  });
+  it('a mix can start a chain with a matching hybrid', () => {
+    const b = make([['fire:1', 'water:1', 'steam:2']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'steam', level: 3 }, null, null]);
+    expect(r.events.map((e) => e.type)).toEqual(['mix', 'merge']);
+  });
+  it('a chain never turns into a mix', () => {
+    const b = make([['fire:1', 'fire:1', 'water:2']]);
+    const r = tapMerge(b, 0, rules);
+    expect(r.board.cells).toEqual([{ kind: 'fire', level: 2 }, null, { kind: 'water', level: 2 }]);
+  });
+  it('canTap is true for a match or a mix', () => {
+    expect(canTap(make([['fire:1', 'fire:1']]), 0, rules)).toBe(true);
+    expect(canTap(make([['fire:1', 'water:1']]), 1, rules)).toBe(true);
+  });
+});
+
+describe('dragMerge', () => {
+  it('the dragged creature lands on the target, so the child picks the partner', () => {
+    const b = make([['fire:1', 'fire:1', 'fire:1']]);
+    const r = dragMerge(b, 0, 2, rules);
+    expect(r.board.cells).toEqual([null, { kind: 'fire', level: 1 }, { kind: 'fire', level: 2 }]);
+  });
+  it('mixes by drag and refuses non-matches', () => {
+    expect(dragMerge(make([['fire:1', 'earth:1']]), 0, 1, rules).board.cells[1]).toEqual({ kind: 'lava', level: 2 });
+    const b = make([['fire:1', 'air:1']]);
+    expect(dragMerge(b, 0, 1, rules).board).toBe(b);
+    expect(dragMerge(b, 0, 0, rules).events).toEqual([]);
+  });
+});
+
+describe('progress helpers', () => {
+  it('updateBest raises pure element levels only', () => {
+    const best = updateBest(
+      { fire: 2 },
+      [
+        { type: 'merge', from: 1, to: 0, kind: 'fire', level: 3, chain: false },
+        { type: 'mix', from: 1, to: 0, a: 'fire', b: 'water', kind: 'steam', level: 4 },
+        { type: 'hatch', index: 2, kind: 'water', level: 1, lucky: false },
+      ],
+      rules,
+    );
+    expect(best).toEqual({ fire: 3, water: 1 });
+  });
+  it('updateBest never lowers a level', () => {
+    expect(updateBest({ fire: 4 }, [{ type: 'hatch', index: 0, kind: 'fire', level: 1, lucky: false }], rules)).toEqual({ fire: 4 });
+  });
+  it('creaturesMade lists each distinct creature once', () => {
+    const made = creaturesMade([
+      { type: 'hatch', index: 0, kind: 'fire', level: 1, lucky: false },
+      { type: 'hatch', index: 1, kind: 'fire', level: 1, lucky: false },
+      { type: 'merge', from: 1, to: 0, kind: 'fire', level: 2, chain: false },
+    ]);
+    expect(made).toEqual([{ kind: 'fire', level: 1 }, { kind: 'fire', level: 2 }]);
+  });
+});
+
+describe('a short play-through', () => {
+  it('eggs then repeated taps always keep the total creature count falling and never break the board', () => {
+    const rng = mulberry32(99);
+    let board = createBoard(4, 3);
+    let best = {};
+    for (let round = 0; round < 30; round++) {
+      const eggs = spawnEggs(board, rng, best, rules);
+      board = eggs.board;
+      best = updateBest(best, eggs.events, rules);
+      for (let i = 0; i < board.cells.length; i++) {
+        const before = board.cells.filter(Boolean).length;
+        const r = tapMerge(board, i, rules);
+        expect(r.board.cells.filter(Boolean).length).toBeLessThanOrEqual(before);
+        board = r.board;
+        best = updateBest(best, r.events, rules);
+      }
+      expect(board.cells).toHaveLength(12);
+    }
+  });
+});

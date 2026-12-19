@@ -1,0 +1,445 @@
+{
+  "_note": "starter - James to approve. Pure power = 2^(level-1). A hybrid is one kind; on the board it has a level and its power is power * 2^(level-1).",
+  "creatures": [
+    {
+      "id": "fire_1",
+      "name": "Spark",
+      "element": "fire",
+      "level": 1,
+      "power": 1,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_2",
+      "name": "Flicker",
+      "element": "fire",
+      "level": 2,
+      "power": 2,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_3",
+      "name": "Ember",
+      "element": "fire",
+      "level": 3,
+      "power": 4,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_4",
+      "name": "Cinder",
+      "element": "fire",
+      "level": 4,
+      "power": 8,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_5",
+      "name": "Blaze",
+      "element": "fire",
+      "level": 5,
+      "power": 16,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_6",
+      "name": "Torchtail",
+      "element": "fire",
+      "level": 6,
+      "power": 32,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_7",
+      "name": "Sunfox",
+      "element": "fire",
+      "level": 7,
+      "power": 64,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_8",
+      "name": "Flamewing",
+      "element": "fire",
+      "level": 8,
+      "power": 128,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_9",
+      "name": "Magmaroar",
+      "element": "fire",
+      "level": 9,
+      "power": 256,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "fire_10",
+      "name": "Solar Phoenix",
+      "element": "fire",
+      "level": 10,
+      "power": 512,
+      "color": "#ff7043",
+      "shape": "triangle"
+    },
+    {
+      "id": "water_1",
+      "name": "Drip",
+      "element": "water",
+      "level": 1,
+      "power": 1,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_2",
+      "name": "Splash",
+      "element": "water",
+      "level": 2,
+      "power": 2,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_3",
+      "name": "Bubble",
+      "element": "water",
+      "level": 3,
+      "power": 4,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_4",
+      "name": "Puddle",
+      "element": "water",
+      "level": 4,
+      "power": 8,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_5",
+      "name": "Ripple",
+      "element": "water",
+      "level": 5,
+      "power": 16,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_6",
+      "name": "Wavelet",
+      "element": "water",
+      "level": 6,
+      "power": 32,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_7",
+      "name": "Tidepup",
+      "element": "water",
+      "level": 7,
+      "power": 64,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_8",
+      "name": "Reefray",
+      "element": "water",
+      "level": 8,
+      "power": 128,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_9",
+      "name": "Stormwhale",
+      "element": "water",
+      "level": 9,
+      "power": 256,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "water_10",
+      "name": "Ocean Serpent",
+      "element": "water",
+      "level": 10,
+      "power": 512,
+      "color": "#42a5f5",
+      "shape": "circle"
+    },
+    {
+      "id": "earth_1",
+      "name": "Sprout",
+      "element": "earth",
+      "level": 1,
+      "power": 1,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_2",
+      "name": "Seedling",
+      "element": "earth",
+      "level": 2,
+      "power": 2,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_3",
+      "name": "Pebble",
+      "element": "earth",
+      "level": 3,
+      "power": 4,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_4",
+      "name": "Moss",
+      "element": "earth",
+      "level": 4,
+      "power": 8,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_5",
+      "name": "Bramble",
+      "element": "earth",
+      "level": 5,
+      "power": 16,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_6",
+      "name": "Boulder",
+      "element": "earth",
+      "level": 6,
+      "power": 32,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_7",
+      "name": "Rootbear",
+      "element": "earth",
+      "level": 7,
+      "power": 64,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_8",
+      "name": "Cliffram",
+      "element": "earth",
+      "level": 8,
+      "power": 128,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_9",
+      "name": "Crystaling",
+      "element": "earth",
+      "level": 9,
+      "power": 256,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "earth_10",
+      "name": "Mountain Giant",
+      "element": "earth",
+      "level": 10,
+      "power": 512,
+      "color": "#66bb6a",
+      "shape": "square"
+    },
+    {
+      "id": "air_1",
+      "name": "Puff",
+      "element": "air",
+      "level": 1,
+      "power": 1,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_2",
+      "name": "Breeze",
+      "element": "air",
+      "level": 2,
+      "power": 2,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_3",
+      "name": "Feather",
+      "element": "air",
+      "level": 3,
+      "power": 4,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_4",
+      "name": "Gust",
+      "element": "air",
+      "level": 4,
+      "power": 8,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_5",
+      "name": "Whirl",
+      "element": "air",
+      "level": 5,
+      "power": 16,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_6",
+      "name": "Swoop",
+      "element": "air",
+      "level": 6,
+      "power": 32,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_7",
+      "name": "Skyfin",
+      "element": "air",
+      "level": 7,
+      "power": 64,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_8",
+      "name": "Cloudbird",
+      "element": "air",
+      "level": 8,
+      "power": 128,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_9",
+      "name": "Galewing",
+      "element": "air",
+      "level": 9,
+      "power": 256,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    },
+    {
+      "id": "air_10",
+      "name": "Storm Eagle",
+      "element": "air",
+      "level": 10,
+      "power": 512,
+      "color": "#b39ddb",
+      "shape": "diamond"
+    }
+  ],
+  "hybrids": [
+    {
+      "id": "steam",
+      "name": "Steam",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "fire",
+        "water"
+      ],
+      "color": "#cfd8dc",
+      "shape": "star"
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "fire",
+        "earth"
+      ],
+      "color": "#d84315",
+      "shape": "star"
+    },
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "fire",
+        "air"
+      ],
+      "color": "#fdd835",
+      "shape": "star"
+    },
+    {
+      "id": "mud",
+      "name": "Mud",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "water",
+        "earth"
+      ],
+      "color": "#8d6e63",
+      "shape": "star"
+    },
+    {
+      "id": "rain_cloud",
+      "name": "Rain Cloud",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "water",
+        "air"
+      ],
+      "color": "#5c6bc0",
+      "shape": "star"
+    },
+    {
+      "id": "dust_bunny",
+      "name": "Dust Bunny",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "earth",
+        "air"
+      ],
+      "color": "#d7ccc8",
+      "shape": "star"
+    }
+  ]
+}
