@@ -1,0 +1,81 @@
+import type { BestLevels, Board, Cell } from '../sim/board';
+
+export const SAVE_VERSION = 1;
+
+/** One player's save. `board` is null until the first board is stored (the scene then makes a fresh one). */
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  /** Best level reached per element. */
+  best: BestLevels;
+  /** Creatures found, as "kind:level" (for the book). */
+  found: string[];
+  fightLevel: number;
+  stars: number;
+  board: Board | null;
+}
+
+export function defaultSave(): SaveData {
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, board: null };
+}
+
+const MAX_SIDE = 12;
+const MAX_LEVEL = 99;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function wholeNumber(value: unknown, min: number, max: number): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+function readCell(value: unknown): Cell | undefined {
+  if (value === null) return null;
+  if (!isRecord(value)) return undefined;
+  const level = wholeNumber(value.level, 1, MAX_LEVEL);
+  if (typeof value.kind !== 'string' || value.kind === '' || level === null) return undefined;
+  return value.lucky === true ? { kind: value.kind, level, lucky: true } : { kind: value.kind, level };
+}
+
+/** A stored board, or null when it is missing or does not make sense (the scene then starts a fresh one). */
+export function readBoard(value: unknown): Board | null {
+  if (!isRecord(value)) return null;
+  const cols = wholeNumber(value.cols, 1, MAX_SIDE);
+  const rows = wholeNumber(value.rows, 1, MAX_SIDE);
+  if (cols === null || rows === null || !Array.isArray(value.cells) || value.cells.length !== cols * rows) return null;
+  const cells: Cell[] = [];
+  for (const raw of value.cells as unknown[]) {
+    const cell = readCell(raw);
+    if (cell === undefined) return null;
+    cells.push(cell);
+  }
+  return { cols, rows, cells };
+}
+
+/**
+ * Turn anything that was stored into a complete save: missing or broken fields get their defaults, so older or
+ * partial saves still load. Returns null only when the value is not an object at all.
+ */
+export function migrateSave(raw: unknown): SaveData | null {
+  if (!isRecord(raw)) return null;
+  const save = defaultSave();
+  if (isRecord(raw.best)) {
+    for (const [kind, level] of Object.entries(raw.best)) {
+      const n = wholeNumber(level, 1, MAX_LEVEL);
+      if (n !== null) save.best[kind] = n;
+    }
+  }
+  if (Array.isArray(raw.found)) {
+    const seen = new Set<string>();
+    for (const item of raw.found as unknown[]) {
+      if (typeof item === 'string' && /^[a-z0-9_]+:\d+$/.test(item) && !seen.has(item)) {
+        seen.add(item);
+        save.found.push(item);
+      }
+    }
+  }
+  save.fightLevel = wholeNumber(raw.fightLevel, 1, 1_000_000) ?? 1;
+  save.stars = wholeNumber(raw.stars, 0, 1_000_000_000) ?? 0;
+  save.board = readBoard(raw.board);
+  return save;
+}

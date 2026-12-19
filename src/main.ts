@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { BoardScene } from './render/scenes/BoardScene';
 import { BootScene } from './render/scenes/BootScene';
+import { PickerScene } from './render/scenes/PickerScene';
+import { gameSave } from './save/device';
 import { fitScale } from './render/scale';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -9,7 +11,7 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#fff3d6',
   banner: false,
   scale: fitScale(),
-  scene: [BootScene, BoardScene],
+  scene: [BootScene, PickerScene, BoardScene],
 };
 
 const game = new Phaser.Game(config);
@@ -17,3 +19,10 @@ const game = new Phaser.Game(config);
 if (import.meta.env.DEV) {
   (window as unknown as { __sproutAndSpark: Phaser.Game }).__sproutAndSpark = game;
 }
+
+// Write any waiting save when the page is hidden or closed (the save is otherwise written a moment after each change).
+const flushSave = (): void => void gameSave().then((store) => store.flush());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSave();
+});
+window.addEventListener('pagehide', flushSave);

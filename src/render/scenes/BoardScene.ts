@@ -17,6 +17,8 @@ import {
   type Piece,
   type Rules,
 } from '../../sim/board';
+import type { SaveStore } from '../../save/saveStore';
+import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { rulesFromData } from '../../sim/rules';
 import {
@@ -114,6 +116,9 @@ export class BoardScene extends Phaser.Scene {
   private board!: Board;
   private best: BestLevels = {};
   private found = new Set<string>();
+  /** The loaded save; fields this scene does not change yet (fight level, stars) are written back as they were. */
+  private saved: SaveData = defaultSave();
+  private store: SaveStore | null = null;
   private rng: () => number = mulberry32(1);
   private slotLayer!: Phaser.GameObjects.Container;
   private pieceLayer!: Phaser.GameObjects.Container;
@@ -135,11 +140,22 @@ export class BoardScene extends Phaser.Scene {
     super('Board');
   }
 
+  init(data: { save?: SaveData }): void {
+    this.saved = data?.save ?? defaultSave();
+  }
+
   create(): void {
     this.data_ = this.registry.get('data') as GameData;
     this.rules = rulesFromData(this.data_);
-    const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, 1);
-    this.board = createBoard(grid.cols, grid.rows);
+    this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
+    const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
+    this.board = this.saved.board ? resizeBoard(this.saved.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);
+    this.best = { ...this.saved.best };
+    this.found = new Set(this.saved.found);
+    this.views.clear();
+    this.eggState = null;
+    this.drag = null;
+    this.busy = false;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, WORLD_WIDTH, WORLD_HEIGHT, 0xfff3d6);
@@ -327,6 +343,11 @@ export class BoardScene extends Phaser.Scene {
     return this.layout.cell * (0.26 + 0.022 * piece.level);
   }
 
+  /** Hand the current state to the save store (it writes a moment later, or at once when the page hides). */
+  private persist(): void {
+    this.store?.save({ ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board });
+  }
+
   /** Throw away any running animation and show the true board. Called before every new action. */
   private settle(): void {
     if (!this.busy && this.drag === null) return;
@@ -459,6 +480,7 @@ export class BoardScene extends Phaser.Scene {
     this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
+    this.persist();
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;
     const gen = ++this.generation;
@@ -680,5 +702,6 @@ export class BoardScene extends Phaser.Scene {
     this.board = resizeBoard(this.board, cols, rows);
     this.buildGrid();
     this.reconcile();
+    this.persist();
   }
 }

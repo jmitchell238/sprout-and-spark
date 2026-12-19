@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { loadGameData } from '../../data/load';
+import { gameSave } from '../../save/device';
 
-/** Loads and checks the data files, then starts the board. Placeholder art needs no loading. */
+/** Loads and checks the data files and the player list, then shows the player picker. Placeholder art needs no loading. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -10,6 +11,10 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const data = loadGameData();
     this.registry.set('data', data);
-    this.scene.start('Board');
+    void gameSave().then(async (store) => {
+      await store.loadProfiles();
+      this.registry.set('saveStore', store);
+      this.scene.start('Picker');
+    });
   }
 }

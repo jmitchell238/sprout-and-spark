@@ -1,0 +1,240 @@
+import { describe, expect, it, test } from 'vitest';
+import { buildBackup, parseBackup } from '../src/save/backup';
+import { BLOB_PREFIX, encodeBlob } from '../src/save/codec';
+import { SAVE_PREFIX, storageKey } from '../src/save/keys';
+import { saveKeyFor } from '../src/save/profiles';
+import { SAVE_DEBOUNCE_MS, createSaveStore, type BlobStore, type Later } from '../src/save/saveStore';
+import { defaultSave, migrateSave, readBoard, type SaveData } from '../src/save/types';
+
+function memory(): BlobStore & { data: Map<string, unknown> } {
+  const data = new Map<string, unknown>();
+  return {
+    data,
+    async get(key) {
+      return data.get(key);
+    },
+    async set(key, value) {
+      data.set(key, value);
+    },
+  };
+}
+
+function manualLater(): { later: Later; run(): void; count(): number } {
+  const jobs: (() => void)[] = [];
+  return {
+    later: (job) => void jobs.push(job),
+    run: () => jobs.splice(0).forEach((j) => j()),
+    count: () => jobs.length,
+  };
+}
+
+function sample(): SaveData {
+  return {
+    version: 1,
+    best: { fire: 4, water: 2 },
+    found: ['fire:1', 'fire:4', 'steam:3'],
+    fightLevel: 7,
+    stars: 12,
+    board: { cols: 2, rows: 2, cells: [{ kind: 'fire', level: 3 }, null, { kind: 'water', level: 2, lucky: true }, null] },
+  };
+}
+
+describe('migrate and default', () => {
+  test('default save: fight level 1, no stars, no board', () => {
+    expect(defaultSave()).toEqual({ version: 1, best: {}, found: [], fightLevel: 1, stars: 0, board: null });
+  });
+  test('an empty or partial object is filled with defaults', () => {
+    expect(migrateSave({})).toEqual(defaultSave());
+    expect(migrateSave({ stars: 5, best: { fire: 3 } })).toEqual({ ...defaultSave(), stars: 5, best: { fire: 3 } });
+  });
+  test('a full save is kept as it is', () => {
+    expect(migrateSave(sample())).toEqual(sample());
+  });
+  test('broken fields fall back one by one', () => {
+    const save = migrateSave({ best: { fire: 'x', air: 2 }, found: ['fire:1', 'fire:1', 5, 'bad'], fightLevel: -3, stars: 1.5, board: { cols: 2, rows: 2, cells: [] } });
+    expect(save).toEqual({ ...defaultSave(), best: { air: 2 }, found: ['fire:1'] });
+  });
+  test('not an object is refused', () => {
+    expect(migrateSave(null)).toBeNull();
+    expect(migrateSave('x')).toBeNull();
+    expect(migrateSave([])).toBeNull();
+  });
+  test('board reading checks size and cells', () => {
+    expect(readBoard(sample().board)).toEqual(sample().board);
+    expect(readBoard({ cols: 2, rows: 1, cells: [null, { kind: 'fire', level: 0 }] })).toBeNull();
+    expect(readBoard({ cols: 2, rows: 1, cells: [null] })).toBeNull();
+  });
+});
+
+describe('save store', () => {
+  async function setup() {
+    const mem = memory();
+    const timer = manualLater();
+    const store = createSaveStore(mem, memory(), timer.later);
+    await store.loadProfiles();
+    const player = (await store.addPlayer('earth'))!;
+    return { mem, timer, store, player };
+  }
+
+  it('a new player starts fresh, and a save comes back after a restart', async () => {
+    const { mem, store, player } = await setup();
+    expect(await store.select(player.id)).toEqual(defaultSave());
+    store.save(sample());
+    await store.flush();
+    const again = createSaveStore(mem, memory(), () => undefined);
+    const profiles = await again.loadProfiles();
+    expect(profiles.players.map((p) => p.id)).toEqual([player.id]);
+    expect(profiles.current).toBe(player.id);
+    expect(await again.select(player.id)).toEqual(sample());
+  });
+
+  it('writes wait for the debounce, a burst is one write, and flush writes at once', async () => {
+    const { mem, timer, store, player } = await setup();
+    await store.select(player.id);
+    const key = saveKeyFor(player.id);
+    store.save({ ...sample(), stars: 1 });
+    store.save({ ...sample(), stars: 2 });
+    store.save({ ...sample(), stars: 3 });
+    expect(timer.count()).toBe(1);
+    expect(SAVE_DEBOUNCE_MS).toBeLessThan(1000);
+    expect(mem.data.has(key)).toBe(false);
+    timer.run();
+    await store.idle();
+    expect(migrateSave(await readOf(mem, key))!.stars).toBe(3);
+    store.save({ ...sample(), stars: 9 });
+    await store.flush();
+    expect(migrateSave(await readOf(mem, key))!.stars).toBe(9);
+  });
+
+  it('saving with nobody picked does nothing', async () => {
+    const { mem, store } = await setup();
+    store.save(sample());
+    await store.flush();
+    expect([...mem.data.keys()].some((k) => k.includes('save.p'))).toBe(false);
+  });
+
+  it('keeps the previous valid save as last-good and falls back to it', async () => {
+    const { mem, store, player } = await setup();
+    await store.select(player.id);
+    store.save({ ...sample(), stars: 1 });
+    await store.flush();
+    store.save({ ...sample(), stars: 2 });
+    await store.flush();
+    const key = saveKeyFor(player.id);
+    expect(migrateSave(await readOf(mem, key + '.lastgood'))!.stars).toBe(1);
+    mem.data.set(key, 'SS1:garbage.00000000');
+    const again = createSaveStore(mem, memory(), () => undefined);
+    await again.loadProfiles();
+    expect((await again.select(player.id))!.stars).toBe(1);
+    expect(mem.data.get(key + '.corrupt')).toBe('SS1:garbage.00000000');
+  });
+
+  it('a corrupt main save does not replace a good last-good copy', async () => {
+    const { mem, store, player } = await setup();
+    await store.select(player.id);
+    store.save({ ...sample(), stars: 1 });
+    await store.flush();
+    store.save({ ...sample(), stars: 2 });
+    await store.flush();
+    const key = saveKeyFor(player.id);
+    mem.data.set(key, 'broken');
+    store.save({ ...sample(), stars: 3 });
+    await store.flush();
+    expect(migrateSave(await readOf(mem, key + '.lastgood'))!.stars).toBe(1);
+  });
+
+  it('starts fresh when both copies are bad, and never throws', async () => {
+    const { mem, store, player } = await setup();
+    const key = saveKeyFor(player.id);
+    mem.data.set(key, 'junk');
+    mem.data.set(key + '.lastgood', 'junk too');
+    expect(await store.select(player.id)).toEqual(defaultSave());
+    const broken: BlobStore = {
+      async get() {
+        throw new Error('no storage');
+      },
+      async set() {
+        throw new Error('no storage');
+      },
+    };
+    const dead = createSaveStore(broken, broken, () => undefined);
+    expect((await dead.loadProfiles()).players).toEqual([]);
+    expect(await dead.addPlayer('fire')).not.toBeNull();
+    await expect(dead.flush()).resolves.toBeUndefined();
+  });
+
+  it('a save in the other store is adopted when IndexedDB has nothing', async () => {
+    const primary = memory();
+    const fallback = memory();
+    fallback.data.set(storageKey('profiles'), encodeBlob({ players: [{ id: 'p1', face: 'fire', color: '#e53935' }], current: 'p1' }));
+    const store = createSaveStore(primary, fallback, () => undefined);
+    expect((await store.loadProfiles()).players).toHaveLength(1);
+  });
+
+  it('allows at most 4 players and keeps each save separate', async () => {
+    const mem = memory();
+    const store = createSaveStore(mem, memory(), () => undefined);
+    await store.loadProfiles();
+    for (const face of ['fire', 'water', 'earth', 'air'] as const) expect(await store.addPlayer(face)).not.toBeNull();
+    expect(await store.addPlayer('fire')).toBeNull();
+    await store.select('p1');
+    store.save({ ...sample(), stars: 1 });
+    await store.select('p2');
+    store.save({ ...sample(), stars: 2 });
+    await store.select('p1');
+    expect((await store.select('p1'))!.stars).toBe(1);
+    expect((await store.select('p2'))!.stars).toBe(2);
+    expect(await store.select('p9')).toBeNull();
+  });
+
+  it('every key written starts with the prefix', async () => {
+    const mem = memory();
+    const store = createSaveStore(mem, memory(), () => undefined);
+    await store.loadProfiles();
+    await store.addPlayer('fire');
+    await store.select('p1');
+    store.save(sample());
+    await store.flush();
+    store.save({ ...sample(), stars: 2 });
+    await store.flush();
+    mem.data.set(saveKeyFor('p1'), 'bad');
+    await createSaveStore(mem, memory(), () => undefined).select('p1');
+    expect(mem.data.size).toBeGreaterThanOrEqual(4);
+    for (const key of mem.data.keys()) expect(key.startsWith(SAVE_PREFIX)).toBe(true);
+  });
+});
+
+async function readOf(mem: BlobStore, key: string): Promise<unknown> {
+  const { decodeBlob } = await import('../src/save/codec');
+  const decoded = decodeBlob(await mem.get(key));
+  return decoded.ok ? decoded.value : undefined;
+}
+
+describe('backup', () => {
+  const player = { id: 'p2', face: 'air' as const, color: '#fbc02d' };
+  it('round-trips a player and a save as text', () => {
+    const text = buildBackup(player, sample(), '2026-12-19');
+    expect(text.startsWith(BLOB_PREFIX)).toBe(true);
+    expect(parseBackup(`  ${text}\n`)).toEqual({ ok: true, backup: { player, save: sample() }, createdAt: '2026-12-19' });
+  });
+  it('refuses tampered, foreign and empty text', () => {
+    const text = buildBackup(player, sample(), 'd');
+    expect(parseBackup(text.slice(0, -1) + (text.endsWith('0') ? '1' : '0')).ok).toBe(false);
+    expect(parseBackup(encodeBlob({ kind: 'other', version: 1 })).ok).toBe(false);
+    expect(parseBackup(encodeBlob([1])).ok).toBe(false);
+    expect(parseBackup('').ok).toBe(false);
+  });
+  it('restores into the right slot and adds the player if there is room', async () => {
+    const mem = memory();
+    const store = createSaveStore(mem, memory(), () => undefined);
+    await store.loadProfiles();
+    const parsed = parseBackup(buildBackup(player, sample(), 'd'));
+    if (!parsed.ok) throw new Error('parse');
+    expect(await store.restorePlayer(parsed.backup)).toEqual(sample());
+    expect(store.profiles().players.map((p) => p.id)).toEqual(['p2']);
+    expect(await store.select('p2')).toEqual(sample());
+    const text = await store.exportPlayer('p2', 'd');
+    expect(parseBackup(text!)).toMatchObject({ ok: true });
+    expect(await store.exportPlayer('p4', 'd')).toBeNull();
+  });
+});
