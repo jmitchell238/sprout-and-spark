@@ -2,11 +2,16 @@ import Phaser from 'phaser';
 import { loadGameData } from '../../data/load';
 import { gameSave } from '../../save/device';
 import { startPlayer } from '../play';
+import { preloadArt } from '../art';
 
-/** Loads and checks the data files and the player list, then shows the player picker, or with exactly one player goes straight to their board. Placeholder art needs no loading. */
+/** Loads and checks the data files and the player list, then shows the player picker, or with exactly one player goes straight to their board. Also loads the painted art (missing pictures fall back to placeholder shapes). */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
+  }
+
+  preload(): void {
+    preloadArt(this);
   }
 
   create(): void {

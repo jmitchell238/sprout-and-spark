@@ -3,6 +3,7 @@
  */
 import Phaser from 'phaser';
 import type { GameData } from '../data/schema';
+import { creatureTexture, propTexture } from './art';
 
 export const GOLD = 0xffd600;
 export const GOLD_EDGE = 0xff8f00;
@@ -47,15 +48,58 @@ export function makeCrown(scene: Phaser.Scene, radius: number): Phaser.GameObjec
   return g;
 }
 
-/** A placeholder creature: a colored circle with its level number; a boss gets a crown. */
-export function makeCreatureDot(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, boss = false): Phaser.GameObjects.Container {
-  const body = scene.add.circle(0, 0, radius, colorForKind(data, kind)).setStrokeStyle(Math.max(3, radius * 0.08), INK);
+/** A placeholder creature: a colored circle with its level number; a boss gets a crown. `lucky` gives a gold ring. */
+export function makeCreatureDot(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, boss = false, opts: { lucky?: boolean; labelPx?: number } = {}): Phaser.GameObjects.Container {
+  const lucky = opts.lucky ?? false;
+  const body = scene.add.circle(0, 0, radius, colorForKind(data, kind));
+  body.setStrokeStyle(lucky ? 8 : Math.max(3, radius * 0.08), lucky ? GOLD : INK);
   const label = scene.add
-    .text(0, 0, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(16, Math.round(radius * 0.9))}px`, color: '#ffffff', stroke: '#5d4037', strokeThickness: Math.max(3, radius * 0.18) })
+    .text(0, 0, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${opts.labelPx ?? Math.max(16, Math.round(radius * 0.9))}px`, color: '#ffffff', stroke: '#5d4037', strokeThickness: opts.labelPx ? 6 : Math.max(3, radius * 0.18) })
     .setOrigin(0.5);
   const parts: Phaser.GameObjects.GameObject[] = [body, label];
   if (boss) parts.unshift(makeCrown(scene, radius));
   return scene.add.container(0, 0, parts);
+}
+
+/** The painted picture is drawn this many times the placeholder circle's radius across, so level growth stays visible. */
+export const ART_SIZE_PER_RADIUS = 1.95;
+
+/** True when a painted picture exists for this creature (so callers can size glows to the picture). */
+export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number): boolean {
+  return creatureTexture(kind, level, scene) !== null;
+}
+
+/**
+ * One creature, the shared way for every scene. With a painted picture: the image (about 1.95 x radius across), a gold
+ * ring when lucky, a crown for a boss, and a small level badge in the bottom-right corner. Without one: the placeholder
+ * colored circle with the level inside.
+ */
+export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; labelPx?: number } = {}): Phaser.GameObjects.Container {
+  const tex = creatureTexture(kind, level, scene);
+  if (!tex) return makeCreatureDot(scene, data, kind, level, radius, opts.boss ?? false, opts);
+  const size = radius * ART_SIZE_PER_RADIUS;
+  const parts: Phaser.GameObjects.GameObject[] = [];
+  if (opts.boss) parts.push(makeCrown(scene, radius * 1.15));
+  if (opts.lucky) {
+    const ring = scene.add.circle(0, 0, size / 2, GOLD, 0);
+    ring.setStrokeStyle(Math.max(5, size * 0.04), GOLD);
+    parts.push(ring);
+  }
+  parts.push(scene.add.image(0, 0, tex).setDisplaySize(size, size));
+  const badgeD = size * 0.3;
+  const bx = size / 2 - badgeD / 2;
+  const badge = scene.add.circle(bx, bx, badgeD / 2, INK).setStrokeStyle(Math.max(2, badgeD * 0.08), 0xffffff);
+  const num = scene.add
+    .text(bx, bx, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(badgeD * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' })
+    .setOrigin(0.5);
+  parts.push(badge, num);
+  return scene.add.container(0, 0, parts);
+}
+
+/** A painted prop picture (`egg`, `egg_lucky`, `sword`) fitted into a `size` square, or null when there is no art. */
+export function makePropImage(scene: Phaser.Scene, name: string, size: number): Phaser.GameObjects.Image | null {
+  const tex = propTexture(name, scene);
+  return tex ? scene.add.image(0, 0, tex).setDisplaySize(size, size) : null;
 }
 
 /** A gold star shape of outer radius `r` centered at 0,0. */
@@ -65,6 +109,8 @@ export function makeStar(scene: Phaser.Scene, r: number): Phaser.GameObjects.Sta
 
 /** The sword picture: one blade-and-tip shape, guard, handle and pommel, tilted together. Fits inside SWORD_ART. */
 export function makeSwordArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const painted = makePropImage(scene, 'sword', SWORD_ART * 0.85);
+  if (painted) return scene.add.container(0, 0, [painted]);
   const blade = scene.add.graphics();
   blade.fillStyle(0xcfd8dc, 1);
   blade.lineStyle(5, 0x78909c, 1);
@@ -108,11 +154,13 @@ function drawElementShape(g: Phaser.GameObjects.Graphics, shape: string, size: n
   }
 }
 
-/** A player face: the element's colored shape inside a white ring edged in `ringColor`. FACE_ART across; scale to fit. */
+/** A player face: the element's level-1 creature picture (or its colored shape) inside a white ring edged in `ringColor`. FACE_ART across; scale to fit. */
 export function makeFaceArt(scene: Phaser.Scene, data: GameData, face: string, ringColor: number): Phaser.GameObjects.Container {
   const element = data.elements.elements.find((x) => x.id === face);
   const color = element ? hex(element.color) : 0x999999;
   const ring = scene.add.circle(0, 0, 135, 0xffffff).setStrokeStyle(22, ringColor);
+  const tex = creatureTexture(face, 1, scene);
+  if (tex) return scene.add.container(0, 0, [ring, scene.add.image(0, 0, tex).setDisplaySize(215, 215)]);
   const g = scene.add.graphics();
   g.fillStyle(color, 1);
   drawElementShape(g, element?.shape ?? 'circle', 220 * 0.8);

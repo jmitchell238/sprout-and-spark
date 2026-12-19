@@ -24,7 +24,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { FACE_ART, SWORD_ART, makeCreatureDot, makeFaceArt, makeStar, makeSwordArt } from '../draw';
+import { FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeFaceArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
@@ -249,7 +249,7 @@ export class BoardScene extends Phaser.Scene {
     this.enemyLayer.removeAll(true);
     const team = enemyTeamFor(this.saved.fightLevel, this.rules);
     team.enemies.forEach((e, i) => {
-      const dot = makeCreatureDot(this, this.data_, e.kind, e.level, team.boss ? BOSS_R : ENEMY_R, team.boss);
+      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, team.boss ? BOSS_R : ENEMY_R, { boss: team.boss });
       dot.setPosition(x + (i - (team.enemies.length - 1) / 2) * ENEMY_SPACING, y);
       this.enemyLayer.add(dot);
     });
@@ -346,14 +346,17 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private makeEggButton(): void {
-    const body = this.add.ellipse(0, 0, EGG_R * 1.6, EGG_R * 2, 0xfff9c4).setStrokeStyle(10, 0xffb300);
-    const spots = [
-      this.add.circle(-30, -40, 22, 0xffcc80),
-      this.add.circle(34, 10, 28, 0xa5d6a7),
-      this.add.circle(-20, 55, 20, 0x90caf9),
-    ];
     this.eggGlow = this.add.ellipse(0, 0, EGG_R * 1.9, EGG_R * 2.3, 0xffd600, 0.5).setStrokeStyle(10, 0xfff176).setVisible(false);
-    this.eggArt = this.add.container(0, 0, [body, ...spots]);
+    const eggPic = makePropImage(this, 'egg', EGG_R * 2.2);
+    const shapes: Phaser.GameObjects.GameObject[] = eggPic
+      ? [eggPic]
+      : [
+          this.add.ellipse(0, 0, EGG_R * 1.6, EGG_R * 2, 0xfff9c4).setStrokeStyle(10, 0xffb300),
+          this.add.circle(-30, -40, 22, 0xffcc80),
+          this.add.circle(34, 10, 28, 0xa5d6a7),
+          this.add.circle(-20, 55, 20, 0x90caf9),
+        ];
+    this.eggArt = this.add.container(0, 0, shapes);
     this.eggScaler = this.add.container(0, 0, [this.eggGlow, this.eggArt]);
     this.eggButton = this.add.container(0, 0, [this.eggScaler]);
     this.eggButton.setSize(EGG_R * 1.6, EGG_R * 2);
@@ -415,12 +418,8 @@ export class BoardScene extends Phaser.Scene {
     const size = this.layout.cell;
     const { x, y } = cellCenter(this.layout, index);
     const radius = size * (0.26 + 0.022 * piece.level);
-    const body = this.add.circle(0, 0, radius, this.colorFor(piece.kind));
-    body.setStrokeStyle(piece.lucky ? 8 : 4, piece.lucky ? 0xffd600 : 0x5d4037);
-    const label = this.add
-      .text(0, 0, String(piece.level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.round(size * 0.3)}px`, color: '#ffffff', stroke: '#5d4037', strokeThickness: 6 })
-      .setOrigin(0.5);
-    const container = this.add.container(x, y, [body, label]);
+    const art = makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, labelPx: Math.round(size * 0.3) });
+    const container = this.add.container(x, y, [art]);
     this.pieceLayer.add(container);
     const view: PieceView = { container, glow: null, glowMode: 'none', key: pieceKey(piece) };
     this.views.set(index, view);
@@ -504,7 +503,7 @@ export class BoardScene extends Phaser.Scene {
       view.container.setPosition(x, y).setScale(1).setAlpha(1);
       const colors = this.parentColors(piece.kind);
       const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
-      this.setGlow(view, mode, this.pieceRadius(piece), i, colors);
+      this.setGlow(view, mode, this.pieceRadius(piece) * (hasCreatureArt(this, piece.kind, piece.level) ? 1 : 1), i, colors);
     }
     this.updateEggButton();
   }
@@ -696,17 +695,23 @@ export class BoardScene extends Phaser.Scene {
     const edge = lucky ? LUCKY_SHELL_EDGE : EGG_SHELL_EDGE;
     const parts: Phaser.GameObjects.GameObject[] = [];
     if (lucky) parts.push(this.add.circle(0, 0, c * 0.42, 0xfff176, 0.55));
-    parts.push(this.add.ellipse(0, 0, c * 0.5, c * 0.62, fill).setStrokeStyle(lucky ? 7 : 5, edge));
-    parts.push(this.add.circle(-c * 0.07, -c * 0.1, c * 0.05, lucky ? 0xffffff : 0xffcc80));
-    parts.push(this.add.circle(c * 0.08, c * 0.04, c * 0.06, lucky ? 0xfff59d : 0xa5d6a7));
-    parts.push(this.add.circle(-c * 0.04, c * 0.16, c * 0.045, lucky ? 0xffffff : 0x90caf9));
+    const eggPic = makePropImage(this, lucky ? 'egg_lucky' : 'egg', c * 0.75);
+    if (eggPic) {
+      parts.push(eggPic);
+    } else {
+      parts.push(this.add.ellipse(0, 0, c * 0.5, c * 0.62, fill).setStrokeStyle(lucky ? 7 : 5, edge));
+      parts.push(this.add.circle(-c * 0.07, -c * 0.1, c * 0.05, lucky ? 0xffffff : 0xffcc80));
+      parts.push(this.add.circle(c * 0.08, c * 0.04, c * 0.06, lucky ? 0xfff59d : 0xa5d6a7));
+      parts.push(this.add.circle(-c * 0.04, c * 0.16, c * 0.045, lucky ? 0xffffff : 0x90caf9));
+    }
     const egg = this.add.container(x, y - c * EGG_DROP_HEIGHT, parts).setAlpha(0).setScale(0.7);
     this.fxLayer.add(egg);
     const alive = (): boolean => gen === this.generation;
     const pop = (): void => {
       if (!alive()) return;
       egg.destroy();
-      this.shellHalves(x, y, c, fill, edge, t.pop);
+      if (!eggPic) this.shellHalves(x, y, c, fill, edge, t.pop);
+      else if (!lucky) this.sparkleBurst(x, y, c * 0.6);
       this.destroyView(step.index);
       const view = this.makeView(step.index, { kind: step.kind, level: step.level, lucky });
       view.container.setScale(HATCH_START_SCALE);
@@ -715,7 +720,7 @@ export class BoardScene extends Phaser.Scene {
     };
     const crack = (): void => {
       if (!alive()) return;
-      const g = this.add.graphics();
+      const g = this.add.graphics().setVisible(!eggPic);
       g.lineStyle(6, 0x5d4037, 1);
       g.beginPath();
       g.moveTo(-c * 0.22, 0);

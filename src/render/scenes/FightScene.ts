@@ -3,7 +3,7 @@ import type { GameData } from '../../data/schema';
 import type { Piece } from '../../sim/board';
 import { TICK_SECONDS, creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
-import { colorForKind, isElement, makeCreatureDot, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
+import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
 import { STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightPositions } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
@@ -99,7 +99,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean): Fighter {
-    const dot = makeCreatureDot(this, this.data_, kind, level, 50, boss);
+    const dot = makeCreatureArt(this, this.data_, kind, level, 50, { boss });
     const barBack = this.add.rectangle(0, 0, 100, BAR_H, 0xffffff).setStrokeStyle(3, 0x5d4037);
     const bar = this.add.rectangle(0, 0, 100, BAR_H, 0x66bb6a).setOrigin(0, 0.5);
     const container = this.add.container(0, 0, [dot, barBack, bar]);
@@ -363,12 +363,17 @@ export class FightScene extends Phaser.Scene {
 
   private tooWeakAnimation(gen: number): void {
     // A gold lucky egg bounces in, and the team does a friendly little hop.
+    const eggPic = makePropImage(this, 'egg_lucky', 300);
     const egg = this.add.container(0, -500, [
       this.add.circle(0, 0, 150, 0xfff176, 0.5),
-      this.add.ellipse(0, 0, 200, 260, GOLD).setStrokeStyle(10, GOLD_EDGE),
-      this.add.circle(-30, -40, 22, 0xffffff),
-      this.add.circle(36, 20, 26, 0xfff59d),
-      this.add.circle(-20, 70, 18, 0xffffff),
+      ...(eggPic
+        ? [eggPic]
+        : [
+            this.add.ellipse(0, 0, 200, 260, GOLD).setStrokeStyle(10, GOLD_EDGE),
+            this.add.circle(-30, -40, 22, 0xffffff),
+            this.add.circle(36, 20, 26, 0xfff59d),
+            this.add.circle(-20, 70, 18, 0xffffff),
+          ]),
     ]);
     this.resultLayer.add(egg);
     this.tweens.add({ targets: egg, y: 0, duration: 900, ease: 'Bounce.Out' });

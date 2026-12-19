@@ -1,0 +1,78 @@
+"""Shared helpers for the animation cut tools: flatten onto white, key the white out, find pieces."""
+from collections import deque
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+
+def load_flat(path):
+    """Open a generated picture and flatten any transparency onto white."""
+    im = Image.open(path).convert('RGBA')
+    bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
+    bg.alpha_composite(im)
+    return bg.convert('RGB')
+
+
+def load_matte(path):
+    """Open a generated picture that already carries a real cut-out (alpha is ~0 or ~250): keep its own matte.
+    Use this for characters with white parts (a penguin belly, pale wings) that key_white would eat."""
+    im = Image.open(path).convert('RGBA')
+    a = np.asarray(im).copy()
+    a[..., 3] = np.where(a[..., 3] > 128, 255, 0)
+    out = Image.fromarray(a, 'RGBA')
+    alpha = out.getchannel('A').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    out.putalpha(alpha)
+    return out
+
+
+def key_white(im, white=228):
+    """Return an RGBA picture: white that touches the border is flooded out, the edge is feathered."""
+    a = np.asarray(im).astype(int)
+    near_white = (a.min(axis=2) > white) | ((a.min(axis=2) > 205) & (a.max(axis=2) - a.min(axis=2) < 20))
+    h, w = near_white.shape
+    bg = np.zeros_like(near_white)
+    q = deque()
+    for x in range(w):
+        q.extend([(0, x), (h - 1, x)])
+    for y in range(h):
+        q.extend([(y, 0), (y, w - 1)])
+    while q:
+        y, x = q.popleft()
+        if 0 <= y < h and 0 <= x < w and near_white[y, x] and not bg[y, x]:
+            bg[y, x] = True
+            q.extend([(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)])
+    alpha = Image.fromarray(np.where(bg, 0, 255).astype('uint8'), 'L')
+    alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.0))
+    out = im.convert('RGBA')
+    out.putalpha(alpha)
+    return out
+
+
+def components(alpha, min_area=40):
+    """Label 8-connected pieces of an alpha mask. Returns (labels, [(label, area, bbox(x0,y0,x1,y1), centroid(x,y))])."""
+    mask = alpha > 40
+    h, w = mask.shape
+    labels = np.zeros((h, w), dtype=np.int32)
+    found = []
+    n = 0
+    for sy, sx in zip(*np.nonzero(mask)):
+        if labels[sy, sx]:
+            continue
+        n += 1
+        labels[sy, sx] = n
+        q = deque([(sy, sx)])
+        pts = []
+        while q:
+            y, x = q.popleft()
+            pts.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not labels[yy, xx]:
+                        labels[yy, xx] = n
+                        q.append((yy, xx))
+        if len(pts) >= min_area:
+            ys = np.array([p[0] for p in pts])
+            xs = np.array([p[1] for p in pts])
+            found.append((n, len(pts), (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1), (float(xs.mean()), float(ys.mean()))))
+    return labels, found
