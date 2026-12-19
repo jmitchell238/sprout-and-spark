@@ -7,6 +7,7 @@ import {
   eggLevel,
   emptyCount,
   findMatch,
+  giftLuckyEgg,
   gridForFightLevel,
   resizeBoard,
   spawnEggs,
@@ -140,6 +141,46 @@ describe('eggs', () => {
   it('throws if nothing can hatch', () => {
     const none: Rules = { ...rules, egg: { ...rules.egg, elements: [{ id: 'fire', weight: 0 }] } };
     expect(() => spawnEggs(createBoard(2, 2), mulberry32(1), {}, none)).toThrow();
+  });
+});
+
+describe('forceLucky and giftLuckyEgg', () => {
+  it('forceLucky 0 gives exactly the same result as before', () => {
+    const b = createBoard(4, 3);
+    expect(spawnEggs(b, mulberry32(9), {}, rules, 0)).toEqual(spawnEggs(b, mulberry32(9), {}, rules));
+  });
+  it('forceLucky makes the first N hatches lucky and uses the same rng draws', () => {
+    const b = createBoard(4, 3);
+    const plain = spawnEggs(b, mulberry32(9), { fire: 5, water: 5, earth: 5, air: 5 }, rules);
+    const forced = spawnEggs(b, mulberry32(9), { fire: 5, water: 5, earth: 5, air: 5 }, rules, 3);
+    const lucky = forced.events.map((e) => e.type === 'hatch' && e.lucky);
+    expect(lucky.slice(0, 3)).toEqual([true, true, true]);
+    forced.board.cells.forEach((c, i) => expect(c!.kind).toBe(plain.board.cells[i]!.kind));
+    // after the forced ones, hatches match the unforced run
+    plain.events.slice(3).forEach((e, i) => expect(forced.events[i + 3]).toEqual(e));
+  });
+  it('forceLucky bigger than the empty cells just makes all of them lucky', () => {
+    const r = spawnEggs(createBoard(2, 2), mulberry32(1), {}, rules, 99);
+    expect(r.board.cells.every((c) => c!.lucky === true)).toBe(true);
+  });
+  it('gift egg hatches one lucky egg in the first empty cell', () => {
+    const b = make([
+      ['fire:3', '.', '.'],
+      ['.', '.', 'air:2'],
+    ]);
+    const r = giftLuckyEgg(b, mulberry32(4), { fire: 6, water: 6, earth: 6, air: 6 }, rules);
+    expect(r.events).toHaveLength(1);
+    const e = r.events[0]!;
+    expect(e.type === 'hatch' && e.index === 1 && e.lucky && e.level === 5).toBe(true);
+    expect(emptyCount(r.board)).toBe(emptyCount(b) - 1);
+    expect(r.board.cells[1]).toMatchObject({ level: 5, lucky: true });
+    expect(b.cells[1]).toBeNull();
+  });
+  it('gift egg on a full board changes nothing', () => {
+    const full = spawnEggs(createBoard(2, 2), mulberry32(1), {}, rules).board;
+    const r = giftLuckyEgg(full, mulberry32(2), {}, rules);
+    expect(r.board).toBe(full);
+    expect(r.events).toEqual([]);
   });
 });
 

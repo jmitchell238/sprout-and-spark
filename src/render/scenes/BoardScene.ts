@@ -6,6 +6,7 @@ import {
   creaturesMade,
   dragMerge,
   emptyCount,
+  giftLuckyEgg,
   gridForFightLevel,
   resizeBoard,
   spawnEggs,
@@ -15,12 +16,14 @@ import {
   type Board,
   type BoardEvent,
   type Piece,
-  type Rules,
 } from '../../sim/board';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
-import { rulesFromData } from '../../sim/rules';
+import { enemyTeamFor, simulateFight } from '../../sim/fight';
+import { rulesFromData, type FightRules } from '../../sim/rules';
+import { SWORD_ART, makeCreatureDot, makeStar, makeSwordArt } from '../draw';
+import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
   cellAtPoint,
@@ -40,6 +43,11 @@ import {
 import { WORLD_HEIGHT } from '../scale';
 
 const EGG_R = 150;
+/** Stars for a won fight. Starter - James to approve. */
+const STARS_PER_WIN = 1;
+const ENEMY_R = 32;
+const BOSS_R = 50;
+const ENEMY_SPACING = 110;
 
 // Feel: timings (milliseconds) and sizes (world units). These are not balance numbers.
 const HOP_ARC = 70; // how high the hop rises above the straight line
@@ -105,7 +113,7 @@ function pieceKey(p: Piece): string {
  */
 export class BoardScene extends Phaser.Scene {
   private data_!: GameData;
-  private rules!: Rules;
+  private rules!: FightRules;
   private board!: Board;
   private best: BestLevels = {};
   private found = new Set<string>();
@@ -124,7 +132,12 @@ export class BoardScene extends Phaser.Scene {
   private eggState: 'ready' | 'calm' | null = null;
   private layout!: GridLayout;
   private background!: Phaser.GameObjects.Rectangle;
-  private titleText!: Phaser.GameObjects.Text;
+  private enemyLayer!: Phaser.GameObjects.Container;
+  private starIcon!: Phaser.GameObjects.Container;
+  private starText!: Phaser.GameObjects.Text;
+  private swordButton!: Phaser.GameObjects.Container;
+  private swordArt!: Phaser.GameObjects.Container;
+  private swordScaler!: Phaser.GameObjects.Container;
   private versionText!: Phaser.GameObjects.Text;
   private fxLayer!: Phaser.GameObjects.Container;
   private views = new Map<number, PieceView>();
@@ -157,7 +170,9 @@ export class BoardScene extends Phaser.Scene {
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
-    this.titleText = this.add.text(0, 0, 'Sprout & Spark', { fontFamily: 'Arial, sans-serif', fontSize: '72px', color: '#5d4037' }).setOrigin(0.5);
+    this.enemyLayer = this.add.container(0, 0);
+    this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
+    this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
     this.versionText = this.add
       .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#8d6e63' })
       .setOrigin(1, 1);
@@ -166,6 +181,7 @@ export class BoardScene extends Phaser.Scene {
     this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
     this.makeEggButton();
+    this.makeSwordButton();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -174,7 +190,11 @@ export class BoardScene extends Phaser.Scene {
     this.input.on('gameout', () => this.onCancel(null));
     this.reconcile();
     this.scale.on('resize', this.onResize, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+    this.events.on('fight-done', this.onFightDone, this);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.onResize, this);
+      this.events.off('fight-done', this.onFightDone, this);
+    });
   }
 
   /** Background, title, version tag and egg button for the current world width. */
@@ -182,7 +202,14 @@ export class BoardScene extends Phaser.Scene {
     const w = this.scale.width;
     const l = boardLayout(w, this.board.cols, this.board.rows);
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
-    this.titleText.setPosition(l.titleX, l.titleY);
+    this.starIcon.setPosition(l.starX, l.starY);
+    this.starText.setPosition(l.starX + 50, l.starY).setText(String(this.saved.stars));
+    this.swordButton.setPosition(l.sword.x, l.sword.y);
+    this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
+    this.swordButton.removeInteractive();
+    this.swordButton.setSize(l.sword.w, l.sword.h);
+    this.swordButton.setInteractive({ useHandCursor: true });
+    this.drawEnemies(l.enemyX, l.enemyY);
     this.versionText.setPosition(l.versionX, l.versionY);
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
@@ -197,6 +224,74 @@ export class BoardScene extends Phaser.Scene {
     this.placeFixtures();
     this.buildGrid();
     this.reconcile();
+  }
+
+  /** The next fight's enemy team, small, at the top: placeholder circles with levels; a boss is bigger and crowned. */
+  private drawEnemies(x: number, y: number): void {
+    this.enemyLayer.removeAll(true);
+    const team = enemyTeamFor(this.saved.fightLevel, this.rules);
+    team.enemies.forEach((e, i) => {
+      const dot = makeCreatureDot(this, this.data_, e.kind, e.level, team.boss ? BOSS_R : ENEMY_R, team.boss);
+      dot.setPosition(x + (i - (team.enemies.length - 1) / 2) * ENEMY_SPACING, y);
+      this.enemyLayer.add(dot);
+    });
+  }
+
+  private makeSwordButton(): void {
+    const badge = this.add.circle(0, 0, SWORD_ART * 0.46, 0xffe0b2, 0.8);
+    this.swordArt = makeSwordArt(this);
+    this.swordScaler = this.add.container(0, 0, [badge, this.swordArt]);
+    this.swordButton = this.add.container(0, 0, [this.swordScaler]);
+    this.swordButton.setSize(SWORD_ART, SWORD_ART);
+    this.swordButton.setInteractive({ useHandCursor: true });
+    this.swordButton.on('pointerdown', () => this.onSword());
+  }
+
+  /** Sword tap: fight the next enemy team with the creatures on the board. The board itself is never changed by a fight. */
+  private onSword(): void {
+    if (this.drag) return;
+    this.settle();
+    this.tweens.killTweensOf(this.swordButton);
+    this.swordButton.setAngle(0).setScale(1);
+    const team = this.board.cells.filter((c): c is Piece => c !== null);
+    if (team.length === 0) {
+      this.tweens.add({ targets: this.swordButton, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => this.swordButton.setAngle(0) });
+      return;
+    }
+    const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules);
+    const payload: FightSceneData = {
+      team: team.map((p) => ({ ...p })),
+      enemy: enemyTeamFor(this.saved.fightLevel, this.rules),
+      fight,
+      rules: this.rules,
+      stars: this.saved.stars,
+    };
+    this.scene.pause();
+    this.scene.launch('Fight', payload);
+  }
+
+  /** The fight scene is gone and the board is running again: hand out the reward and save. */
+  private onFightDone(result: 'win' | 'tooWeak'): void {
+    this.settle();
+    if (result === 'win') {
+      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: this.saved.fightLevel + 1 };
+      const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
+      if (grid.cols !== this.board.cols || grid.rows !== this.board.rows) {
+        this.growTo(grid.cols, grid.rows);
+      } else {
+        this.placeFixtures();
+        this.persist();
+      }
+      return;
+    }
+    // Too weak: exactly one free lucky egg. A full board keeps it for the next egg press.
+    const gift = giftLuckyEgg(this.board, this.rng, this.best, this.rules);
+    if (gift.events.length === 0) {
+      this.saved = { ...this.saved, luckyEggs: this.saved.luckyEggs + 1 };
+      this.persist();
+      return;
+    }
+    this.apply(gift.board, gift.events, null);
   }
 
   private creatureFor(kind: string, level: number): Creature | undefined {
@@ -396,7 +491,9 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: this.eggButton, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.eggButton.setAngle(0) });
       return;
     }
-    const result = spawnEggs(this.board, this.rng, this.best, this.rules);
+    const forced = this.saved.luckyEggs;
+    const result = spawnEggs(this.board, this.rng, this.best, this.rules, forced);
+    if (forced > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - result.events.length) };
     this.apply(result.board, result.events, null);
     this.updateEggButton();
   }

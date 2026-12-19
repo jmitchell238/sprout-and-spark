@@ -11,11 +11,13 @@ export interface SaveData {
   found: string[];
   fightLevel: number;
   stars: number;
+  /** Gift lucky eggs waiting for the next egg press (a too-weak fight on a full board). */
+  luckyEggs: number;
   board: Board | null;
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, board: null };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, luckyEggs: 0, board: null };
 }
 
 const MAX_SIDE = 12;
@@ -76,6 +78,7 @@ export function migrateSave(raw: unknown): SaveData | null {
   }
   save.fightLevel = wholeNumber(raw.fightLevel, 1, 1_000_000) ?? 1;
   save.stars = wholeNumber(raw.stars, 0, 1_000_000_000) ?? 0;
+  save.luckyEggs = wholeNumber(raw.luckyEggs, 0, 1_000_000) ?? 0;
   save.board = readBoard(raw.board);
   return save;
 }

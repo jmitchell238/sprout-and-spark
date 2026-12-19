@@ -35,13 +35,14 @@ function sample(): SaveData {
     found: ['fire:1', 'fire:4', 'steam:3'],
     fightLevel: 7,
     stars: 12,
+    luckyEggs: 2,
     board: { cols: 2, rows: 2, cells: [{ kind: 'fire', level: 3 }, null, { kind: 'water', level: 2, lucky: true }, null] },
   };
 }
 
 describe('migrate and default', () => {
   test('default save: fight level 1, no stars, no board', () => {
-    expect(defaultSave()).toEqual({ version: 1, best: {}, found: [], fightLevel: 1, stars: 0, board: null });
+    expect(defaultSave()).toEqual({ version: 1, best: {}, found: [], fightLevel: 1, stars: 0, luckyEggs: 0, board: null });
   });
   test('an empty or partial object is filled with defaults', () => {
     expect(migrateSave({})).toEqual(defaultSave());
@@ -53,6 +54,12 @@ describe('migrate and default', () => {
   test('broken fields fall back one by one', () => {
     const save = migrateSave({ best: { fire: 'x', air: 2 }, found: ['fire:1', 'fire:1', 5, 'bad'], fightLevel: -3, stars: 1.5, board: { cols: 2, rows: 2, cells: [] } });
     expect(save).toEqual({ ...defaultSave(), best: { air: 2 }, found: ['fire:1'] });
+  });
+  test('luckyEggs is filled in, kept, and repaired', () => {
+    expect(migrateSave({ stars: 1 })!.luckyEggs).toBe(0);
+    expect(migrateSave({ luckyEggs: 3 })!.luckyEggs).toBe(3);
+    expect(migrateSave({ luckyEggs: -1 })!.luckyEggs).toBe(0);
+    expect(migrateSave({ luckyEggs: 'x' })!.luckyEggs).toBe(0);
   });
   test('not an object is refused', () => {
     expect(migrateSave(null)).toBeNull();

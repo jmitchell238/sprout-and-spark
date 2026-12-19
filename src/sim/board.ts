@@ -163,19 +163,41 @@ export function eggLevel(element: string, best: BestLevels, rules: Rules, lucky:
   return Math.min(rules.maxLevel, base + (lucky ? rules.egg.luckyLevelBonus : 0));
 }
 
-/** One egg button press: every empty cell gets a hatched creature, in row-major order. */
-export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rules: Rules): BoardResult {
+/**
+ * One egg button press: every empty cell gets a hatched creature, in row-major order. `forceLucky` (default 0) makes
+ * the first that many hatches lucky (saved gift eggs). The lucky roll is still drawn, so the rng use does not change.
+ */
+export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rules: Rules, forceLucky = 0): BoardResult {
   const cells = board.cells.slice();
   const events: BoardEvent[] = [];
+  let forced = Math.max(0, Math.floor(forceLucky));
   for (let i = 0; i < cells.length; i++) {
     if (cells[i] !== null) continue;
     const kind = pickElement(rules, rng);
-    const lucky = rng() < rules.egg.luckyChance;
+    let lucky = rng() < rules.egg.luckyChance;
+    if (forced > 0) {
+      forced--;
+      lucky = true;
+    }
     const level = eggLevel(kind, best, rules, lucky);
     cells[i] = lucky ? { kind, level, lucky: true } : { kind, level };
     events.push({ type: 'hatch', index: i, kind, level, lucky });
   }
   return { board: { ...board, cells }, events };
+}
+
+/**
+ * The free gift for a fight that was too weak: one lucky egg hatches in the first empty cell. A full board gets the
+ * same board and no events (the caller then keeps the egg for the next egg press).
+ */
+export function giftLuckyEgg(board: Board, rng: () => number, best: BestLevels, rules: Rules): BoardResult {
+  const index = board.cells.findIndex((c) => c === null);
+  if (index < 0) return { board, events: [] };
+  const kind = pickElement(rules, rng);
+  const level = eggLevel(kind, best, rules, true);
+  const cells = board.cells.slice();
+  cells[index] = { kind, level, lucky: true };
+  return { board: { ...board, cells }, events: [{ type: 'hatch', index, kind, level, lucky: true }] };
 }
 
 /** Combine the pieces at `from` and `to`; the result lands at `to`. Returns null when they cannot combine. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, fightPositions, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -171,29 +171,36 @@ describe('worldWidthFor', () => {
 
 describe('boardLayout', () => {
   const sizes: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5]];
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (const w of [1600, 1727, 2200, 2597, 2800]) {
     for (const [cols, rows] of sizes) {
       it(`fits ${cols}x${rows} at width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
         const g = l.grid;
         expect(g.cell).toBeGreaterThanOrEqual(110);
-        const gridRight = g.left + g.cell * cols;
-        const gridBottom = g.top + g.cell * rows;
-        const eggLeft = l.egg.x - l.egg.w / 2;
-        const eggRight = l.egg.x + l.egg.w / 2;
-        expect(l.egg.w).toBeGreaterThanOrEqual(110);
-        expect(l.egg.h).toBeGreaterThanOrEqual(110);
-        expect(eggLeft).toBeGreaterThanOrEqual(gridRight);
+        const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+        for (const r of [l.egg, l.sword]) {
+          expect(r.w).toBeGreaterThanOrEqual(110);
+          expect(r.h).toBeGreaterThanOrEqual(110);
+          expect(r.x - r.w / 2).toBeGreaterThanOrEqual(g.left + g.cell * cols);
+          expect(r.x + r.w / 2).toBeLessThanOrEqual(w);
+          expect(r.y - r.h / 2).toBeGreaterThanOrEqual(0);
+          expect(r.y + r.h / 2).toBeLessThanOrEqual(WORLD_H);
+          expect(overlap(r, gridRect)).toBe(false);
+        }
+        expect(overlap(l.egg, l.sword)).toBe(false);
+        expect(l.sword.y).toBeLessThan(l.egg.y);
         expect(g.left).toBeGreaterThanOrEqual(0);
-        expect(eggRight).toBeLessThanOrEqual(w);
-        expect(gridBottom).toBeLessThanOrEqual(WORLD_H);
-        expect(l.egg.y - l.egg.h / 2).toBeGreaterThanOrEqual(0);
-        expect(l.egg.y + l.egg.h / 2).toBeLessThanOrEqual(WORLD_H);
-        expect(l.titleX).toBe(w / 2);
+        expect(g.top + g.cell * rows).toBeLessThanOrEqual(WORLD_H);
         expect(l.versionX).toBeLessThanOrEqual(w);
-        // grid + egg are roughly centered
-        expect(Math.abs(g.left - (w - eggRight))).toBeLessThanOrEqual(2);
         expect(g.top).toBeGreaterThanOrEqual(170);
+        // enemy row and star total stay above the grid and inside the world
+        expect(l.enemyX).toBeGreaterThan(0);
+        expect(l.enemyX).toBeLessThan(w);
+        expect(l.enemyY).toBeLessThan(g.top);
+        expect(l.starX).toBeGreaterThan(0);
+        expect(l.starY).toBeLessThan(g.top);
       });
     }
   }
@@ -205,6 +212,48 @@ describe('boardLayout size', () => {
     expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(260);
     expect(boardLayout(1600, 5, 5).grid.cell).toBeGreaterThanOrEqual(110);
     expect(boardLayout(2597, 4, 3).egg.h).toBe(450);
+  });
+});
+
+describe('boardLayout bottom margin', () => {
+  it('the grid, sword and egg end at least 80 units above the world bottom', () => {
+    for (let w = 1600; w <= 2800; w += 100) {
+      for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+        const l = boardLayout(w, cols, rows);
+        expect(l.grid.top + l.grid.cell * rows).toBeLessThanOrEqual(WORLD_H - 80);
+        expect(l.egg.y + l.egg.h / 2).toBeLessThanOrEqual(WORLD_H - 80);
+        expect(l.grid.top).toBeGreaterThanOrEqual(170);
+      }
+    }
+  });
+  it('world width matches common viewport shapes', () => {
+    expect(worldWidthFor(1536, 860)).toBe(2143);
+    expect(worldWidthFor(1536, 760)).toBe(2425);
+    expect(worldWidthFor(1180, 820)).toBe(1727);
+    expect(worldWidthFor(844, 390)).toBe(2597);
+  });
+});
+
+describe('fightPositions', () => {
+  const area: Rect = { x: 100, y: 200, w: 700, h: 900 };
+  it('keeps every spot inside the area, apart from each other', () => {
+    for (const n of [1, 2, 4, 7, 12, 25]) {
+      const { cell, points } = fightPositions(n, area, 220);
+      expect(points).toHaveLength(n);
+      expect(cell).toBeGreaterThan(0);
+      expect(cell).toBeLessThanOrEqual(220);
+      for (const p of points) {
+        expect(p.x - cell / 2).toBeGreaterThanOrEqual(area.x - 1);
+        expect(p.x + cell / 2).toBeLessThanOrEqual(area.x + area.w + 1);
+        expect(p.y - cell / 2).toBeGreaterThanOrEqual(area.y - 1);
+        expect(p.y + cell / 2).toBeLessThanOrEqual(area.y + area.h + 1);
+      }
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) expect(Math.hypot(points[i]!.x - points[j]!.x, points[i]!.y - points[j]!.y)).toBeGreaterThanOrEqual(cell - 1);
+    }
+  });
+  it('handles zero fighters', () => {
+    expect(fightPositions(0, area, 200).points).toEqual([]);
   });
 });
 

@@ -183,15 +183,24 @@ export interface BoardLayout {
   grid: GridLayout;
   /** Egg button: center and tap size. */
   egg: Rect;
-  titleX: number;
-  titleY: number;
+  /** Sword button: center and tap size. It sits above the egg in the right column. */
+  sword: Rect;
+  /** Center of the small enemy row at the top. */
+  enemyX: number;
+  enemyY: number;
+  /** Center of the star total icon (top-left); the number sits to its right. */
+  starX: number;
+  starY: number;
   versionX: number;
   versionY: number;
 }
 
-export const BOARD_TITLE_Y = 80;
+export const ENEMY_ROW_Y = 95;
+export const STAR_TOTAL_X = 80;
+export const STAR_TOTAL_Y = 70;
 export const BOARD_GRID_TOP = 170;
-export const BOARD_BOTTOM = 1160;
+/** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
+export const BOARD_BOTTOM = 1120;
 export const BOARD_CELL_MAX = 300;
 /** The egg art is drawn at this size (world units) and scaled by `eggScale`. */
 export const EGG_ART_W = 240;
@@ -199,13 +208,16 @@ export const EGG_ART_H = 300;
 const BOARD_MARGIN = 60;
 const EGG_W_CELLS = 1.2;
 const EGG_H_CELLS = 1.5;
+const SWORD_H_CELLS = 0.9;
 const GAP_CELLS = 0.3;
-const EGG_MIN = 110;
+const COLUMN_GAP_CELLS = 0.15;
+const BUTTON_MIN = 110;
 
 /**
- * Grid and egg button for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the title (up to 300).
- * The grid and the egg together are centered across and down; the egg sits to the right of the grid. The title is
- * centered at the top, the version tag is in the bottom-right corner.
+ * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
+ * (up to 300). The grid and the right column are centered across and down; the column holds the sword button above
+ * the egg button, centered on the grid. The enemy row is at the top, the star total top-left, the version tag in the
+ * bottom-right corner.
  */
 export function boardLayout(worldW: number, cols: number, rows: number): BoardLayout & { eggScale: number } {
   const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
@@ -214,20 +226,52 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const gridW = cell * cols;
   const gridH = cell * rows;
   const gap = Math.round(cell * GAP_CELLS);
-  const eggW = Math.max(EGG_MIN, Math.round(cell * EGG_W_CELLS));
-  const eggH = Math.max(EGG_MIN, Math.round(cell * EGG_H_CELLS));
-  const left = Math.round((worldW - (gridW + gap + eggW)) / 2);
+  const colW = Math.max(BUTTON_MIN, Math.round(cell * EGG_W_CELLS));
+  const gapV = Math.round(cell * COLUMN_GAP_CELLS);
+  const swordH = Math.max(BUTTON_MIN, Math.round(cell * SWORD_H_CELLS));
+  // The egg keeps its shape; if the column would be taller than the grid it shrinks, but never below 110.
+  const eggH = Math.max(BUTTON_MIN, Math.min(Math.round(cell * EGG_H_CELLS), gridH - swordH - gapV));
+  const eggW = Math.max(BUTTON_MIN, Math.round((eggH * EGG_ART_W) / EGG_ART_H));
+  const left = Math.round((worldW - (gridW + gap + colW)) / 2);
   const top = Math.round(BOARD_GRID_TOP + (availH - gridH) / 2);
   const grid: GridLayout = { cols, rows, cell, left, top };
+  const colX = left + gridW + gap + colW / 2;
+  const colH = swordH + gapV + eggH;
+  const colTop = top + (gridH - colH) / 2;
   return {
     grid,
-    egg: { x: left + gridW + gap + eggW / 2, y: top + gridH / 2, w: eggW, h: eggH },
+    sword: { x: colX, y: colTop + swordH / 2, w: colW, h: swordH },
+    egg: { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH },
     eggScale: eggH / EGG_ART_H,
-    titleX: worldW / 2,
-    titleY: BOARD_TITLE_Y,
+    enemyX: left + (gridW + gap + colW) / 2,
+    enemyY: ENEMY_ROW_Y,
+    starX: STAR_TOTAL_X,
+    starY: STAR_TOTAL_Y,
     versionX: worldW - 20,
     versionY: WORLD_H - 16,
   };
+}
+
+/**
+ * Spots for `count` fighters inside `area`: a tidy block of rows, centered, each spot's cell no bigger than `cellMax`.
+ * Returns the centers and the side of one cell.
+ */
+export function fightPositions(count: number, area: Rect, cellMax: number): { cell: number; points: { x: number; y: number }[] } {
+  if (count <= 0) return { cell: 0, points: [] };
+  const cols = Math.max(1, Math.ceil(Math.sqrt((count * area.w) / area.h)));
+  const rows = Math.ceil(count / cols);
+  const cell = Math.floor(Math.min(cellMax, area.w / cols, area.h / rows));
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const row = Math.floor(i / cols);
+    const inRow = row === rows - 1 ? count - row * cols : cols;
+    const col = i % cols;
+    points.push({
+      x: area.x + area.w / 2 + (col - (inRow - 1) / 2) * cell,
+      y: area.y + area.h / 2 + (row - (rows - 1) / 2) * cell,
+    });
+  }
+  return { cell, points };
 }
 
 /** X of the n-th of `count` items centered in a row `spacing` apart. */

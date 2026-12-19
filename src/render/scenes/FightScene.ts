@@ -1,0 +1,395 @@
+import Phaser from 'phaser';
+import type { GameData } from '../../data/schema';
+import type { Piece } from '../../sim/board';
+import { TICK_SECONDS, creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
+import type { FightRules } from '../../sim/rules';
+import { colorForKind, isElement, makeCreatureDot, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
+import { STAR_TOTAL_X, STAR_TOTAL_Y, fightPositions } from '../feel';
+import { WORLD_HEIGHT } from '../scale';
+
+export interface FightSceneData {
+  team: Piece[];
+  enemy: EnemyTeam;
+  fight: FightResult;
+  rules: FightRules;
+  /** Star total before this fight (shown top-left; a win flies one more star to it). */
+  stars: number;
+}
+
+/** The whole fight, from first hit to the result, never takes longer than this many milliseconds of hitting. */
+const FIGHT_BUDGET_MS = 8000;
+const TICK_MAX_MS = TICK_SECONDS * 1000 * 0.8;
+const SKIP_SIZE = 130;
+const BAR_H = 14;
+
+interface Fighter {
+  side: FightSide;
+  kind: string;
+  container: Phaser.GameObjects.Container;
+  bar: Phaser.GameObjects.Rectangle;
+  barBack: Phaser.GameObjects.Rectangle;
+  radius: number;
+  maxHp: number;
+  hp: number;
+  homeX: number;
+  homeY: number;
+  down: boolean;
+}
+
+/**
+ * The fight, shown on top of the board. It only plays back the events the sim already made; it changes nothing.
+ * Player team on the left, enemies on the right, an hp bar under each (no numbers). The skip button is always there.
+ * When it ends it stops itself, resumes the board and tells it the result ('fight-done').
+ */
+export class FightScene extends Phaser.Scene {
+  private fightData!: FightSceneData;
+  private data_!: GameData;
+  private background!: Phaser.GameObjects.Rectangle;
+  private fighterLayer!: Phaser.GameObjects.Container;
+  private fxLayer!: Phaser.GameObjects.Container;
+  private resultLayer!: Phaser.GameObjects.Container;
+  private starIcon!: Phaser.GameObjects.Container;
+  private starText!: Phaser.GameObjects.Text;
+  private skip!: Phaser.GameObjects.Container;
+  private players: Fighter[] = [];
+  private enemies: Fighter[] = [];
+  private mode: 'fight' | 'result' | 'done' = 'fight';
+  private stars = 0;
+  /** Bumped when the fight is skipped, so late callbacks do nothing. */
+  private generation = 0;
+
+  constructor() {
+    super('Fight');
+  }
+
+  init(data: FightSceneData): void {
+    this.fightData = data;
+  }
+
+  create(): void {
+    this.data_ = this.registry.get('data') as GameData;
+    this.mode = 'fight';
+    this.stars = this.fightData.stars;
+    this.players = [];
+    this.enemies = [];
+    this.generation++;
+    this.background = this.add.rectangle(0, 0, 10, 10, 0xe3f2fd).setInteractive(); // also swallows taps meant for the board
+    this.fighterLayer = this.add.container(0, 0);
+    this.fxLayer = this.add.container(0, 0);
+    this.resultLayer = this.add.container(0, 0);
+    this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
+    this.starText = this.add.text(0, 0, String(this.stars), { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
+    this.skip = makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
+    this.skip.setInteractive({ useHandCursor: true });
+    this.skip.on('pointerdown', () => this.onSkip());
+    this.buildFighters();
+    this.layout();
+    this.schedule();
+    this.scale.on('resize', this.layout, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
+  }
+
+  // ---------------------------------------------------------------- build and layout
+
+  private buildFighters(): void {
+    const { team, enemy, rules } = this.fightData;
+    const seconds = rules.fight.fightSeconds;
+    team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, creaturePower(p.kind, p.level, rules) * seconds, false)));
+    enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, enemy.boss)));
+  }
+
+  private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean): Fighter {
+    const dot = makeCreatureDot(this, this.data_, kind, level, 50, boss);
+    const barBack = this.add.rectangle(0, 0, 100, BAR_H, 0xffffff).setStrokeStyle(3, 0x5d4037);
+    const bar = this.add.rectangle(0, 0, 100, BAR_H, 0x66bb6a).setOrigin(0, 0.5);
+    const container = this.add.container(0, 0, [dot, barBack, bar]);
+    this.fighterLayer.add(container);
+    return { side, kind, container, bar, barBack, radius: 50, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
+  }
+
+  /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
+  private layout(): void {
+    const w = this.scale.width;
+    this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+    if (this.background.input) (this.background.input.hitArea as Phaser.Geom.Rectangle).setSize(w, WORLD_HEIGHT);
+    const side = Math.min(w * 0.4, 900);
+    this.place(this.players, { x: w / 2 - 120 - side, y: 190, w: side, h: 900 }, 230, 1);
+    this.place(this.enemies, { x: w / 2 + 120, y: 190, w: side, h: 900 }, 330, this.fightData.enemy.boss ? 1.5 : 1.15);
+    this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
+    this.starText.setPosition(STAR_TOTAL_X + 50, STAR_TOTAL_Y);
+    this.skip.setPosition(w - 20 - SKIP_SIZE / 2, 20 + SKIP_SIZE / 2);
+    this.resultLayer.setPosition(w / 2, WORLD_HEIGHT / 2);
+  }
+
+  private place(team: Fighter[], area: { x: number; y: number; w: number; h: number }, cellMax: number, grow: number): void {
+    const { cell, points } = fightPositions(team.length, area, cellMax);
+    const radius = Math.max(30, Math.min(cell * 0.36 * grow, cell * 0.46));
+    team.forEach((f, i) => {
+      const p = points[i]!;
+      f.homeX = p.x;
+      f.homeY = p.y;
+      f.radius = radius;
+      // The dot is drawn at radius 50; scale it. The bar sits under it.
+      const dot = f.container.list[0] as Phaser.GameObjects.Container;
+      dot.setScale(radius / 50);
+      f.barBack.setPosition(0, radius + 16).setSize(radius * 2, BAR_H);
+      f.bar.setPosition(-radius, radius + 16);
+      this.updateBar(f);
+      if (!f.down) f.container.setPosition(p.x, p.y);
+    });
+  }
+
+  private updateBar(f: Fighter): void {
+    const ratio = Math.max(0, Math.min(1, f.hp / f.maxHp));
+    f.bar.setSize(f.radius * 2 * ratio, BAR_H);
+    f.bar.setFillStyle(ratio > 0.5 ? 0x66bb6a : ratio > 0.25 ? 0xffca28 : 0xffa726);
+    f.bar.setVisible(ratio > 0);
+  }
+
+  // ---------------------------------------------------------------- the fight
+
+  /** Play every tick's events in order, spread so the whole fight fits the budget. */
+  private schedule(): void {
+    const { fight } = this.fightData;
+    const ticks = Math.max(1, fight.ticks);
+    const tickMs = Math.min(TICK_MAX_MS, FIGHT_BUDGET_MS / ticks);
+    const byTick = new Map<number, FightEvent[]>();
+    for (const ev of fight.events) byTick.set(ev.tick, [...(byTick.get(ev.tick) ?? []), ev]);
+    const gen = this.generation;
+    for (let t = 1; t <= fight.ticks; t++) {
+      const events = byTick.get(t) ?? [];
+      this.time.delayedCall(400 + (t - 1) * tickMs, () => {
+        if (gen === this.generation && this.mode === 'fight') this.playTick(events, tickMs);
+      });
+    }
+    this.time.delayedCall(400 + fight.ticks * tickMs + 500, () => {
+      if (gen === this.generation && this.mode === 'fight') this.showResult();
+    });
+  }
+
+  private team(side: FightSide): Fighter[] {
+    return side === 'player' ? this.players : this.enemies;
+  }
+
+  private playTick(events: FightEvent[], tickMs: number): void {
+    const lunge = tickMs * 0.4;
+    for (const ev of events) {
+      if (ev.type === 'hit') this.playHit(ev, lunge);
+      else this.playDown(ev, lunge + 80);
+    }
+  }
+
+  private playHit(ev: Extract<FightEvent, { type: 'hit' }>, lungeMs: number): void {
+    const attacker = this.team(ev.side)[ev.from];
+    const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];
+    if (!attacker || !target) return;
+    const dx = target.homeX - attacker.homeX;
+    const dy = target.homeY - attacker.homeY;
+    const gen = this.generation;
+    if (!attacker.down) {
+      this.tweens.killTweensOf(attacker.container);
+      attacker.container.setPosition(attacker.homeX, attacker.homeY);
+      this.tweens.add({ targets: attacker.container, x: attacker.homeX + dx * 0.35, y: attacker.homeY + dy * 0.35, duration: lungeMs, yoyo: true, ease: 'Sine.Out' });
+    }
+    this.time.delayedCall(lungeMs, () => {
+      if (gen !== this.generation) return;
+      target.hp -= ev.damage;
+      this.updateBar(target);
+      if (ev.strong) this.strongEffect(attacker.kind, target.container.x, target.container.y, target.radius);
+      else this.puff(target.container.x, target.container.y, target.radius);
+    });
+  }
+
+  private playDown(ev: Extract<FightEvent, { type: 'down' }>, delay: number): void {
+    const f = this.team(ev.side)[ev.index];
+    if (!f) return;
+    const gen = this.generation;
+    this.time.delayedCall(delay, () => {
+      if (gen !== this.generation) return;
+      f.down = true;
+      f.hp = 0;
+      this.updateBar(f);
+      this.tweens.add({ targets: f.container, scale: 0.2, alpha: 0, duration: 350, ease: 'Quad.In' });
+    });
+  }
+
+  private fly(obj: Phaser.GameObjects.GameObject & { x: number; y: number }, dx: number, dy: number, ms: number, extra: Record<string, unknown> = {}): void {
+    this.fxLayer.add(obj);
+    this.tweens.add({ targets: obj, x: obj.x + dx, y: obj.y + dy, alpha: 0, duration: ms, ease: 'Quad.Out', onComplete: () => obj.destroy(), ...extra });
+  }
+
+  /** Small white puff for a normal hit. */
+  private puff(x: number, y: number, r: number): void {
+    const c = this.add.circle(x, y, r * 0.3, 0xffffff, 0.9);
+    this.fxLayer.add(c);
+    this.tweens.add({ targets: c, scale: 1.8, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => c.destroy() });
+  }
+
+  /** Big picture for a strong hit, chosen by the attacker's element. Hybrids use their own color and a star burst. */
+  private strongEffect(kind: string, x: number, y: number, r: number): void {
+    const color = colorForKind(this.data_, kind);
+    const reach = r * 1.6;
+    const ring = (n: number, make: (a: number, i: number) => (Phaser.GameObjects.GameObject & { x: number; y: number }) | null, dist: number, drop: number, ms: number): void => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.3;
+        const o = make(a, i);
+        if (o) this.fly(o, Math.cos(a) * dist, Math.sin(a) * dist + drop, ms);
+      }
+    };
+    if (!isElement(this.data_, kind)) {
+      this.puff(x, y, r);
+      ring(8, (a, i) => this.add.star(x, y, 5, r * 0.12, r * (i % 2 ? 0.28 : 0.38), color).setStrokeStyle(3, 0xffffff), reach, 0, 480);
+      return;
+    }
+    switch (kind) {
+      case 'water':
+        ring(8, (a, i) => this.add.circle(x, y, r * (i % 2 ? 0.14 : 0.2), 0x4fc3f7).setStrokeStyle(3, 0x0277bd), reach, r * 0.6, 520);
+        break;
+      case 'fire': {
+        const core = this.add.circle(x, y, r * 0.5, 0xffeb3b, 0.9);
+        this.fxLayer.add(core);
+        this.tweens.add({ targets: core, scale: 1.6, alpha: 0, duration: 380, onComplete: () => core.destroy() });
+        ring(7, (a, i) => this.add.triangle(x, y, -r * 0.14, r * 0.2, r * 0.14, r * 0.2, 0, -r * 0.3, i % 2 ? 0xff7043 : 0xffa726).setRotation(a + Math.PI / 2), reach, -r * 0.3, 480);
+        break;
+      }
+      case 'earth':
+        ring(7, (a, i) => this.add.rectangle(x, y, r * 0.3, r * 0.24, i % 2 ? 0x8d6e63 : 0x66bb6a).setStrokeStyle(3, 0x4e342e).setAngle(a * 57), reach * 0.8, r * 0.8, 560);
+        break;
+      default: {
+        // air: two lavender gusts swirl outward
+        for (let i = 0; i < 2; i++) {
+          const g = this.add.arc(x, y, r * 0.5, i * 180, i * 180 + 240, false, color, 0).setStrokeStyle(10, color);
+          this.fxLayer.add(g);
+          this.tweens.add({ targets: g, scale: 2.2, angle: 200 + i * 40, alpha: 0, duration: 520, ease: 'Quad.Out', onComplete: () => g.destroy() });
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- result
+
+  private onSkip(): void {
+    if (this.mode === 'fight') {
+      this.generation++; // late fight callbacks do nothing
+      this.time.removeAllEvents();
+      this.tweens.killAll();
+      this.fxLayer.removeAll(true);
+      this.jumpToEnd();
+      this.showResult();
+    } else if (this.mode === 'result') {
+      this.finish();
+    }
+  }
+
+  /** Show every fighter as it stands at the end of the fight (used by skip). */
+  private jumpToEnd(): void {
+    for (const f of [...this.players, ...this.enemies]) {
+      f.hp = f.maxHp;
+      f.down = false;
+    }
+    for (const ev of this.fightData.fight.events) {
+      if (ev.type === 'hit') {
+        const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];
+        if (target) target.hp -= ev.damage;
+      } else {
+        const f = this.team(ev.side)[ev.index];
+        if (f) f.down = true;
+      }
+    }
+    for (const f of [...this.players, ...this.enemies]) {
+      this.updateBar(f);
+      f.container.setPosition(f.homeX, f.homeY).setScale(f.down ? 0.2 : 1).setAlpha(f.down ? 0 : 1);
+    }
+  }
+
+  private showResult(): void {
+    this.mode = 'result';
+    const gen = this.generation;
+    const win = this.fightData.fight.result === 'win';
+    if (win) {
+      // Fighters take a step back so the stars are the main thing on screen.
+      this.tweens.add({ targets: this.fighterLayer, alpha: 0.35, duration: 250 });
+      this.winAnimation(gen);
+    } else {
+      // Nobody is "beaten": the whole team is back on its feet, full of health, for a happy hop.
+      for (const f of this.players) {
+        this.tweens.killTweensOf(f.container);
+        f.down = false;
+        f.hp = f.maxHp;
+        this.updateBar(f);
+        f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);
+      }
+      this.tooWeakAnimation(gen);
+    }
+  }
+
+  private winAnimation(gen: number): void {
+    const burst: Phaser.GameObjects.Star[] = [];
+    for (let i = 0; i < 12; i++) {
+      const s = makeStar(this, i % 3 === 0 ? 70 : 42).setPosition(0, 0).setScale(0.2);
+      this.resultLayer.add(s);
+      burst.push(s);
+      const a = (i / 12) * Math.PI * 2;
+      const d = 200 + (i % 3) * 90;
+      this.tweens.add({ targets: s, x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 1, angle: 90, duration: 600, ease: 'Back.Out', delay: i * 20 });
+    }
+    const big = makeStar(this, 130).setScale(0.1);
+    this.resultLayer.add(big);
+    this.tweens.add({ targets: big, scale: 1, angle: 360, duration: 650, ease: 'Back.Out' });
+    // After a moment the big star flies to the star total.
+    this.time.delayedCall(1100, () => {
+      if (gen !== this.generation) return;
+      burst.forEach((s) => this.tweens.add({ targets: s, alpha: 0, scale: 0.2, duration: 250 }));
+      const w = this.scale.width;
+      this.tweens.add({
+        targets: big,
+        x: STAR_TOTAL_X - w / 2,
+        y: STAR_TOTAL_Y - WORLD_HEIGHT / 2,
+        scale: 0.26,
+        angle: 720,
+        duration: 650,
+        ease: 'Quad.InOut',
+        onComplete: () => {
+          if (gen !== this.generation) return;
+          big.destroy();
+          this.stars += 1;
+          this.starText.setText(String(this.stars));
+          this.tweens.add({ targets: this.starIcon, scale: 1.5, duration: 140, yoyo: true });
+          this.time.delayedCall(550, () => this.finish());
+        },
+      });
+    });
+  }
+
+  private tooWeakAnimation(gen: number): void {
+    // A gold lucky egg bounces in, and the team does a friendly little hop.
+    const egg = this.add.container(0, -500, [
+      this.add.circle(0, 0, 150, 0xfff176, 0.5),
+      this.add.ellipse(0, 0, 200, 260, GOLD).setStrokeStyle(10, GOLD_EDGE),
+      this.add.circle(-30, -40, 22, 0xffffff),
+      this.add.circle(36, 20, 26, 0xfff59d),
+      this.add.circle(-20, 70, 18, 0xffffff),
+    ]);
+    this.resultLayer.add(egg);
+    this.tweens.add({ targets: egg, y: 0, duration: 900, ease: 'Bounce.Out' });
+    this.tweens.add({ targets: egg, angle: { from: -6, to: 6 }, duration: 200, yoyo: true, repeat: 4, delay: 900, onComplete: () => egg.setAngle(0) });
+    this.players.forEach((f, i) => {
+      if (f.down) return;
+      this.tweens.add({ targets: f.container, y: f.homeY - 40, duration: 220, yoyo: true, repeat: 1, delay: 400 + (i % 6) * 70, ease: 'Sine.Out' });
+    });
+    this.time.delayedCall(2400, () => {
+      if (gen === this.generation) this.finish();
+    });
+  }
+
+  private finish(): void {
+    if (this.mode === 'done') return;
+    this.mode = 'done';
+    this.generation++;
+    const result = this.fightData.fight.result;
+    const board = this.scene.get('Board');
+    this.scene.stop();
+    this.scene.resume('Board');
+    board.events.emit('fight-done', result);
+  }
+}
