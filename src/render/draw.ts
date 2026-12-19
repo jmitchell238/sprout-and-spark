@@ -86,3 +86,35 @@ export function makeSkipArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const b = scene.add.triangle(22, 0, -22, -30, -22, 30, 22, 0, INK);
   return scene.add.container(0, 0, [bg, a, b]);
 }
+
+/** Diameter of the face picture made by makeFaceArt (ring edge to ring edge, stroke included). */
+export const FACE_ART = 292;
+
+/** The element shape (triangle, square, diamond, circle) as a filled graphic of about `size` across, centered at 0,0. */
+function drawElementShape(g: Phaser.GameObjects.Graphics, shape: string, size: number): void {
+  const h = size / 2;
+  switch (shape) {
+    case 'triangle':
+      g.fillTriangle(0, -h, h, h * 0.8, -h, h * 0.8);
+      break;
+    case 'square':
+      g.fillRoundedRect(-h * 0.85, -h * 0.85, size * 0.85, size * 0.85, 24);
+      break;
+    case 'diamond':
+      g.fillPoints([new Phaser.Math.Vector2(0, -h), new Phaser.Math.Vector2(h * 0.85, 0), new Phaser.Math.Vector2(0, h), new Phaser.Math.Vector2(-h * 0.85, 0)], true);
+      break;
+    default:
+      g.fillCircle(0, 0, h * 0.9);
+  }
+}
+
+/** A player face: the element's colored shape inside a white ring edged in `ringColor`. FACE_ART across; scale to fit. */
+export function makeFaceArt(scene: Phaser.Scene, data: GameData, face: string, ringColor: number): Phaser.GameObjects.Container {
+  const element = data.elements.elements.find((x) => x.id === face);
+  const color = element ? hex(element.color) : 0x999999;
+  const ring = scene.add.circle(0, 0, 135, 0xffffff).setStrokeStyle(22, ringColor);
+  const g = scene.add.graphics();
+  g.fillStyle(color, 1);
+  drawElementShape(g, element?.shape ?? 'circle', 220 * 0.8);
+  return scene.add.container(0, 0, [ring, g]);
+}

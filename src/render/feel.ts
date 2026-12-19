@@ -194,7 +194,9 @@ export interface BoardLayout {
   /** Center of the small enemy row at the top. */
   enemyX: number;
   enemyY: number;
-  /** Center of the star total icon (top-left); the number sits to its right. */
+  /** The player's face button, top-left: center and tap size (at least 110). */
+  face: Rect;
+  /** Center of the star total icon (just right of the face button); the number sits to its right. */
   starX: number;
   starY: number;
   versionX: number;
@@ -202,8 +204,16 @@ export interface BoardLayout {
 }
 
 export const ENEMY_ROW_Y = 95;
-export const STAR_TOTAL_X = 80;
-export const STAR_TOTAL_Y = 70;
+/** The face button: its center and tap size (top-left corner of the world). */
+export const FACE_X = 85;
+export const FACE_Y = 80;
+export const FACE_SIZE = 130;
+/** The star icon sits to the right of the face button, with a gap. */
+export const STAR_TOTAL_X = FACE_X + FACE_SIZE / 2 + 20 + 34;
+export const STAR_TOTAL_Y = FACE_Y;
+/** The star number is drawn this far right of the icon, and is reserved this wide (up to 5 digits). */
+export const STAR_TEXT_DX = 50;
+export const STAR_TEXT_W = 170;
 export const BOARD_GRID_TOP = 170;
 /** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
 export const BOARD_BOTTOM = 1120;
@@ -251,6 +261,7 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
     eggScale: eggH / EGG_ART_H,
     enemyX: left + (gridW + gap + colW) / 2,
     enemyY: ENEMY_ROW_Y,
+    face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
     versionX: worldW - 20,

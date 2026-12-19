@@ -5,8 +5,9 @@ import { MAX_PLAYERS, PLAYER_FACES, canAddPlayer } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
 import { WORLD_HEIGHT } from '../scale';
 import { rowCenterX } from '../feel';
+import { makeFaceArt } from '../draw';
+import { startPlayer } from '../play';
 
-const FACE_SIZE = 220; // the colored shape; the ring and tap target are bigger (all well over 110)
 const RING = 270;
 const SPACING = 300;
 const ROW_Y = 600;
@@ -55,37 +56,8 @@ export class PickerScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
   }
 
-  private elementOf(face: PlayerFace): { color: number; shape: string } {
-    const e = this.data_.elements.elements.find((x) => x.id === face);
-    return { color: e ? hex(e.color) : 0x999999, shape: e?.shape ?? 'circle' };
-  }
-
-  /** A colored element shape inside a ring. */
-  private drawShape(g: Phaser.GameObjects.Graphics, shape: string, size: number): void {
-    const h = size / 2;
-    switch (shape) {
-      case 'triangle':
-        g.fillTriangle(0, -h, h, h * 0.8, -h, h * 0.8);
-        break;
-      case 'square':
-        g.fillRoundedRect(-h * 0.85, -h * 0.85, size * 0.85, size * 0.85, 24);
-        break;
-      case 'diamond':
-        g.fillPoints([new Phaser.Math.Vector2(0, -h), new Phaser.Math.Vector2(h * 0.85, 0), new Phaser.Math.Vector2(0, h), new Phaser.Math.Vector2(-h * 0.85, 0)], true);
-        break;
-      default:
-        g.fillCircle(0, 0, h * 0.9);
-    }
-  }
-
   private makeFace(x: number, y: number, face: PlayerFace, ringColor: number, onTap: () => void): void {
-    const { color, shape } = this.elementOf(face);
-    const ring = this.add.circle(0, 0, RING / 2, 0xffffff).setStrokeStyle(22, ringColor);
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    this.drawShape(g, shape, FACE_SIZE * 0.8);
-    g.lineStyle(6, 0x5d4037, 1);
-    const box = this.add.container(x, y, [ring, g]);
+    const box = this.add.container(x, y, [makeFaceArt(this, this.data_, face, ringColor)]);
     box.setSize(RING, RING);
     box.setInteractive({ useHandCursor: true });
     box.on('pointerdown', () => {
@@ -152,11 +124,6 @@ export class PickerScene extends Phaser.Scene {
 
   private async play(player: Player): Promise<void> {
     this.locked = true;
-    const save = await this.store.select(player.id);
-    if (!save) {
-      this.locked = false;
-      return;
-    }
-    this.scene.start('Board', { save });
+    if (!(await startPlayer(this, this.store, player))) this.locked = false;
   }
 }

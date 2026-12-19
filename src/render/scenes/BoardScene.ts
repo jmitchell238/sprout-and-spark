@@ -24,10 +24,11 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { SWORD_ART, makeCreatureDot, makeStar, makeSwordArt } from '../draw';
+import { FACE_ART, SWORD_ART, makeCreatureDot, makeFaceArt, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
+  STAR_TEXT_DX,
   cellAtPoint,
   cellCenter,
   chainSquashBoost,
@@ -141,6 +142,10 @@ export class BoardScene extends Phaser.Scene {
   private enemyLayer!: Phaser.GameObjects.Container;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
+  private faceButton!: Phaser.GameObjects.Container;
+  private faceScaler!: Phaser.GameObjects.Container;
+  /** True once the face button was tapped and the scene is on its way to the picker. */
+  private leaving = false;
   private swordButton!: Phaser.GameObjects.Container;
   private swordArt!: Phaser.GameObjects.Container;
   private swordScaler!: Phaser.GameObjects.Container;
@@ -173,6 +178,7 @@ export class BoardScene extends Phaser.Scene {
     this.eggState = null;
     this.drag = null;
     this.busy = false;
+    this.leaving = false;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
@@ -188,6 +194,7 @@ export class BoardScene extends Phaser.Scene {
     this.hitLayer = this.add.container(0, 0);
     this.makeEggButton();
     this.makeSwordButton();
+    this.makeFaceButton();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -209,7 +216,12 @@ export class BoardScene extends Phaser.Scene {
     const l = boardLayout(w, this.board.cols, this.board.rows);
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
-    this.starText.setPosition(l.starX + 50, l.starY).setText(String(this.saved.stars));
+    this.faceButton.setPosition(l.face.x, l.face.y);
+    this.faceScaler.setScale(l.face.w / FACE_ART);
+    this.faceButton.removeInteractive();
+    this.faceButton.setSize(l.face.w, l.face.h);
+    this.faceButton.setInteractive({ useHandCursor: true });
+    this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
     this.swordButton.setPosition(l.sword.x, l.sword.y);
     this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
     this.swordButton.removeInteractive();
@@ -241,6 +253,28 @@ export class BoardScene extends Phaser.Scene {
       dot.setPosition(x + (i - (team.enemies.length - 1) / 2) * ENEMY_SPACING, y);
       this.enemyLayer.add(dot);
     });
+  }
+
+  /** The current player's face, top-left. Tapping it goes back to the picker (to switch player or add one). */
+  private makeFaceButton(): void {
+    const player = this.store?.currentPlayer() ?? null;
+    const art = player ? makeFaceArt(this, this.data_, player.face, parseInt(player.color.slice(1), 16)) : this.add.container(0, 0);
+    this.faceScaler = this.add.container(0, 0, [art]);
+    this.faceButton = this.add.container(0, 0, [this.faceScaler]);
+    this.faceButton.setSize(FACE_ART, FACE_ART);
+    this.faceButton.setInteractive({ useHandCursor: true });
+    this.faceButton.on('pointerdown', () => void this.onFace());
+  }
+
+  /** Face tap: settle the pictures, write the save, then show the picker (always, so a second child can be added). */
+  private async onFace(): Promise<void> {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    this.persist();
+    this.tweens.add({ targets: this.faceButton, scale: 1.1, duration: 80, yoyo: true });
+    await this.store?.flush();
+    this.scene.start('Picker');
   }
 
   private makeSwordButton(): void {

@@ -4,7 +4,7 @@ import type { Piece } from '../../sim/board';
 import { TICK_SECONDS, creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
 import { colorForKind, isElement, makeCreatureDot, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
-import { STAR_TOTAL_X, STAR_TOTAL_Y, fightPositions } from '../feel';
+import { STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightPositions } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
 export interface FightSceneData {
@@ -116,7 +116,7 @@ export class FightScene extends Phaser.Scene {
     this.place(this.players, { x: w / 2 - 120 - side, y: 190, w: side, h: 900 }, 230, 1);
     this.place(this.enemies, { x: w / 2 + 120, y: 190, w: side, h: 900 }, 330, this.fightData.enemy.boss ? 1.5 : 1.15);
     this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
-    this.starText.setPosition(STAR_TOTAL_X + 50, STAR_TOTAL_Y);
+    this.starText.setPosition(STAR_TOTAL_X + STAR_TEXT_DX, STAR_TOTAL_Y);
     this.skip.setPosition(w - 20 - SKIP_SIZE / 2, 20 + SKIP_SIZE / 2);
     this.resultLayer.setPosition(w / 2, WORLD_HEIGHT / 2);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, fightPositions, type Rect } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -262,4 +262,39 @@ describe('rowCenterX', () => {
     expect(rowCenterX(2000, 3, 1, 300)).toBe(1000);
     expect(rowCenterX(2000, 2, 0, 300)).toBe(850);
   });
+});
+
+describe('boardLayout face button', () => {
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+  for (let w = 1600; w <= 2800; w += 200) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+      it(`face button is clear of everything at ${cols}x${rows}, width ${w}`, () => {
+        const l = boardLayout(w, cols, rows);
+        const g = l.grid;
+        expect(l.face.w).toBeGreaterThanOrEqual(110);
+        expect(l.face.h).toBeGreaterThanOrEqual(110);
+        expect(l.face.x - l.face.w / 2).toBeGreaterThanOrEqual(0);
+        expect(l.face.y - l.face.h / 2).toBeGreaterThanOrEqual(0);
+        expect(l.face.x + l.face.w / 2).toBeLessThanOrEqual(w);
+        expect(l.face.y + l.face.h / 2).toBeLessThanOrEqual(g.top);
+        // star icon (radius 34) and its number (up to STAR_TEXT_W wide) form one box
+        const starLeft = l.starX - 34;
+        const starRight = l.starX + STAR_TEXT_DX + STAR_TEXT_W;
+        const star: Rect = { x: (starLeft + starRight) / 2, y: l.starY, w: starRight - starLeft, h: 70 };
+        // enemy row: up to 6 enemies, 110 apart, boss radius 50
+        const enemyW = 6 * 110;
+        const enemies: Rect = { x: l.enemyX, y: l.enemyY, w: enemyW, h: 110 };
+        const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+        expect(overlap(l.face, star)).toBe(false);
+        expect(overlap(l.face, enemies)).toBe(false);
+        expect(overlap(star, enemies)).toBe(false);
+        expect(overlap(l.face, gridRect)).toBe(false);
+        expect(overlap(star, gridRect)).toBe(false);
+        expect(overlap(l.face, l.sword)).toBe(false);
+        expect(overlap(l.face, l.egg)).toBe(false);
+        expect(star.x + star.w / 2).toBeLessThanOrEqual(w);
+      });
+    }
+  }
 });
