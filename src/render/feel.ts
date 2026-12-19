@@ -158,3 +158,79 @@ export function hybridParents(mixes: { a: string; b: string; result: string }[],
 export function chainSquashBoost(chainIndex: number): number {
   return 0.03 * Math.min(Math.max(chainIndex, 0), 5);
 }
+
+// ---------------------------------------------------------------- wide-screen layout
+
+export const WORLD_H = 1200;
+export const WORLD_W_MIN = 1600;
+export const WORLD_W_MAX = 2800;
+
+/** World width that matches the screen shape: the height stays 1200, the width grows for wide screens (1600 to 2800). */
+export function worldWidthFor(screenW: number, screenH: number): number {
+  if (!(screenW > 0) || !(screenH > 0)) return WORLD_W_MIN;
+  const w = Math.round((WORLD_H * screenW) / screenH);
+  return Math.min(WORLD_W_MAX, Math.max(WORLD_W_MIN, w));
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface BoardLayout {
+  grid: GridLayout;
+  /** Egg button: center and tap size. */
+  egg: Rect;
+  titleX: number;
+  titleY: number;
+  versionX: number;
+  versionY: number;
+}
+
+export const BOARD_TITLE_Y = 80;
+export const BOARD_GRID_TOP = 170;
+export const BOARD_BOTTOM = 1160;
+export const BOARD_CELL_MAX = 300;
+/** The egg art is drawn at this size (world units) and scaled by `eggScale`. */
+export const EGG_ART_W = 240;
+export const EGG_ART_H = 300;
+const BOARD_MARGIN = 60;
+const EGG_W_CELLS = 1.2;
+const EGG_H_CELLS = 1.5;
+const GAP_CELLS = 0.3;
+const EGG_MIN = 110;
+
+/**
+ * Grid and egg button for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the title (up to 300).
+ * The grid and the egg together are centered across and down; the egg sits to the right of the grid. The title is
+ * centered at the top, the version tag is in the bottom-right corner.
+ */
+export function boardLayout(worldW: number, cols: number, rows: number): BoardLayout & { eggScale: number } {
+  const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
+  const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN) / (cols + EGG_W_CELLS + GAP_CELLS));
+  const cell = Math.max(1, Math.min(BOARD_CELL_MAX, Math.floor(availH / rows), byWidth));
+  const gridW = cell * cols;
+  const gridH = cell * rows;
+  const gap = Math.round(cell * GAP_CELLS);
+  const eggW = Math.max(EGG_MIN, Math.round(cell * EGG_W_CELLS));
+  const eggH = Math.max(EGG_MIN, Math.round(cell * EGG_H_CELLS));
+  const left = Math.round((worldW - (gridW + gap + eggW)) / 2);
+  const top = Math.round(BOARD_GRID_TOP + (availH - gridH) / 2);
+  const grid: GridLayout = { cols, rows, cell, left, top };
+  return {
+    grid,
+    egg: { x: left + gridW + gap + eggW / 2, y: top + gridH / 2, w: eggW, h: eggH },
+    eggScale: eggH / EGG_ART_H,
+    titleX: worldW / 2,
+    titleY: BOARD_TITLE_Y,
+    versionX: worldW - 20,
+    versionY: WORLD_H - 16,
+  };
+}
+
+/** X of the n-th of `count` items centered in a row `spacing` apart. */
+export function rowCenterX(worldW: number, count: number, n: number, spacing: number): number {
+  return worldW / 2 + (n - (count - 1) / 2) * spacing;
+}

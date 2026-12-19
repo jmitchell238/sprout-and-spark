@@ -3,7 +3,7 @@ import { BoardScene } from './render/scenes/BoardScene';
 import { BootScene } from './render/scenes/BootScene';
 import { PickerScene } from './render/scenes/PickerScene';
 import { gameSave } from './save/device';
-import { fitScale } from './render/scale';
+import { fitScale, watchScreenShape } from './render/scale';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -15,6 +15,7 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 const game = new Phaser.Game(config);
+watchScreenShape(game);
 // Dev server only: lets browser checks find where things are on screen. Not in the build.
 if (import.meta.env.DEV) {
   (window as unknown as { __sproutAndSpark: Phaser.Game }).__sproutAndSpark = game;

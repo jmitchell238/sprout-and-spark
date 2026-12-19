@@ -28,10 +28,60 @@
         user-select: none;
         -webkit-user-select: none;
       }
+
+      #turn {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #fff3d6;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #turn svg {
+        width: min(60vmin, 360px);
+        height: auto;
+      }
+
+      #turn .tablet {
+        transform-origin: 100px 100px;
+        animation: turn-tablet 2.6s ease-in-out infinite;
+      }
+
+      @keyframes turn-tablet {
+        0%, 15% { transform: rotate(0deg); }
+        55%, 85% { transform: rotate(-90deg); }
+        100% { transform: rotate(0deg); }
+      }
+
+      @media (orientation: portrait) {
+        #turn {
+          display: flex;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #turn .tablet {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="turn" aria-hidden="true">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 30 62 A 78 78 0 0 1 162 40" fill="none" stroke="#8d6e63" stroke-width="9" stroke-linecap="round" />
+        <path d="M 168 22 L 168 52 L 140 46 Z" fill="#8d6e63" />
+        <g class="tablet">
+          <rect x="62" y="40" width="76" height="120" rx="12" fill="#5d4037" />
+          <rect x="70" y="52" width="60" height="92" rx="4" fill="#ffe0b2" />
+          <circle cx="100" cy="152" r="4" fill="#ffe0b2" />
+          <circle cx="100" cy="98" r="14" fill="#ffb300" />
+        </g>
+      </svg>
+    </div>
     <script>
       if (location.hostname === 'localhost' && 'serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (regs) {

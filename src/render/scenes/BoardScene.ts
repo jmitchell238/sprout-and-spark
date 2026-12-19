@@ -22,11 +22,11 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { rulesFromData } from '../../sim/rules';
 import {
+  boardLayout,
   cellAtPoint,
   cellCenter,
   chainSquashBoost,
   exceedsDragThreshold,
-  gridLayout,
   hatchTimings,
   hybridParents,
   HOP_MIX_MS,
@@ -37,15 +37,8 @@ import {
   type HatchTiming,
   type GridLayout,
 } from '../feel';
-import { WORLD_HEIGHT, WORLD_WIDTH } from '../scale';
+import { WORLD_HEIGHT } from '../scale';
 
-const GRID_LEFT = 80;
-const GRID_TOP = 300;
-const GRID_MAX_W = 1000;
-const GRID_MAX_H = 800;
-const CELL_MAX = 200;
-const EGG_X = 1340;
-const EGG_Y = 760;
 const EGG_R = 150;
 
 // Feel: timings (milliseconds) and sizes (world units). These are not balance numbers.
@@ -126,8 +119,13 @@ export class BoardScene extends Phaser.Scene {
   private eggButton!: Phaser.GameObjects.Container;
   /** The painted egg inside the button. It bobs; the outer container takes the press squash and the taps. */
   private eggArt!: Phaser.GameObjects.Container;
+  /** Scales the egg art to the cell size; the button itself keeps the press squash. */
+  private eggScaler!: Phaser.GameObjects.Container;
   private eggState: 'ready' | 'calm' | null = null;
   private layout!: GridLayout;
+  private background!: Phaser.GameObjects.Rectangle;
+  private titleText!: Phaser.GameObjects.Text;
+  private versionText!: Phaser.GameObjects.Text;
   private fxLayer!: Phaser.GameObjects.Container;
   private views = new Map<number, PieceView>();
   private drag: DragState | null = null;
@@ -158,21 +156,46 @@ export class BoardScene extends Phaser.Scene {
     this.busy = false;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
-    this.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, WORLD_WIDTH, WORLD_HEIGHT, 0xfff3d6);
-    this.add.text(WORLD_WIDTH / 2, 150, 'Sprout & Spark', { fontFamily: 'Arial, sans-serif', fontSize: '96px', color: '#5d4037' }).setOrigin(0.5);
-    this.add
-      .text(WORLD_WIDTH - 20, WORLD_HEIGHT - 16, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#8d6e63' })
+    this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
+    this.titleText = this.add.text(0, 0, 'Sprout & Spark', { fontFamily: 'Arial, sans-serif', fontSize: '72px', color: '#5d4037' }).setOrigin(0.5);
+    this.versionText = this.add
+      .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#8d6e63' })
       .setOrigin(1, 1);
     this.slotLayer = this.add.container(0, 0);
     this.pieceLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
     this.makeEggButton();
+    this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onCancel(p));
     this.input.on('gameout', () => this.onCancel(null));
+    this.reconcile();
+    this.scale.on('resize', this.onResize, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+  }
+
+  /** Background, title, version tag and egg button for the current world width. */
+  private placeFixtures(): void {
+    const w = this.scale.width;
+    const l = boardLayout(w, this.board.cols, this.board.rows);
+    this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+    this.titleText.setPosition(l.titleX, l.titleY);
+    this.versionText.setPosition(l.versionX, l.versionY);
+    this.eggButton.setPosition(l.egg.x, l.egg.y);
+    this.eggScaler.setScale(l.eggScale);
+    this.eggButton.removeInteractive();
+    this.eggButton.setSize(l.egg.w, l.egg.h);
+    this.eggButton.setInteractive({ useHandCursor: true });
+  }
+
+  /** The screen shape changed (turned sideways, window resized): lay everything out again without losing the board. */
+  private onResize(): void {
+    this.settle(true);
+    this.placeFixtures();
+    this.buildGrid();
     this.reconcile();
   }
 
@@ -195,7 +218,8 @@ export class BoardScene extends Phaser.Scene {
       this.add.circle(-20, 55, 20, 0x90caf9),
     ];
     this.eggArt = this.add.container(0, 0, [body, ...spots]);
-    this.eggButton = this.add.container(EGG_X, EGG_Y, [this.eggArt]);
+    this.eggScaler = this.add.container(0, 0, [this.eggArt]);
+    this.eggButton = this.add.container(0, 0, [this.eggScaler]);
     this.eggButton.setSize(EGG_R * 1.6, EGG_R * 2);
     this.eggButton.setInteractive({ useHandCursor: true });
     this.eggButton.on('pointerdown', () => this.onEgg());
@@ -230,7 +254,7 @@ export class BoardScene extends Phaser.Scene {
     this.slotLayer.removeAll(true);
     this.hitLayer.removeAll(true);
     const { cols, rows, cells } = this.board;
-    this.layout = gridLayout(cols, rows, { left: GRID_LEFT, top: GRID_TOP, maxW: GRID_MAX_W, maxH: GRID_MAX_H, cellMax: CELL_MAX });
+    this.layout = boardLayout(this.scale.width, cols, rows).grid;
     const size = this.layout.cell;
     for (let i = 0; i < cells.length; i++) {
       const { x, y } = cellCenter(this.layout, i);
@@ -349,8 +373,8 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Throw away any running animation and show the true board. Called before every new action. */
-  private settle(): void {
-    if (!this.busy && this.drag === null) return;
+  private settle(force = false): void {
+    if (!force && !this.busy && this.drag === null) return;
     this.generation++;
     this.busy = false;
     this.drag = null;
@@ -700,6 +724,7 @@ export class BoardScene extends Phaser.Scene {
   growTo(cols: number, rows: number): void {
     this.settle();
     this.board = resizeBoard(this.board, cols, rows);
+    this.placeFixtures();
     this.buildGrid();
     this.reconcile();
     this.persist();

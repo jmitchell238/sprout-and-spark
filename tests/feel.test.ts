@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -155,5 +155,62 @@ describe('hatchTimings', () => {
   });
   it('handles zero eggs', () => {
     expect(hatchTimings(0)).toEqual([]);
+  });
+});
+
+describe('worldWidthFor', () => {
+  it('follows the screen shape and clamps', () => {
+    expect(worldWidthFor(844, 390)).toBe(2597);
+    expect(worldWidthFor(1180, 820)).toBe(1727);
+    expect(worldWidthFor(1024, 768)).toBe(1600);
+    expect(worldWidthFor(390, 844)).toBe(1600);
+    expect(worldWidthFor(5000, 400)).toBe(2800);
+    expect(worldWidthFor(0, 0)).toBe(1600);
+  });
+});
+
+describe('boardLayout', () => {
+  const sizes: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5]];
+  for (const w of [1600, 1727, 2200, 2597, 2800]) {
+    for (const [cols, rows] of sizes) {
+      it(`fits ${cols}x${rows} at width ${w}`, () => {
+        const l = boardLayout(w, cols, rows);
+        const g = l.grid;
+        expect(g.cell).toBeGreaterThanOrEqual(110);
+        const gridRight = g.left + g.cell * cols;
+        const gridBottom = g.top + g.cell * rows;
+        const eggLeft = l.egg.x - l.egg.w / 2;
+        const eggRight = l.egg.x + l.egg.w / 2;
+        expect(l.egg.w).toBeGreaterThanOrEqual(110);
+        expect(l.egg.h).toBeGreaterThanOrEqual(110);
+        expect(eggLeft).toBeGreaterThanOrEqual(gridRight);
+        expect(g.left).toBeGreaterThanOrEqual(0);
+        expect(eggRight).toBeLessThanOrEqual(w);
+        expect(gridBottom).toBeLessThanOrEqual(WORLD_H);
+        expect(l.egg.y - l.egg.h / 2).toBeGreaterThanOrEqual(0);
+        expect(l.egg.y + l.egg.h / 2).toBeLessThanOrEqual(WORLD_H);
+        expect(l.titleX).toBe(w / 2);
+        expect(l.versionX).toBeLessThanOrEqual(w);
+        // grid + egg are roughly centered
+        expect(Math.abs(g.left - (w - eggRight))).toBeLessThanOrEqual(2);
+        expect(g.top).toBeGreaterThanOrEqual(170);
+      });
+    }
+  }
+});
+
+describe('boardLayout size', () => {
+  it('4x3 cells fill the height on wide worlds and are width-limited at 1600', () => {
+    expect(boardLayout(2597, 4, 3).grid.cell).toBe(300);
+    expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(260);
+    expect(boardLayout(1600, 5, 5).grid.cell).toBeGreaterThanOrEqual(110);
+    expect(boardLayout(2597, 4, 3).egg.h).toBe(450);
+  });
+});
+
+describe('rowCenterX', () => {
+  it('centers a row', () => {
+    expect(rowCenterX(2000, 3, 1, 300)).toBe(1000);
+    expect(rowCenterX(2000, 2, 0, 300)).toBe(850);
   });
 });

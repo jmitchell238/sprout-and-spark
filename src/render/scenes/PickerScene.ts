@@ -3,7 +3,8 @@ import type { GameData } from '../../data/schema';
 import type { Player, PlayerFace } from '../../save/profiles';
 import { MAX_PLAYERS, PLAYER_FACES, canAddPlayer } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { WORLD_HEIGHT, WORLD_WIDTH } from '../scale';
+import { WORLD_HEIGHT } from '../scale';
+import { rowCenterX } from '../feel';
 
 const FACE_SIZE = 220; // the colored shape; the ring and tap target are bigger (all well over 110)
 const RING = 270;
@@ -23,6 +24,20 @@ export class PickerScene extends Phaser.Scene {
   private store!: SaveStore;
   private layer!: Phaser.GameObjects.Container;
   private locked = false;
+  private background!: Phaser.GameObjects.Rectangle;
+  /** What the row is showing, so a resize can draw the same thing again centered. */
+  private mode: 'players' | 'faces' = 'players';
+
+  private placeBackground(): void {
+    const w = this.scale.width;
+    this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+  }
+
+  private onResize(): void {
+    this.placeBackground();
+    if (this.mode === 'faces') this.showNewFaces();
+    else this.showPlayers();
+  }
 
   constructor() {
     super('Picker');
@@ -32,9 +47,12 @@ export class PickerScene extends Phaser.Scene {
     this.data_ = this.registry.get('data') as GameData;
     this.store = this.registry.get('saveStore') as SaveStore;
     this.locked = false;
-    this.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, WORLD_WIDTH, WORLD_HEIGHT, 0xfff3d6);
+    this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
     this.layer = this.add.container(0, 0);
+    this.placeBackground();
     this.showPlayers();
+    this.scale.on('resize', this.onResize, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
   }
 
   private elementOf(face: PlayerFace): { color: number; shape: string } {
@@ -79,12 +97,13 @@ export class PickerScene extends Phaser.Scene {
   }
 
   private rowX(count: number, n: number): number {
-    return WORLD_WIDTH / 2 + (n - (count - 1) / 2) * SPACING;
+    return rowCenterX(this.scale.width, count, n, SPACING);
   }
 
   /** One face per player, then a big "+" while there is room. With nobody yet, go straight to choosing a face. */
   private showPlayers(): void {
     this.layer.removeAll(true);
+    this.mode = 'players';
     const players = this.store.profiles().players;
     if (players.length === 0) {
       this.showNewFaces();
@@ -114,6 +133,7 @@ export class PickerScene extends Phaser.Scene {
   /** The four element shapes: tap one to make a new player with that face. */
   private showNewFaces(): void {
     this.layer.removeAll(true);
+    this.mode = 'faces';
     PLAYER_FACES.forEach((face, n) => {
       this.makeFace(this.rowX(MAX_PLAYERS, n), ROW_Y, face, 0xbcaaa4, () => void this.create_(face));
     });
