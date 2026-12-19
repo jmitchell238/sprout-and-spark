@@ -44,7 +44,7 @@ Each level is worth **2x** the level below (starter - James to approve): power =
 
 - **Tap** a creature. Its **nearest match** (same element or hybrid, same level; ties go to the lower cell number) hops to the tapped cell and the two become one creature one level higher, there.
 - **Drag** one creature onto another does the same, and the child picks the partner.
-- **Chains.** After a merge, if the new creature has a match anywhere, it merges again, and repeats. Chains only join identical creatures; they never start a mix.
+- **No automatic chains** (James, 2026-12-19). A merge joins only the two creatures the child chose. If the new creature has a match, it glows and waits for the child's own tap.
 - A creature with no match and no mix partner does nothing when tapped. Creatures that can be tapped glow softly.
 - Level 10 does not merge further.
 

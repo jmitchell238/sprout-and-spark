@@ -49,7 +49,7 @@ sprout-and-spark/
 
 - `createBoard(cols, rows)`, `resizeBoard`, `gridForFightLevel`
 - `spawnEggs(board, rng, best, rules)` fills every empty cell. `eggLevel` is the hatch rule.
-- `tapMerge(board, index, rules)` finds the nearest match (or mix), merges, then chains. `dragMerge(board, from, to, rules)`.
+- `tapMerge(board, index, rules)` finds the nearest match (or mix) and merges. No automatic chains. `dragMerge(board, from, to, rules)`.
 - `canTap` says whether a cell would do something (for the soft glow).
 - `updateBest(best, events, rules)` and `creaturesMade(events)` feed progress and the book.
 - Events (`hatch`, `merge`, `mix`) are what the renderer animates. The sim never waits for animations.

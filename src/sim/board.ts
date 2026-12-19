@@ -178,22 +178,6 @@ export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rul
   return { board: { ...board, cells }, events };
 }
 
-/** After a merge lands at `at`, keep merging identical neighbours into it (same creature only, never mixes). */
-function chain(board: Board, at: number, rules: Rules, events: BoardEvent[]): Board {
-  let current = board;
-  for (;;) {
-    const piece = current.cells[at];
-    if (!piece) return current;
-    const other = findMatch(current, at, rules);
-    if (other === null) return current;
-    const cells = current.cells.slice();
-    cells[other] = null;
-    cells[at] = { kind: piece.kind, level: piece.level + 1 };
-    events.push({ type: 'merge', from: other, to: at, kind: piece.kind, level: piece.level + 1, chain: true });
-    current = { ...current, cells };
-  }
-}
-
 /** Combine the pieces at `from` and `to`; the result lands at `to`. Returns null when they cannot combine. */
 function combine(board: Board, from: number, to: number, rules: Rules): BoardResult | null {
   const a = board.cells[from];
@@ -212,13 +196,13 @@ function combine(board: Board, from: number, to: number, rules: Rules): BoardRes
     cells[to] = { kind: result, level: a.level + 1 };
     events.push({ type: 'mix', from, to, a: a.kind, b: b.kind, kind: result, level: a.level + 1 });
   }
-  const next = chain({ ...board, cells }, to, rules, events);
-  return { board: next, events };
+  // No automatic chains (James, 2026-12-19): a new match waits for the child's own tap.
+  return { board: { ...board, cells }, events };
 }
 
 /**
  * Tap a creature: its nearest match hops over and they become one creature a level higher at the tapped cell.
- * With no match, the nearest creature it mixes with is used. Chains then run. Nothing to do gives the same board.
+ * With no match, the nearest creature it mixes with is used. Nothing to do gives the same board.
  */
 export function tapMerge(board: Board, index: number, rules: Rules): BoardResult {
   const partner = findMatch(board, index, rules) ?? findMix(board, index, rules);

@@ -184,21 +184,12 @@ describe('tapMerge', () => {
     expect(tapMerge(b, 0, rules).events).toEqual([]);
     expect(canTap(b, 0, rules)).toBe(false);
   });
-  it('chains: the new creature merges again if it has a match', () => {
+  it('no automatic chains: a new match stays put and waits for a tap', () => {
     const b = make([['fire:1', 'fire:1', 'fire:2', 'fire:3']]);
     const r = tapMerge(b, 0, rules);
-    // 1+1 -> 2 at cell 0, then 2+2 -> 3 (cell 2 hops), then 3+3 -> 4 (cell 3 hops)
-    expect(r.board.cells).toEqual([{ kind: 'fire', level: 4 }, null, null, null]);
-    expect(r.events.map((e) => (e.type === 'merge' ? [e.level, e.chain] : null))).toEqual([
-      [2, false],
-      [3, true],
-      [4, true],
-    ]);
-  });
-  it('chain stops at the top level', () => {
-    const b = make([['fire:4', 'fire:4', 'fire:5']]);
-    const r = tapMerge(b, 0, rules);
-    expect(r.board.cells).toEqual([{ kind: 'fire', level: 5 }, null, { kind: 'fire', level: 5 }]);
+    expect(r.board.cells).toEqual([{ kind: 'fire', level: 2 }, null, { kind: 'fire', level: 2 }, { kind: 'fire', level: 3 }]);
+    expect(r.events).toHaveLength(1);
+    expect(canTap(r.board, 0, rules)).toBe(true);
   });
   it('a lucky flag does not stick to the merged creature and does not block a match', () => {
     const b: Board = { cols: 2, rows: 1, cells: [{ kind: 'fire', level: 1, lucky: true }, { kind: 'fire', level: 1 }] };
@@ -238,16 +229,11 @@ describe('mixing', () => {
   it('cannot mix past the top level', () => {
     expect(tapMerge(make([['fire:5', 'water:5']]), 0, rules).events).toEqual([]);
   });
-  it('a mix can start a chain with a matching hybrid', () => {
+  it('a mix does not pull in a matching hybrid by itself', () => {
     const b = make([['fire:1', 'water:1', 'steam:2']]);
     const r = tapMerge(b, 0, rules);
-    expect(r.board.cells).toEqual([{ kind: 'steam', level: 3 }, null, null]);
-    expect(r.events.map((e) => e.type)).toEqual(['mix', 'merge']);
-  });
-  it('a chain never turns into a mix', () => {
-    const b = make([['fire:1', 'fire:1', 'water:2']]);
-    const r = tapMerge(b, 0, rules);
-    expect(r.board.cells).toEqual([{ kind: 'fire', level: 2 }, null, { kind: 'water', level: 2 }]);
+    expect(r.board.cells).toEqual([{ kind: 'steam', level: 2 }, null, { kind: 'steam', level: 2 }]);
+    expect(r.events.map((e) => e.type)).toEqual(['mix']);
   });
   it('canTap is true for a match or a mix', () => {
     expect(canTap(make([['fire:1', 'fire:1']]), 0, rules)).toBe(true);

@@ -19,7 +19,7 @@ Then run `bd ready` and `bd show <id>`. The beads under the epic "Sprout & Spark
 This is a **merge game**. The main screen is a grid (it starts 4 wide by 3 tall and grows as the player climbs levels). Little creatures sit in the cells. There are four **elements**: Fire (the first one is Spark), Water, Earth (the first one is Sprout), and Air. Each element has creatures from level 1 up to level 10, and every level is a new, bigger, fancier creature.
 
 - **Tap to merge.** The player taps a creature. If an identical one (same element, same level) is on the board, it hops over and the two become one creature one level higher. That is the heart of the game. It must feel fast and good. Matches glow softly. Dragging one onto another also works.
-- **Chains.** If the new creature now has a match, it bounces and merges again by itself.
+- **No automatic chains.** A merge joins only the two creatures the child chose. If the new creature has a match, it glows and waits for a tap (James decided this 2026-12-19).
 - **Mixes.** Two different elements at the same level can mix into a **hybrid** (Steam, Lava, Lightning, Mud, Rain Cloud, Dust Bunny). Hybrids go in the collection book.
 - **Eggs.** One big egg button fills every empty cell with eggs in one tap. There are no coins; the button refills by itself. An egg hatches at (the player's best level of that element minus 2), never below 1. About 1 egg in 5 is **lucky** and hatches one level higher, with gold sparkle. This is what removes the grind: new creatures come fast.
 - **Power.** Each level is worth double the level below it.

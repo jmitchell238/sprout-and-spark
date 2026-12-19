@@ -44,7 +44,7 @@ heart, it is fast and easy, and new creatures come quickly.
   bigger, fancier creature.
 - **Tap to merge:** tap a creature; if a match (same element + level) is on the board it hops over and they
   become one creature one level higher. Drag also works. Matches glow softly.
-- **Merge chains:** if the new creature now has a match, a quick bounce merges it too.
+- **Merge chains:** dropped 2026-12-19 by James. A merge joins only the two creatures chosen; a new match waits for a tap.
 - **Mixes:** two different elements at the same level can mix into a hybrid (e.g. Fire+Water = Steam).
   Hybrids are found and added to the book. (Exact mix table in data; James to approve.)
 - **Eggs:** one big egg button fills every empty cell with eggs in one tap. The button refills by itself;
