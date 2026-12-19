@@ -19,7 +19,20 @@ import {
 } from '../../sim/board';
 import { mulberry32 } from '../../sim/rng';
 import { rulesFromData } from '../../sim/rules';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, type AnimStep, type GridLayout } from '../feel';
+import {
+  cellAtPoint,
+  cellCenter,
+  chainSquashBoost,
+  exceedsDragThreshold,
+  gridLayout,
+  hybridParents,
+  HOP_MIX_MS,
+  LAND_POP_MS,
+  planAnimation,
+  stepDurations,
+  type AnimStep,
+  type GridLayout,
+} from '../feel';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../scale';
 
 const GRID_LEFT = 80;
@@ -32,13 +45,12 @@ const EGG_Y = 760;
 const EGG_R = 150;
 
 // Feel: timings (milliseconds) and sizes (world units). These are not balance numbers.
-const HOP_MS = 200; // the matching creature hops to the tapped one
-const HOP_CHAIN_MS = 150; // a hop in a chain
 const HOP_ARC = 70; // how high the hop rises above the straight line
-const CHAIN_GAP_MS = 40; // pause before the next hop of a chain
 const LAND_SQUASH_X = 1.25; // squash on landing
 const LAND_SQUASH_Y = 0.8;
-const LAND_POP_MS = 150;
+const SWIRL_RADIUS = 0.45; // swirl start distance from the center, in cells
+const SWIRL_BLOB = 0.12; // blob size, in cells
+const SWIRL_TURNS = 1.25;
 const HATCH_START_SCALE = 0.4;
 const HATCH_POP_MS = 220;
 const HATCH_STAGGER_MS = 25;
@@ -56,7 +68,8 @@ const SNAP_BACK_MS = 180;
 
 interface PieceView {
   container: Phaser.GameObjects.Container;
-  glow: Phaser.GameObjects.Arc | null;
+  glow: Phaser.GameObjects.Container | null;
+  glowMode: 'pulse' | 'still' | 'none';
   key: string;
 }
 
@@ -97,6 +110,7 @@ export class BoardScene extends Phaser.Scene {
   private hitLayer!: Phaser.GameObjects.Container;
   private eggButton!: Phaser.GameObjects.Container;
   private layout!: GridLayout;
+  private fxLayer!: Phaser.GameObjects.Container;
   private views = new Map<number, PieceView>();
   private drag: DragState | null = null;
   /** True while a merge, hatch or snap-back animation is still running. */
@@ -122,6 +136,7 @@ export class BoardScene extends Phaser.Scene {
       .setOrigin(1, 1);
     this.slotLayer = this.add.container(0, 0);
     this.pieceLayer = this.add.container(0, 0);
+    this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
     this.makeEggButton();
     this.buildGrid();
@@ -185,7 +200,7 @@ export class BoardScene extends Phaser.Scene {
       .setOrigin(0.5);
     const container = this.add.container(x, y, [body, label]);
     this.pieceLayer.add(container);
-    const view: PieceView = { container, glow: null, key: pieceKey(piece) };
+    const view: PieceView = { container, glow: null, glowMode: 'none', key: pieceKey(piece) };
     this.views.set(index, view);
     return view;
   }
@@ -199,27 +214,50 @@ export class BoardScene extends Phaser.Scene {
     this.views.delete(index);
   }
 
-  private setGlow(view: PieceView, on: boolean, radius: number, index: number): void {
-    if (on && !view.glow) {
-      const glow = this.add.circle(0, 0, radius + 12, 0xffffff, GLOW_ALPHA_HIGH);
-      view.container.addAt(glow, 0);
-      view.glow = glow;
-      glow.setAlpha(GLOW_ALPHA_LOW);
-      this.tweens.add({
-        targets: glow,
-        alpha: GLOW_ALPHA_HIGH,
-        scale: { from: GLOW_SCALE_LOW, to: GLOW_SCALE_HIGH },
-        duration: GLOW_PULSE_MS,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.InOut',
-        delay: (index * 90) % 450,
-      });
-    } else if (!on && view.glow) {
+  /** Parent element colors of a hybrid kind, or null for a plain element. Reads data only. */
+  private parentColors(kind: string): [number, number] | null {
+    const parents = hybridParents(this.data_.mixes.mixes, kind);
+    return parents ? [this.colorFor(parents[0]), this.colorFor(parents[1])] : null;
+  }
+
+  /**
+   * The soft glow behind a piece. `pulse` is a tappable piece, `still` is a quiet two-tone outline for a hybrid that
+   * cannot be tapped right now, `none` is nothing. Hybrids glow with both parent colors, others white.
+   */
+  private setGlow(view: PieceView, mode: 'pulse' | 'still' | 'none', radius: number, index: number, colors: [number, number] | null): void {
+    if (view.glowMode === mode && (mode === 'none' || view.glow)) return;
+    if (view.glow) {
       this.tweens.killTweensOf(view.glow);
       view.glow.destroy();
       view.glow = null;
     }
+    view.glowMode = mode;
+    if (mode === 'none') return;
+    const r = radius + 12;
+    const glow = this.add.container(0, 0);
+    if (colors) {
+      glow.add(this.add.arc(0, 0, r, -90, 90, false, colors[0], 1));
+      glow.add(this.add.arc(0, 0, r, 90, 270, false, colors[1], 1));
+    } else {
+      glow.add(this.add.circle(0, 0, r, 0xffffff, 1));
+    }
+    view.container.addAt(glow, 0);
+    view.glow = glow;
+    if (mode === 'still') {
+      glow.setAlpha(GLOW_ALPHA_LOW * 0.7);
+      return;
+    }
+    glow.setAlpha(GLOW_ALPHA_LOW);
+    this.tweens.add({
+      targets: glow,
+      alpha: GLOW_ALPHA_HIGH,
+      scale: { from: GLOW_SCALE_LOW, to: GLOW_SCALE_HIGH },
+      duration: GLOW_PULSE_MS,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+      delay: (index * 90) % 450,
+    });
   }
 
   /**
@@ -242,7 +280,9 @@ export class BoardScene extends Phaser.Scene {
       if (!view) view = this.makeView(i, piece);
       const { x, y } = cellCenter(this.layout, i);
       view.container.setPosition(x, y).setScale(1).setAlpha(1);
-      this.setGlow(view, canTap(this.board, i, this.rules), this.pieceRadius(piece), i);
+      const colors = this.parentColors(piece.kind);
+      const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
+      this.setGlow(view, mode, this.pieceRadius(piece), i, colors);
     }
   }
 
@@ -257,6 +297,7 @@ export class BoardScene extends Phaser.Scene {
     this.busy = false;
     this.drag = null;
     this.tweens.killAll();
+    this.fxLayer.removeAll(true);
     this.eggButton.setAngle(0);
     for (const index of [...this.views.keys()]) this.destroyView(index);
     this.reconcile();
@@ -409,20 +450,32 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private playHops(steps: AnimStep[], i: number, gen: number): void {
+    const hops = steps.filter((st): st is Extract<AnimStep, { type: 'hop' }> => st.type === 'hop');
+    const durations = stepDurations(
+      hops.length,
+      hops.map((h) => (h.mix ? HOP_MIX_MS : undefined)),
+    );
+    this.playHop(hops, durations, i, gen);
+  }
+
+  private playHop(hops: Extract<AnimStep, { type: 'hop' }>[], durations: number[], i: number, gen: number): void {
     if (gen !== this.generation) return;
-    const step = steps[i];
-    if (!step || step.type !== 'hop') {
+    const step = hops[i];
+    if (!step) {
       this.finish();
       return;
     }
     const hopper = this.views.get(step.from);
-    const last = i === steps.length - 1;
+    const last = i === hops.length - 1;
+    const duration = durations[i]!;
+    // Sound hook: pitch could rise with `i` here (separate bead).
     const land = (): void => {
       if (gen !== this.generation) return;
       this.destroyView(step.from);
       this.destroyView(step.to);
       const view = this.makeView(step.to, { kind: step.kind, level: step.level });
-      view.container.setScale(LAND_SQUASH_X, LAND_SQUASH_Y);
+      const boost = chainSquashBoost(i);
+      view.container.setScale(LAND_SQUASH_X + boost, LAND_SQUASH_Y - boost);
       this.tweens.add({
         targets: view.container,
         scaleX: 1,
@@ -431,10 +484,12 @@ export class BoardScene extends Phaser.Scene {
         ease: 'Back.Out',
         onComplete: last ? () => this.gate(gen) : undefined,
       });
-      if (!last) this.playHops(steps, i + 1, gen);
+      if (!last) this.playHop(hops, durations, i + 1, gen);
     };
+    if (step.mix && step.parents) this.swirl(step.to, step.parents, duration, gen);
     if (!hopper || step.skipTravel) {
-      land();
+      if (step.mix) this.time.delayedCall(duration, land);
+      else land();
       return;
     }
     this.pieceLayer.bringToTop(hopper.container);
@@ -443,8 +498,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: step.chain ? HOP_CHAIN_MS : HOP_MS,
-      delay: i > 0 ? CHAIN_GAP_MS : 0,
+      duration,
       ease: 'Sine.InOut',
       onUpdate: (tween: Phaser.Tweens.Tween) => {
         if (gen !== this.generation) return;
@@ -452,6 +506,30 @@ export class BoardScene extends Phaser.Scene {
         hopper.container.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - 4 * HOP_ARC * t * (1 - t));
       },
       onComplete: land,
+    });
+  }
+
+  /** Two blobs in the parent colors twist inward at the destination and fade into the hybrid. Pure decoration. */
+  private swirl(index: number, parents: [string, string], duration: number, gen: number): void {
+    const { x, y } = cellCenter(this.layout, index);
+    const cell = this.layout.cell;
+    const blobs = parents.map((p) => this.add.circle(x, y, cell * SWIRL_BLOB, this.colorFor(p), 0.95).setStrokeStyle(4, 0xffffff));
+    this.fxLayer.add(blobs);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration,
+      ease: 'Sine.In',
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        if (gen !== this.generation) return;
+        const t = tween.getValue() ?? 0;
+        const radius = cell * SWIRL_RADIUS * (1 - t);
+        blobs.forEach((b, n) => {
+          const a = n * Math.PI + t * Math.PI * 2 * SWIRL_TURNS;
+          b.setPosition(x + Math.cos(a) * radius, y + Math.sin(a) * radius).setScale(1 + t * 0.6).setAlpha(1 - t * 0.3);
+        });
+      },
+      onComplete: () => blobs.forEach((b) => b.destroy()),
     });
   }
 

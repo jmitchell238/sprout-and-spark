@@ -53,7 +53,7 @@ export type AnimStep =
   /** An egg hatches in a cell. `order` is its place among the hatches (for a small stagger). */
   | { type: 'hatch'; index: number; kind: string; level: number; lucky: boolean; order: number }
   /** The creature at `from` hops onto the one at `to`; the result (`kind`, `level`) appears at `to`. */
-  | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; chain: boolean; skipTravel: boolean };
+  | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; parents: [string, string] | null; chain: boolean; skipTravel: boolean };
 
 /**
  * Turn the sim's events into an ordered list of animation steps. Merges, chains and mixes become one hop each, in
@@ -78,9 +78,46 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
       kind: ev.kind,
       level: ev.level,
       mix: ev.type === 'mix',
+      parents: ev.type === 'mix' ? [ev.a, ev.b] : null,
       chain: ev.type === 'merge' && ev.chain,
       skipTravel,
     });
   }
   return steps;
+}
+
+// Timing (milliseconds). Feel numbers, not balance.
+export const HOP_FIRST_MS = 200;
+export const HOP_CHAIN_MS = 150;
+export const HOP_MIX_MS = 300; // a mix hop holds long enough to show the swirl
+export const LAND_POP_MS = 150; // the squash-pop after the last hop
+export const CHAIN_BUDGET_MS = 1400; // hops plus the last pop never take longer than this
+export const HOP_MIN_MS = 60;
+
+/**
+ * How long each hop of one action takes. Normally the first hop is 200 ms and each chain hop 150 ms (`bases` can
+ * override, e.g. a longer mix hop). When the total would pass the budget every hop is shortened evenly, but never
+ * below 60 ms; if even that is too long the budget wins and they shrink further.
+ */
+export function stepDurations(count: number, bases?: (number | undefined)[]): number[] {
+  const base = Array.from({ length: count }, (_, i) => bases?.[i] ?? (i === 0 ? HOP_FIRST_MS : HOP_CHAIN_MS));
+  const avail = CHAIN_BUDGET_MS - LAND_POP_MS;
+  const sum = base.reduce((a, b) => a + b, 0);
+  if (sum <= avail) return base;
+  const scale = avail / sum;
+  const scaled = base.map((b) => b * scale);
+  const floored = scaled.map((b) => Math.max(HOP_MIN_MS, b));
+  const flooredSum = floored.reduce((a, b) => a + b, 0);
+  return flooredSum <= avail ? floored : scaled;
+}
+
+/** The two parent element ids of a hybrid creature id, from mixes.json, or null for anything else. */
+export function hybridParents(mixes: { a: string; b: string; result: string }[], id: string): [string, string] | null {
+  const m = mixes.find((x) => x.result === id);
+  return m ? [m.a, m.b] : null;
+}
+
+/** A little extra squash on later bounces of a chain, so the chain feels like it builds up. */
+export function chainSquashBoost(chainIndex: number): number {
+  return 0.03 * Math.min(Math.max(chainIndex, 0), 5);
 }

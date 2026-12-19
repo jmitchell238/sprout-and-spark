@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -86,5 +86,49 @@ describe('planAnimation', () => {
 
   it('gives an empty plan for no events', () => {
     expect(planAnimation([])).toEqual([]);
+  });
+});
+
+describe('stepDurations', () => {
+  const total = (n: number, bases?: number[]): number => stepDurations(n, bases).reduce((a, b) => a + b, 0) + LAND_POP_MS;
+
+  it('is empty for no steps, and 200 ms for a single hop', () => {
+    expect(stepDurations(0)).toEqual([]);
+    expect(stepDurations(1)).toEqual([200]);
+  });
+
+  it('uses 150 ms for chain hops', () => {
+    expect(stepDurations(3)).toEqual([200, 150, 150]);
+  });
+
+  it('finishes a chain of 6 in under 1.5 s', () => {
+    expect(total(6)).toBeLessThan(1500);
+  });
+
+  it('keeps long chains under the cap with a sensible minimum', () => {
+    expect(total(20)).toBeLessThan(1500);
+    expect(Math.min(...stepDurations(20))).toBeGreaterThanOrEqual(60);
+  });
+
+  it('lets the cap win when the minimum would break it', () => {
+    expect(total(60)).toBeLessThanOrEqual(CHAIN_BUDGET_MS + 1e-6);
+  });
+
+  it('fits a longer mix hop first in the cap too', () => {
+    expect(total(6, [300])).toBeLessThan(1500);
+    expect(stepDurations(1, [300])).toEqual([300]);
+  });
+});
+
+describe('hybridParents and chainSquashBoost', () => {
+  const mixes = [{ a: 'fire', b: 'water', result: 'steam' }];
+  it('finds a hybrid parents, and null for others', () => {
+    expect(hybridParents(mixes, 'steam')).toEqual(['fire', 'water']);
+    expect(hybridParents(mixes, 'fire')).toBeNull();
+  });
+  it('grows with chain position but stays small', () => {
+    expect(chainSquashBoost(0)).toBe(0);
+    expect(chainSquashBoost(3)).toBeGreaterThan(chainSquashBoost(1));
+    expect(chainSquashBoost(99)).toBeLessThanOrEqual(0.15);
   });
 });
