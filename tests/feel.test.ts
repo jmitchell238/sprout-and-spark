@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, type Rect } from '../src/render/feel';
+import type { FightEvent } from '../src/sim/fight';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -295,6 +296,141 @@ describe('boardLayout face button', () => {
         expect(overlap(l.face, l.egg)).toBe(false);
         expect(star.x + star.w / 2).toBeLessThanOrEqual(w);
       });
+    }
+  }
+});
+
+describe('boardLayout enemy row', () => {
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+  for (let w = 1600; w <= 2800; w += 200) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+      for (const [count, boss] of [[1, false], [3, false], [6, false], [12, false], [1, true], [3, true]] as [number, boolean][]) {
+        it(`${count}${boss ? ' boss' : ''} enemies at ${w}, ${cols}x${rows}`, () => {
+          const l = boardLayout(w, cols, rows, count, boss);
+          const g = l.grid;
+          const row: Rect = { x: l.enemyX, y: l.enemyY, w: count * l.enemySpacing, h: l.enemyRadius * 2 };
+          const starRect: Rect = { x: l.starX + 90, y: l.starY, w: 34 * 2 + 50 + 170, h: 68 };
+          const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+          for (const r of [row, l.enemyMarker]) {
+            expect(r.x - r.w / 2).toBeGreaterThanOrEqual(0);
+            expect(r.x + r.w / 2).toBeLessThanOrEqual(w);
+            expect(overlap(r, l.face)).toBe(false);
+            expect(overlap(r, starRect)).toBe(false);
+            expect(overlap(r, gridRect)).toBe(false);
+            expect(overlap(r, l.sword)).toBe(false);
+            expect(overlap(r, l.egg)).toBe(false);
+          }
+          expect(overlap(row, l.enemyMarker)).toBe(false);
+          expect(l.enemyMarker.w).toBe(ENEMY_MARKER);
+          expect(l.enemyRadius).toBeLessThanOrEqual(ENEMY_BOSS_R);
+          expect(l.enemyRadius).toBeGreaterThan(30);
+        });
+      }
+    }
+  }
+});
+
+describe('fightTimeline', () => {
+  const hit = (tick: number, side: 'player' | 'enemy', from: number, to: number): FightEvent => ({ type: 'hit', tick, side, from, to, damage: 1, strong: false });
+  const down = (tick: number, side: 'player' | 'enemy', index: number): FightEvent => ({ type: 'down', tick, side, index });
+  it('a 1-tick fight takes at least 4 s, alternates sides and puts the down after the hits', () => {
+    const events: FightEvent[] = [];
+    for (let i = 0; i < 12; i++) events.push(hit(1, 'player', i, 0));
+    events.push(hit(1, 'enemy', 0, 0));
+    events.push(down(1, 'enemy', 0));
+    const t = fightTimeline(events, 1);
+    expect(t.totalMs).toBeGreaterThanOrEqual(4000);
+    const hits = t.steps.filter((s) => s.event.type === 'hit');
+    expect(hits.length).toBe(13);
+    expect(hits.slice(0, 4).map((s) => (s.event as { side: string }).side)).toEqual(['player', 'enemy', 'player', 'player']);
+    const times = hits.map((s) => s.atMs);
+    expect(new Set(times).size).toBe(13); // one at a time
+    expect(hits[0]!.atMs).toBeGreaterThanOrEqual(t.introMs);
+    const d = t.steps.find((s) => s.event.type === 'down')!;
+    expect(d.atMs).toBeGreaterThanOrEqual(Math.max(...times));
+    expect(t.totalMs).toBeGreaterThan(d.atMs);
+  });
+  it('a tiny fight is padded to 4 s with a longer face-off', () => {
+    const t = fightTimeline([hit(1, 'player', 0, 0), down(1, 'enemy', 0)], 1);
+    expect(t.totalMs).toBe(4000);
+    expect(t.steps.length).toBe(2);
+    expect(t.steps[0]!.atMs).toBe(t.introMs);
+    expect(t.steps[1]!.event.type).toBe('down');
+  });
+  it('lopsided fight: the enemy goes down right after the first hit that empties it, overkill is dropped', () => {
+    const events: FightEvent[] = [];
+    for (let i = 0; i < 12; i++) events.push({ ...(hit(1, 'player', i, 0) as object), damage: 10 } as FightEvent);
+    events.push(hit(1, 'enemy', 0, 0));
+    events.push(down(1, 'enemy', 0));
+    const t = fightTimeline(events, 1, { player: Array(12).fill(100), enemy: [5] });
+    const sides = t.steps.filter((s) => s.event.type === 'hit').map((s) => (s.event as { side: string }).side);
+    expect(sides).toEqual(['player']); // the enemy was emptied before its own hit
+    expect(t.steps[1]!.event.type).toBe('down');
+    expect(t.totalMs).toBeGreaterThanOrEqual(4000);
+  });
+  it('the enemy hit shown when it came before the knockout; survivors stay up', () => {
+    const e: FightEvent[] = [
+      { type: 'hit', tick: 1, side: 'player', from: 0, to: 0, damage: 4, strong: false },
+      { type: 'hit', tick: 1, side: 'enemy', from: 0, to: 0, damage: 4, strong: false },
+      { type: 'hit', tick: 1, side: 'player', from: 1, to: 0, damage: 4, strong: false },
+      down(1, 'enemy', 0),
+    ];
+    const t = fightTimeline(e, 1, { player: [100, 100], enemy: [10] });
+    expect(t.steps.map((s) => (s.event.type === 'hit' ? s.event.side : 'down'))).toEqual(['player', 'enemy', 'player', 'down']);
+    expect(t.steps.some((s) => s.event.type === 'down' && s.event.side === 'player')).toBe(false);
+  });
+  it('a long fight with many hits stays within 10 s and keeps tick order', () => {
+    const events: FightEvent[] = [];
+    for (let tick = 1; tick <= 20; tick++) {
+      for (let i = 0; i < 8; i++) events.push(hit(tick, 'player', i, i % 3), hit(tick, 'enemy', i % 4, i));
+    }
+    const t = fightTimeline(events, 20);
+    expect(t.totalMs).toBeLessThanOrEqual(10000);
+    expect(t.attackMs).toBeGreaterThanOrEqual(120);
+    const ticks = t.steps.map((s) => s.event.tick);
+    expect(ticks).toEqual([...ticks].sort((a, b) => a - b));
+    expect(t.steps.length).toBe(events.length);
+  });
+  it('a very long fight groups hits and still fits', () => {
+    const events: FightEvent[] = [];
+    for (let tick = 1; tick <= 30; tick++) for (let i = 0; i < 12; i++) events.push(hit(tick, 'player', i, 0), hit(tick, 'enemy', i, 0));
+    const t = fightTimeline(events, 30);
+    expect(t.totalMs).toBeLessThanOrEqual(10000);
+    expect(t.steps.length).toBe(events.length);
+  });
+  it('no events is just the intro and the result', () => {
+    const t = fightTimeline([], 1);
+    expect(t.steps).toEqual([]);
+    expect(t.totalMs).toBeGreaterThan(t.introMs);
+    expect(t.totalMs).toBeLessThan(4000);
+  });
+  it('orders events by tick even when given out of order', () => {
+    const t = fightTimeline([hit(2, 'player', 0, 0), hit(1, 'enemy', 0, 0)], 2);
+    expect(t.steps.map((s) => s.event.tick)).toEqual([1, 2]);
+  });
+});
+
+describe('fighter spacing', () => {
+  for (const [grow, label] of [[1, 'player'], [1.15, 'enemy'], [1.5, 'boss']] as [number, string][]) {
+    for (const w of [1600, 2425, 2800]) {
+      for (const count of [1, 2, 3, 5, 12, 25]) {
+        it(`${label}: ${count} fighters never overlap at width ${w}`, () => {
+          const side = Math.min(w * 0.4, 900);
+          const { cell, points } = fightPositions(count, { x: 0, y: 190, w: side, h: 900 }, label === 'player' ? 230 : 330);
+          const r = fighterRadius(cell, grow);
+          const pic = r * FIGHTER_PICTURE_PER_RADIUS;
+          expect(r).toBeGreaterThan(20);
+          for (let i = 0; i < count; i++) {
+            for (let j = i + 1; j < count; j++) {
+              const dx = Math.abs(points[i]!.x - points[j]!.x);
+              const dy = Math.abs(points[i]!.y - points[j]!.y);
+              // pictures (squares) and hp bars (2r wide) do not touch, with a gap
+              expect(Math.max(dx - pic, dy - (pic + 40))).toBeGreaterThanOrEqual(8);
+            }
+          }
+        });
+      }
     }
   }
 });

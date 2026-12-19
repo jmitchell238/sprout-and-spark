@@ -22,7 +22,7 @@ import {
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
-import { enemyTeamFor, simulateFight } from '../../sim/fight';
+import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
 import { FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeFaceArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
@@ -48,9 +48,6 @@ import { WORLD_HEIGHT } from '../scale';
 const EGG_R = 150;
 /** Stars for a won fight. Starter - James to approve. */
 const STARS_PER_WIN = 1;
-const ENEMY_R = 32;
-const BOSS_R = 50;
-const ENEMY_SPACING = 110;
 
 // Feel: timings (milliseconds) and sizes (world units). These are not balance numbers.
 const HOP_ARC = 70; // how high the hop rises above the straight line
@@ -149,6 +146,7 @@ export class BoardScene extends Phaser.Scene {
   private swordButton!: Phaser.GameObjects.Container;
   private swordArt!: Phaser.GameObjects.Container;
   private swordScaler!: Phaser.GameObjects.Container;
+  private swordPulse: Phaser.Tweens.Tween | null = null;
   private versionText!: Phaser.GameObjects.Text;
   private fxLayer!: Phaser.GameObjects.Container;
   private views = new Map<number, PieceView>();
@@ -204,16 +202,32 @@ export class BoardScene extends Phaser.Scene {
     this.reconcile();
     this.scale.on('resize', this.onResize, this);
     this.events.on('fight-done', this.onFightDone, this);
+    this.swordPulse = null;
     this.events.once('shutdown', () => {
+      this.swordPulse = null;
       this.scale.off('resize', this.onResize, this);
       this.events.off('fight-done', this.onFightDone, this);
     });
   }
 
+  /** The sword button pulses gently while there is at least one creature to send; still when the board is empty. */
+  update(): void {
+    if (!this.swordButton) return;
+    const has = this.board.cells.some((c) => c !== null);
+    if (has && !this.swordPulse) {
+      this.swordPulse = this.tweens.add({ targets: this.swordButton, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    } else if (!has && this.swordPulse) {
+      this.swordPulse.remove();
+      this.swordPulse = null;
+      this.swordButton.setScale(1);
+    }
+  }
+
   /** Background, title, version tag and egg button for the current world width. */
   private placeFixtures(): void {
     const w = this.scale.width;
-    const l = boardLayout(w, this.board.cols, this.board.rows);
+    const enemyTeam = enemyTeamFor(this.saved.fightLevel, this.rules);
+    const l = boardLayout(w, this.board.cols, this.board.rows, enemyTeam.enemies.length, enemyTeam.boss);
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
     this.faceButton.setPosition(l.face.x, l.face.y);
@@ -227,7 +241,7 @@ export class BoardScene extends Phaser.Scene {
     this.swordButton.removeInteractive();
     this.swordButton.setSize(l.sword.w, l.sword.h);
     this.swordButton.setInteractive({ useHandCursor: true });
-    this.drawEnemies(l.enemyX, l.enemyY);
+    this.drawEnemies(enemyTeam, l);
     this.versionText.setPosition(l.versionX, l.versionY);
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
@@ -244,13 +258,14 @@ export class BoardScene extends Phaser.Scene {
     this.reconcile();
   }
 
-  /** The next fight's enemy team, small, at the top: placeholder circles with levels; a boss is bigger and crowned. */
-  private drawEnemies(x: number, y: number): void {
+  /** The next fight's enemy team at the top, with a small sword marker just left of it; a boss is bigger and crowned. */
+  private drawEnemies(team: EnemyTeam, l: ReturnType<typeof boardLayout>): void {
     this.enemyLayer.removeAll(true);
-    const team = enemyTeamFor(this.saved.fightLevel, this.rules);
+    const marker = makeSwordArt(this).setPosition(l.enemyMarker.x, l.enemyMarker.y).setScale(l.enemyMarker.w / SWORD_ART);
+    this.enemyLayer.add(marker);
     team.enemies.forEach((e, i) => {
-      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, team.boss ? BOSS_R : ENEMY_R, { boss: team.boss });
-      dot.setPosition(x + (i - (team.enemies.length - 1) / 2) * ENEMY_SPACING, y);
+      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, l.enemyRadius, { boss: team.boss });
+      dot.setPosition(l.enemyX + (i - (team.enemies.length - 1) / 2) * l.enemySpacing, l.enemyY);
       this.enemyLayer.add(dot);
     });
   }
@@ -292,6 +307,7 @@ export class BoardScene extends Phaser.Scene {
     if (this.drag) return;
     this.settle();
     this.tweens.killTweensOf(this.swordButton);
+    this.swordPulse = null;
     this.swordButton.setAngle(0).setScale(1);
     const team = this.board.cells.filter((c): c is Piece => c !== null);
     if (team.length === 0) {

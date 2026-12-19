@@ -2,6 +2,7 @@
  * Pure helpers for the merge board's feel. No Phaser, no DOM: only maths on plain values, so Vitest can test them.
  */
 import type { BoardEvent } from '../sim/board';
+import type { FightEvent } from '../sim/fight';
 
 export interface GridBox {
   /** Left edge of the area the grid is centered in. */
@@ -191,9 +192,14 @@ export interface BoardLayout {
   egg: Rect;
   /** Sword button: center and tap size. It sits above the egg in the right column. */
   sword: Rect;
-  /** Center of the small enemy row at the top. */
+  /** Center of the enemy row at the top. */
   enemyX: number;
   enemyY: number;
+  /** Distance between enemy centers and the radius each is drawn at (they shrink when there are many). */
+  enemySpacing: number;
+  enemyRadius: number;
+  /** The small sword marker just left of the enemy row. */
+  enemyMarker: Rect;
   /** The player's face button, top-left: center and tap size (at least 110). */
   face: Rect;
   /** Center of the star total icon (just right of the face button); the number sits to its right. */
@@ -214,6 +220,14 @@ export const STAR_TOTAL_Y = FACE_Y;
 /** The star number is drawn this far right of the icon, and is reserved this wide (up to 5 digits). */
 export const STAR_TEXT_DX = 50;
 export const STAR_TEXT_W = 170;
+/** Enemy preview row: base radius and spacing (1.6x the old 32 / 110), the boss radius, the sword marker size. */
+export const ENEMY_BASE_R = 51;
+export const ENEMY_BASE_SPACING = 176;
+export const ENEMY_BOSS_R = 72;
+export const ENEMY_MARKER = 84;
+const ENEMY_MARKER_GAP = 24;
+/** Leftmost x the enemy group may start at: just right of the star number. */
+export const ENEMY_LEFT_MIN = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 40;
 export const BOARD_GRID_TOP = 170;
 /** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
 export const BOARD_BOTTOM = 1120;
@@ -235,7 +249,7 @@ const BUTTON_MIN = 110;
  * the egg button, centered on the grid. The enemy row is at the top, the star total top-left, the version tag in the
  * bottom-right corner.
  */
-export function boardLayout(worldW: number, cols: number, rows: number): BoardLayout & { eggScale: number } {
+export function boardLayout(worldW: number, cols: number, rows: number, enemyCount = 3, boss = false): BoardLayout & { eggScale: number } {
   const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
   const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN) / (cols + EGG_W_CELLS + GAP_CELLS));
   const cell = Math.max(1, Math.min(BOARD_CELL_MAX, Math.floor(availH / rows), byWidth));
@@ -254,13 +268,24 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const colX = left + gridW + gap + colW / 2;
   const colH = swordH + gapV + eggH;
   const colTop = top + (gridH - colH) / 2;
+  // Enemy row: marker + row, centered over the board, kept right of the star number and inside the world.
+  const n = Math.max(1, enemyCount);
+  const availRow = worldW - 20 - ENEMY_LEFT_MIN - ENEMY_MARKER - ENEMY_MARKER_GAP;
+  const enemySpacing = Math.min(boss ? ENEMY_BASE_SPACING + 24 : ENEMY_BASE_SPACING, availRow / n);
+  const enemyRadius = Math.min(boss ? ENEMY_BOSS_R : ENEMY_BASE_R, enemySpacing * 0.46);
+  const groupW = ENEMY_MARKER + ENEMY_MARKER_GAP + n * enemySpacing;
+  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 20 - groupW, left + (gridW + gap + colW) / 2 - groupW / 2));
+  const enemyX = groupLeft + ENEMY_MARKER + ENEMY_MARKER_GAP + (n * enemySpacing) / 2;
   return {
     grid,
     sword: { x: colX, y: colTop + swordH / 2, w: colW, h: swordH },
     egg: { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH },
     eggScale: eggH / EGG_ART_H,
-    enemyX: left + (gridW + gap + colW) / 2,
+    enemyX,
     enemyY: ENEMY_ROW_Y,
+    enemySpacing,
+    enemyRadius,
+    enemyMarker: { x: groupLeft + ENEMY_MARKER / 2, y: ENEMY_ROW_Y, w: ENEMY_MARKER, h: ENEMY_MARKER },
     face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
@@ -273,6 +298,15 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
  * Spots for `count` fighters inside `area`: a tidy block of rows, centered, each spot's cell no bigger than `cellMax`.
  * Returns the centers and the side of one cell.
  */
+/** Picture radius for a fighter in a cell: never so big that neighbors (a cell apart) touch. `grow` makes enemies bigger. */
+export function fighterRadius(cell: number, grow: number): number {
+  // The picture is 1.95 radii across and the hp bar hangs below it, so a cell must also hold picture + 48 vertically.
+  return Math.max(10, Math.min(cell * 0.36 * grow, cell * 0.46, (cell - 48) / 1.95));
+}
+
+/** The painted picture is this many radii across (matches ART_SIZE_PER_RADIUS in draw.ts). */
+export const FIGHTER_PICTURE_PER_RADIUS = 1.95;
+
 export function fightPositions(count: number, area: Rect, cellMax: number): { cell: number; points: { x: number; y: number }[] } {
   if (count <= 0) return { cell: 0, points: [] };
   const cols = Math.max(1, Math.ceil(Math.sqrt((count * area.w) / area.h)));
@@ -294,4 +328,117 @@ export function fightPositions(count: number, area: Rect, cellMax: number): { ce
 /** X of the n-th of `count` items centered in a row `spacing` apart. */
 export function rowCenterX(worldW: number, count: number, n: number, spacing: number): number {
   return worldW / 2 + (n - (count - 1) / 2) * spacing;
+}
+
+// ---------------------------------------------------------------- fight playback
+
+export interface FightStep {
+  /** Milliseconds from the start of the fight scene. */
+  atMs: number;
+  event: FightEvent;
+}
+
+export interface FightTimeline {
+  steps: FightStep[];
+  /** Both teams slide in and bounce for this long before the first hit. */
+  introMs: number;
+  /** One attack (dash out and back) takes this long; hits grouped into one slot share it. */
+  attackMs: number;
+  /** When the result should show. */
+  totalMs: number;
+}
+
+export const FIGHT_INTRO_MS = 1200;
+export const FIGHT_ATTACK_MS = 550;
+export const FIGHT_ATTACK_MIN_MS = 120;
+/** Hits take at most this long (intro 1200 + hits 8200 + outro 500 = 9900 ms, under 10 s). */
+export const FIGHT_HIT_BUDGET_MS = 8200;
+export const FIGHT_OUTRO_MS = 500;
+export const FIGHT_MIN_TOTAL_MS = 4000;
+
+/**
+ * When every fight event is played. Hits go one at a time in tick order, the two sides taking turns inside a tick
+ * (player first), so both teams visibly attack. `hp` is each fighter's starting health: displayed health is tracked,
+ * and once a fighter the sim marks down reaches 0, its 'down' follows that hit and every later hit on it or by it is
+ * dropped (overkill from the simultaneous sim). Each attack lasts 550 ms, shortened (never below 120 ms) to keep the
+ * hits within the budget; past what even 120 ms fits, later hits are grouped several to a slot. A fight shorter than
+ * 4 s gets a longer face-off before the first hit.
+ */
+export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { player: number[]; enemy: number[] }): FightTimeline {
+  type Hit = Extract<FightEvent, { type: 'hit' }>;
+  type Down = Extract<FightEvent, { type: 'down' }>;
+  const byTick = new Map<number, FightEvent[]>();
+  for (const ev of events) byTick.set(ev.tick, [...(byTick.get(ev.tick) ?? []), ev]);
+  const tickKeys = [...byTick.keys()].sort((a, b) => a - b);
+  const ordered: Hit[] = [];
+  const simDowns = new Map<string, Down>();
+  for (const tick of tickKeys) {
+    const list = byTick.get(tick)!;
+    const p = list.filter((e): e is Hit => e.type === 'hit' && e.side === 'player');
+    const e2 = list.filter((e): e is Hit => e.type === 'hit' && e.side === 'enemy');
+    for (let i = 0; i < Math.max(p.length, e2.length); i++) {
+      if (p[i]) ordered.push(p[i]!);
+      if (e2[i]) ordered.push(e2[i]!);
+    }
+    for (const d of list) if (d.type === 'down') simDowns.set(`${d.side}:${d.index}`, d);
+  }
+  const key = (side: string, i: number): string => `${side}:${i}`;
+  const left = new Map<string, number>();
+  if (hp) {
+    hp.player.forEach((v, i) => left.set(key('player', i), v));
+    hp.enemy.forEach((v, i) => left.set(key('enemy', i), v));
+  }
+  const gone = new Set<string>();
+  const items: { hit: Hit; downs: Down[] }[] = [];
+  for (const h of ordered) {
+    const ak = key(h.side, h.from);
+    const other = h.side === 'player' ? 'enemy' : 'player';
+    const tk = key(other, h.to);
+    if (gone.has(ak) || gone.has(tk)) continue;
+    const item = { hit: h, downs: [] as Down[] };
+    items.push(item);
+    const rest = left.get(tk);
+    if (rest !== undefined) {
+      const now = rest - h.damage;
+      left.set(tk, now);
+      const d = simDowns.get(tk);
+      if (now <= 0 && d) {
+        gone.add(tk);
+        item.downs.push(d);
+      }
+    }
+  }
+  // Downs the displayed hp never produced: after the last shown hit on that fighter (else the last hit overall).
+  const looseDowns: Down[] = [];
+  for (const [k, d] of simDowns) {
+    if (gone.has(k)) continue;
+    let at = -1;
+    items.forEach((m, i) => {
+      if (m.hit.side !== d.side && m.hit.to === d.index) at = i;
+    });
+    if (at < 0) at = items.length - 1;
+    if (at >= 0) items[at]!.downs.push(d);
+    else looseDowns.push(d);
+  }
+  const n = items.length;
+  const maxSlots = Math.floor(FIGHT_HIT_BUDGET_MS / FIGHT_ATTACK_MIN_MS);
+  const slots = Math.min(n, maxSlots);
+  const perSlot = slots > 0 ? Math.ceil(n / slots) : 1;
+  const usedSlots = slots > 0 ? Math.ceil(n / perSlot) : 0;
+  const attackMs = usedSlots > 0 ? Math.max(FIGHT_ATTACK_MIN_MS, Math.min(FIGHT_ATTACK_MS, Math.floor(FIGHT_HIT_BUDGET_MS / usedSlots))) : FIGHT_ATTACK_MS;
+  let introMs = FIGHT_INTRO_MS;
+  let totalMs = introMs + usedSlots * attackMs + FIGHT_OUTRO_MS;
+  if (n > 0 && totalMs < FIGHT_MIN_TOTAL_MS) {
+    introMs += FIGHT_MIN_TOTAL_MS - totalMs; // a longer face-off before the first hit
+    totalMs = FIGHT_MIN_TOTAL_MS;
+  }
+  const steps: FightStep[] = [];
+  items.forEach((m, i) => {
+    const at = introMs + Math.floor(i / perSlot) * attackMs;
+    steps.push({ atMs: at, event: m.hit });
+    for (const d of m.downs) steps.push({ atMs: at + Math.round(attackMs * 0.6), event: d });
+  });
+  for (const d of looseDowns) steps.push({ atMs: introMs + usedSlots * attackMs, event: d });
+  steps.sort((a, b) => a.atMs - b.atMs);
+  return { steps, introMs, attackMs, totalMs };
 }

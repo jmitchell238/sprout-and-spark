@@ -79,7 +79,7 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
   if (!tex) return makeCreatureDot(scene, data, kind, level, radius, opts.boss ?? false, opts);
   const size = radius * ART_SIZE_PER_RADIUS;
   const parts: Phaser.GameObjects.GameObject[] = [];
-  if (opts.boss) parts.push(makeCrown(scene, radius * 1.15));
+  if (opts.boss) parts.push(makeCrown(scene, radius * 0.75));
   if (opts.lucky) {
     const ring = scene.add.circle(0, 0, size / 2, GOLD, 0);
     ring.setStrokeStyle(Math.max(5, size * 0.04), GOLD);
