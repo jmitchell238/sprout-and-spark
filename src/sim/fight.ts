@@ -1,0 +1,135 @@
+/**
+ * The fight. Pure: no Phaser, no DOM, no clock, no Math.random. A fight never changes the board; it returns a
+ * result plus a flat list of events the renderer can animate. Randomness (target ties) comes in as `rng`.
+ * Model choices here are starters - James to approve.
+ */
+import type { Board } from './board';
+import type { FightRules } from './rules';
+
+/** One fight step is half a second; every living fighter hits once per tick. */
+export const TICK_SECONDS = 0.5;
+
+export type FightSide = 'player' | 'enemy';
+
+export type FightEvent =
+  /** `from` is an index on `side`'s team, `to` an index on the other team. */
+  | { type: 'hit'; tick: number; side: FightSide; from: number; to: number; damage: number; strong: boolean }
+  | { type: 'down'; tick: number; side: FightSide; index: number };
+
+export interface FightResult {
+  result: 'win' | 'tooWeak';
+  ticks: number;
+  events: FightEvent[];
+}
+
+export interface EnemyFighter {
+  kind: string;
+  level: number;
+  power: number;
+}
+
+export interface EnemyTeam {
+  boss: boolean;
+  enemies: EnemyFighter[];
+}
+
+/** Power of one creature. Element: powerPerLevel^(L-1). Hybrid (any kind that is not an element): factor times that. */
+export function creaturePower(kind: string, level: number, rules: FightRules): number {
+  const base = Math.pow(rules.powerPerLevel, level - 1);
+  return kind in rules.beats ? base : base * rules.hybridPowerFactor;
+}
+
+/** Damage multiplier when `attacker` hits `defender`. Hybrids neither have nor give advantage. */
+export function strengthMultiplier(attacker: string, defender: string, rules: FightRules): number {
+  return rules.beats[attacker] === defender ? rules.strengthMultiplier : 1;
+}
+
+/** The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` repeat, stronger each lap. */
+export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
+  const levels = rules.fight.levels;
+  const last = levels.length;
+  const { repeatLast, powerBonusPerLevel } = rules.fight.endless;
+  let index = Math.max(1, Math.floor(fightLevel)) - 1;
+  let bonus = 1;
+  if (fightLevel > last) {
+    const over = fightLevel - last - 1;
+    index = last - repeatLast + (over % repeatLast);
+    bonus = 1 + powerBonusPerLevel * (Math.floor(over / repeatLast) + 1);
+  }
+  const def = levels[index]!;
+  return {
+    boss: def.boss,
+    enemies: def.enemies.map((e) => ({
+      kind: e.element,
+      level: e.level,
+      power: creaturePower(e.element, e.level, rules) * def.powerMultiplier * bonus,
+    })),
+  };
+}
+
+interface Fighter {
+  kind: string;
+  power: number;
+  hp: number;
+}
+
+/** Run a fight. The board is only read; it is never changed. */
+export function simulateFight(board: Board, fightLevel: number, rng: () => number, rules: FightRules): FightResult {
+  const seconds = rules.fight.fightSeconds;
+  const players: Fighter[] = [];
+  for (const cell of board.cells) {
+    if (cell) {
+      const power = creaturePower(cell.kind, cell.level, rules);
+      players.push({ kind: cell.kind, power, hp: power * seconds });
+    }
+  }
+  if (players.length === 0) return { result: 'tooWeak', ticks: 0, events: [] };
+
+  const enemies: Fighter[] = enemyTeamFor(fightLevel, rules).enemies.map((e) => ({
+    kind: e.kind,
+    power: e.power,
+    hp: e.power * seconds,
+  }));
+
+  const maxTicks = Math.round(seconds / TICK_SECONDS);
+  const events: FightEvent[] = [];
+  const alive = (f: Fighter) => f.hp > 0;
+  let ticks = 0;
+
+  while (ticks < maxTicks && players.some(alive) && enemies.some(alive)) {
+    ticks++;
+    const hits: { side: FightSide; from: number; to: number; damage: number; strong: boolean }[] = [];
+    const plan = (side: FightSide, attackers: Fighter[], defenders: Fighter[]) => {
+      const targets: number[] = [];
+      defenders.forEach((d, i) => {
+        if (alive(d)) targets.push(i);
+      });
+      attackers.forEach((a, from) => {
+        if (!alive(a)) return;
+        const strongTargets = targets.filter((i) => strengthMultiplier(a.kind, defenders[i]!.kind, rules) > 1);
+        const pool = strongTargets.length > 0 ? strongTargets : targets;
+        const to = pool.length === 1 ? pool[0]! : pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))]!;
+        const mult = strengthMultiplier(a.kind, defenders[to]!.kind, rules);
+        hits.push({ side, from, to, damage: a.power * mult * TICK_SECONDS, strong: mult > 1 });
+      });
+    };
+    // Everyone picks from start-of-tick state; damage is applied after all hits are planned.
+    plan('player', players, enemies);
+    plan('enemy', enemies, players);
+    const wasAlive = new Map<Fighter, boolean>();
+    for (const f of [...players, ...enemies]) wasAlive.set(f, alive(f));
+    for (const h of hits) {
+      const target = (h.side === 'player' ? enemies : players)[h.to]!;
+      target.hp -= h.damage;
+      events.push({ type: 'hit', tick: ticks, side: h.side, from: h.from, to: h.to, damage: h.damage, strong: h.strong });
+    }
+    const downs = (side: FightSide, team: Fighter[]) =>
+      team.forEach((f, index) => {
+        if (wasAlive.get(f) && !alive(f)) events.push({ type: 'down', tick: ticks, side, index });
+      });
+    downs('enemy', enemies);
+    downs('player', players);
+  }
+
+  return { result: enemies.some(alive) ? 'tooWeak' : 'win', ticks, events };
+}
