@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -130,5 +130,30 @@ describe('hybridParents and chainSquashBoost', () => {
     expect(chainSquashBoost(0)).toBe(0);
     expect(chainSquashBoost(3)).toBeGreaterThan(chainSquashBoost(1));
     expect(chainSquashBoost(99)).toBeLessThanOrEqual(0.15);
+  });
+});
+
+describe('hatchTimings', () => {
+  const lastEnd = (n: number) => Math.max(...hatchTimings(n).map((t) => t.end));
+  it('finishes a 4x3 board in under 1.5 s', () => {
+    expect(hatchTimings(12)).toHaveLength(12);
+    expect(lastEnd(12)).toBeLessThan(1500);
+  });
+  it('finishes a 5x5 board in under 1.5 s', () => {
+    expect(hatchTimings(25)).toHaveLength(25);
+    expect(lastEnd(25)).toBeLessThan(1500);
+  });
+  it('one egg has no stagger and a reasonable length', () => {
+    const [t] = hatchTimings(1);
+    expect(t!.delay).toBe(0);
+    expect(t!.end).toBeGreaterThan(300);
+    expect(t!.end).toBeLessThan(1000);
+  });
+  it('starts eggs in event order', () => {
+    const t = hatchTimings(12);
+    for (let i = 1; i < t.length; i++) expect(t[i]!.delay).toBeGreaterThan(t[i - 1]!.delay);
+  });
+  it('handles zero eggs', () => {
+    expect(hatchTimings(0)).toEqual([]);
   });
 });

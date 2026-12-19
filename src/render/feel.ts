@@ -111,6 +111,43 @@ export function stepDurations(count: number, bases?: (number | undefined)[]): nu
   return flooredSum <= avail ? floored : scaled;
 }
 
+// Egg hatch timing (milliseconds). Each egg drops in, wobbles, cracks, then the creature pops out.
+export const EGG_DROP_MS = 160;
+export const EGG_WOBBLE_MS = 200;
+export const EGG_CRACK_MS = 140;
+export const EGG_POP_MS = 220;
+export const EGG_STAGGER_MS = 40;
+export const HATCH_BUDGET_MS = 1400; // the whole hatch (last egg's pop included) never takes longer than this
+
+export interface HatchTiming {
+  /** When this egg starts dropping, from the start of the press. */
+  delay: number;
+  drop: number;
+  wobble: number;
+  crack: number;
+  /** The creature pops out after the crack. */
+  pop: number;
+  /** Delay plus every phase: when this egg is completely done. */
+  end: number;
+}
+
+/**
+ * Timing of every egg in one press, in event order (egg 0 starts first). The stagger is 40 ms, shortened for big
+ * boards so the last egg is always done within HATCH_BUDGET_MS.
+ */
+export function hatchTimings(count: number): HatchTiming[] {
+  const each = EGG_DROP_MS + EGG_WOBBLE_MS + EGG_CRACK_MS + EGG_POP_MS;
+  const stagger = count > 1 ? Math.min(EGG_STAGGER_MS, Math.max(0, (HATCH_BUDGET_MS - each) / (count - 1))) : 0;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => ({
+    delay: i * stagger,
+    drop: EGG_DROP_MS,
+    wobble: EGG_WOBBLE_MS,
+    crack: EGG_CRACK_MS,
+    pop: EGG_POP_MS,
+    end: i * stagger + each,
+  }));
+}
+
 /** The two parent element ids of a hybrid creature id, from mixes.json, or null for anything else. */
 export function hybridParents(mixes: { a: string; b: string; result: string }[], id: string): [string, string] | null {
   const m = mixes.find((x) => x.result === id);

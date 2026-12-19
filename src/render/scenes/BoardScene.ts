@@ -25,12 +25,14 @@ import {
   chainSquashBoost,
   exceedsDragThreshold,
   gridLayout,
+  hatchTimings,
   hybridParents,
   HOP_MIX_MS,
   LAND_POP_MS,
   planAnimation,
   stepDurations,
   type AnimStep,
+  type HatchTiming,
   type GridLayout,
 } from '../feel';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../scale';
@@ -52,9 +54,17 @@ const SWIRL_RADIUS = 0.45; // swirl start distance from the center, in cells
 const SWIRL_BLOB = 0.12; // blob size, in cells
 const SWIRL_TURNS = 1.25;
 const HATCH_START_SCALE = 0.4;
-const HATCH_POP_MS = 220;
-const HATCH_STAGGER_MS = 25;
-const HATCH_STAGGER_MAX_MS = 300;
+const EGG_DROP_HEIGHT = 0.9; // how far above the cell an egg starts, in cells
+const EGG_SHELL = 0xfff9c4;
+const EGG_SHELL_EDGE = 0xffb300;
+const LUCKY_SHELL = 0xffd600;
+const LUCKY_SHELL_EDGE = 0xff8f00;
+const SPARKLE_COUNT = 10;
+const SPARKLE_MS = 450;
+const BUTTON_BOB = 8; // ready bob height
+const BUTTON_BOB_MS = 900;
+const BUTTON_CALM_ALPHA = 0.6;
+const BUTTON_SQUASH_MS = 120;
 const GLOW_PULSE_MS = 900; // one half of the soft glow pulse
 const GLOW_ALPHA_LOW = 0.35;
 const GLOW_ALPHA_HIGH = 0.7;
@@ -109,6 +119,9 @@ export class BoardScene extends Phaser.Scene {
   private pieceLayer!: Phaser.GameObjects.Container;
   private hitLayer!: Phaser.GameObjects.Container;
   private eggButton!: Phaser.GameObjects.Container;
+  /** The painted egg inside the button. It bobs; the outer container takes the press squash and the taps. */
+  private eggArt!: Phaser.GameObjects.Container;
+  private eggState: 'ready' | 'calm' | null = null;
   private layout!: GridLayout;
   private fxLayer!: Phaser.GameObjects.Container;
   private views = new Map<number, PieceView>();
@@ -165,10 +178,33 @@ export class BoardScene extends Phaser.Scene {
       this.add.circle(34, 10, 28, 0xa5d6a7),
       this.add.circle(-20, 55, 20, 0x90caf9),
     ];
-    this.eggButton = this.add.container(EGG_X, EGG_Y, [body, ...spots]);
+    this.eggArt = this.add.container(0, 0, [body, ...spots]);
+    this.eggButton = this.add.container(EGG_X, EGG_Y, [this.eggArt]);
     this.eggButton.setSize(EGG_R * 1.6, EGG_R * 2);
     this.eggButton.setInteractive({ useHandCursor: true });
     this.eggButton.on('pointerdown', () => this.onEgg());
+  }
+
+  /** Ready (gentle bob and breathe) while any cell is empty; calm and dimmer when the board is full. */
+  private updateEggButton(): void {
+    const state = emptyCount(this.board) > 0 ? 'ready' : 'calm';
+    if (state === this.eggState) return;
+    this.eggState = state;
+    this.tweens.killTweensOf(this.eggArt);
+    this.eggArt.setPosition(0, 0).setScale(1);
+    if (state === 'calm') {
+      this.eggArt.setAlpha(BUTTON_CALM_ALPHA);
+      return;
+    }
+    this.eggArt.setAlpha(1);
+    this.tweens.add({ targets: this.eggArt, y: -BUTTON_BOB, scaleX: 1.03, scaleY: 0.98, duration: BUTTON_BOB_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+
+  /** A quick squash when the button is pressed. */
+  private pressSquash(): void {
+    this.tweens.killTweensOf(this.eggButton);
+    this.eggButton.setScale(1).setAngle(0);
+    this.tweens.add({ targets: this.eggButton, scaleX: 1.12, scaleY: 0.86, duration: BUTTON_SQUASH_MS / 2, yoyo: true, ease: 'Sine.Out', onComplete: () => this.eggButton.setScale(1) });
   }
 
   // ---------------------------------------------------------------- grid and pictures
@@ -284,6 +320,7 @@ export class BoardScene extends Phaser.Scene {
       const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
       this.setGlow(view, mode, this.pieceRadius(piece), i, colors);
     }
+    this.updateEggButton();
   }
 
   private pieceRadius(piece: Piece): number {
@@ -298,7 +335,8 @@ export class BoardScene extends Phaser.Scene {
     this.drag = null;
     this.tweens.killAll();
     this.fxLayer.removeAll(true);
-    this.eggButton.setAngle(0);
+    this.eggButton.setAngle(0).setScale(1);
+    this.eggState = null; // killAll stopped the button's bob too
     for (const index of [...this.views.keys()]) this.destroyView(index);
     this.reconcile();
   }
@@ -308,12 +346,14 @@ export class BoardScene extends Phaser.Scene {
   private onEgg(): void {
     if (this.drag) return;
     this.settle();
+    this.pressSquash();
     if (emptyCount(this.board) === 0) {
       this.tweens.add({ targets: this.eggButton, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.eggButton.setAngle(0) });
       return;
     }
     const result = spawnEggs(this.board, this.rng, this.best, this.rules);
     this.apply(result.board, result.events, null);
+    this.updateEggButton();
   }
 
   private onDown(index: number, pointer: Phaser.Input.Pointer): void {
@@ -416,6 +456,7 @@ export class BoardScene extends Phaser.Scene {
   private apply(board: Board, events: BoardEvent[], draggedFrom: number | null): void {
     // Pictures show the old board here (settled), except a dragged piece that has already been placed.
     this.board = board;
+    this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
     const steps = planAnimation(events, draggedFrom);
@@ -425,21 +466,92 @@ export class BoardScene extends Phaser.Scene {
     else this.playHops(steps, 0, gen);
   }
 
+  /** Every empty cell gets an egg that drops, wobbles, cracks and pops its creature out. Pictures only; the sim is done. */
   private playHatches(steps: AnimStep[], gen: number): void {
-    const hatches = steps.filter((s) => s.type === 'hatch');
-    const last = Math.min((hatches.length - 1) * HATCH_STAGGER_MS, HATCH_STAGGER_MAX_MS);
-    for (const step of hatches) {
+    const hatches = steps.filter((s): s is Extract<AnimStep, { type: 'hatch' }> => s.type === 'hatch');
+    const timings = hatchTimings(hatches.length);
+    hatches.forEach((step, n) => this.hatchEgg(step, timings[n]!, n === hatches.length - 1, gen));
+  }
+
+  private hatchEgg(step: Extract<AnimStep, { type: 'hatch' }>, t: HatchTiming, isLast: boolean, gen: number): void {
+    const { x, y } = cellCenter(this.layout, step.index);
+    const c = this.layout.cell;
+    const lucky = step.lucky;
+    const fill = lucky ? LUCKY_SHELL : EGG_SHELL;
+    const edge = lucky ? LUCKY_SHELL_EDGE : EGG_SHELL_EDGE;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    if (lucky) parts.push(this.add.circle(0, 0, c * 0.42, 0xfff176, 0.55));
+    parts.push(this.add.ellipse(0, 0, c * 0.5, c * 0.62, fill).setStrokeStyle(lucky ? 7 : 5, edge));
+    parts.push(this.add.circle(-c * 0.07, -c * 0.1, c * 0.05, lucky ? 0xffffff : 0xffcc80));
+    parts.push(this.add.circle(c * 0.08, c * 0.04, c * 0.06, lucky ? 0xfff59d : 0xa5d6a7));
+    parts.push(this.add.circle(-c * 0.04, c * 0.16, c * 0.045, lucky ? 0xffffff : 0x90caf9));
+    const egg = this.add.container(x, y - c * EGG_DROP_HEIGHT, parts).setAlpha(0).setScale(0.7);
+    this.fxLayer.add(egg);
+    const alive = (): boolean => gen === this.generation;
+    const pop = (): void => {
+      if (!alive()) return;
+      egg.destroy();
+      this.shellHalves(x, y, c, fill, edge, t.pop);
       this.destroyView(step.index);
-      const view = this.makeView(step.index, { kind: step.kind, level: step.level, lucky: step.lucky });
+      const view = this.makeView(step.index, { kind: step.kind, level: step.level, lucky });
       view.container.setScale(HATCH_START_SCALE);
-      const delay = Math.min(step.order * HATCH_STAGGER_MS, HATCH_STAGGER_MAX_MS);
+      if (lucky) this.sparkleBurst(x, y, c);
+      this.tweens.add({ targets: view.container, scale: 1, duration: t.pop, ease: 'Back.Out', onComplete: isLast ? () => this.gate(gen) : undefined });
+    };
+    const crack = (): void => {
+      if (!alive()) return;
+      const g = this.add.graphics();
+      g.lineStyle(6, 0x5d4037, 1);
+      g.beginPath();
+      g.moveTo(-c * 0.22, 0);
+      g.lineTo(-c * 0.11, -c * 0.08);
+      g.lineTo(0, c * 0.06);
+      g.lineTo(c * 0.11, -c * 0.08);
+      g.lineTo(c * 0.22, 0);
+      g.strokePath();
+      egg.add(g);
+      this.tweens.add({ targets: egg, angle: { from: -7, to: 7 }, duration: t.crack / 6, yoyo: true, repeat: 2, onComplete: pop });
+    };
+    const wobble = (): void => {
+      if (!alive()) return;
+      egg.setScale(1);
+      this.tweens.add({ targets: egg, angle: { from: -12, to: 12 }, duration: t.wobble / 4, yoyo: true, repeat: 1, ease: 'Sine.InOut', onComplete: () => { egg.setAngle(0); crack(); } });
+    };
+    this.tweens.add({ targets: egg, y, alpha: 1, scale: 1, duration: t.drop, delay: t.delay, ease: 'Quad.In', onComplete: wobble });
+  }
+
+  /** Two shell halves fly apart and fade. */
+  private shellHalves(x: number, y: number, c: number, fill: number, edge: number, ms: number): void {
+    const r = c * 0.28;
+    const top = this.add.arc(x, y, r, 180, 360, false, fill).setStrokeStyle(5, edge);
+    const bottom = this.add.arc(x, y, r, 0, 180, false, fill).setStrokeStyle(5, edge);
+    this.fxLayer.add([top, bottom]);
+    const fly = (half: Phaser.GameObjects.Arc, dx: number, dy: number, angle: number): void => {
+      this.tweens.add({ targets: half, x: x + dx, y: y + dy, angle, alpha: 0, duration: ms, ease: 'Quad.Out', onComplete: () => half.destroy() });
+    };
+    fly(top, -c * 0.25, -c * 0.3, -50);
+    fly(bottom, c * 0.25, c * 0.3, 50);
+  }
+
+  /** Gold stars and diamonds burst out of a lucky egg. Simple shapes, destroyed when they fade. */
+  private sparkleBurst(x: number, y: number, c: number): void {
+    for (let n = 0; n < SPARKLE_COUNT; n++) {
+      const a = (n / SPARKLE_COUNT) * Math.PI * 2 + 0.3;
+      const dist = c * (0.42 + 0.12 * (n % 3));
+      const color = n % 2 === 0 ? 0xffd600 : 0xfffde7;
+      const s = n % 2 === 0 ? this.add.star(x, y, 4, c * 0.03, c * 0.1, color) : this.add.rectangle(x, y, c * 0.09, c * 0.09, color).setAngle(45);
+      s.setStrokeStyle(2, 0xff8f00);
+      this.fxLayer.add(s);
       this.tweens.add({
-        targets: view.container,
-        scale: 1,
-        duration: HATCH_POP_MS,
-        delay,
-        ease: 'Back.Out',
-        onComplete: delay === last ? () => this.gate(gen) : undefined,
+        targets: s,
+        x: x + Math.cos(a) * dist,
+        y: y + Math.sin(a) * dist,
+        angle: 120,
+        scale: 0.3,
+        alpha: 0,
+        duration: SPARKLE_MS,
+        ease: 'Quad.Out',
+        onComplete: () => s.destroy(),
       });
     }
   }
