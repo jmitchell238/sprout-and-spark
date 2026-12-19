@@ -46,7 +46,13 @@ export type BoardEvent =
   | { type: 'hatch'; index: number; kind: string; level: number; lucky: boolean }
   | { type: 'merge'; from: number; to: number; kind: string; level: number; chain: boolean }
   /** In a mix, a is the creature that hopped (at from) and b the one it joined (at to). */
-  | { type: 'mix'; from: number; to: number; a: string; b: string; kind: string; level: number };
+  | { type: 'mix'; from: number; to: number; a: string; b: string; kind: string; level: number }
+  /**
+   * A stuck board was rescued: the creature at `index` changed into `kind` at `level` (a copy of another creature, so
+   * a match now exists). When `cleared` is true nothing could match, so the cell was emptied and kind/level are what
+   * it held before.
+   */
+  | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean };
 
 export interface BoardResult {
   board: Board;
@@ -143,6 +149,49 @@ export function findMix(board: Board, index: number, rules: Rules): number | nul
 /** True when tapping this cell would do something (the renderer glows these softly). */
 export function canTap(board: Board, index: number, rules: Rules): boolean {
   return findMatch(board, index, rules) !== null || findMix(board, index, rules) !== null;
+}
+
+/** True when the board is full and nothing can merge or mix, so the child cannot do anything but press the egg. */
+export function isStuck(board: Board, rules: Rules): boolean {
+  if (board.cells.some((c) => c === null)) return false;
+  for (let i = 0; i < board.cells.length; i++) if (canTap(board, i, rules)) return false;
+  return true;
+}
+
+/**
+ * Get a stuck board moving again. The lowest creature (ties: lowest index) becomes an exact copy of the lowest OTHER
+ * creature below the top level (ties: nearest, then lowest index), so a match exists. If no other creature is below
+ * the top level, the lowest one is removed instead so an egg can hatch. A board that is not stuck is unchanged.
+ */
+export function rescueBoard(board: Board, rules: Rules): BoardResult {
+  if (!isStuck(board, rules)) return { board, events: [] };
+  let chosen = -1;
+  for (let i = 0; i < board.cells.length; i++) {
+    const p = board.cells[i]!;
+    if (chosen < 0 || p.level < board.cells[chosen]!.level) chosen = i;
+  }
+  if (chosen < 0) return { board, events: [] };
+  let target = -1;
+  for (let j = 0; j < board.cells.length; j++) {
+    if (j === chosen) continue;
+    const p = board.cells[j]!;
+    if (p.level >= rules.maxLevel) continue;
+    if (target < 0) {
+      target = j;
+      continue;
+    }
+    const t = board.cells[target]!;
+    if (p.level < t.level || (p.level === t.level && distSq(board, chosen, j) < distSq(board, chosen, target))) target = j;
+  }
+  const cells = board.cells.slice();
+  const old = board.cells[chosen]!;
+  if (target < 0) {
+    cells[chosen] = null;
+    return { board: { ...board, cells }, events: [{ type: 'rescue', index: chosen, kind: old.kind, level: old.level, cleared: true }] };
+  }
+  const t = board.cells[target]!;
+  cells[chosen] = { kind: t.kind, level: t.level };
+  return { board: { ...board, cells }, events: [{ type: 'rescue', index: chosen, kind: t.kind, level: t.level, cleared: false }] };
 }
 
 function pickElement(rules: Rules, rng: () => number): string {
@@ -243,7 +292,7 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
   const next = { ...best };
   const pure = new Set(rules.egg.elements.map((e) => e.id));
   for (const ev of events) {
-    if ((ev.type === 'hatch' || ev.type === 'merge') && pure.has(ev.kind)) next[ev.kind] = Math.max(next[ev.kind] ?? 1, ev.level);
+    if ((ev.type === 'hatch' || ev.type === 'merge' || (ev.type === 'rescue' && !ev.cleared)) && pure.has(ev.kind)) next[ev.kind] = Math.max(next[ev.kind] ?? 1, ev.level);
   }
   return next;
 }
@@ -252,6 +301,7 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
 export function creaturesMade(events: BoardEvent[]): { kind: string; level: number }[] {
   const out: { kind: string; level: number }[] = [];
   for (const ev of events) {
+    if (ev.type === 'rescue' && ev.cleared) continue;
     if (!out.some((c) => c.kind === ev.kind && c.level === ev.level)) out.push({ kind: ev.kind, level: ev.level });
   }
   return out;

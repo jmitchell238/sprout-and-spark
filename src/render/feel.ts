@@ -53,6 +53,8 @@ export type AnimStep =
   /** An egg hatches in a cell. `order` is its place among the hatches (for a small stagger). */
   | { type: 'hatch'; index: number; kind: string; level: number; lucky: boolean; order: number }
   /** The creature at `from` hops onto the one at `to`; the result (`kind`, `level`) appears at `to`. */
+  /** A stuck board was rescued: the creature at `index` poofs into `kind`/`level` (or just vanishes when `cleared`). */
+  | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean }
   | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; parents: [string, string] | null; chain: boolean; skipTravel: boolean };
 
 /**
@@ -67,6 +69,10 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
   for (const ev of events) {
     if (ev.type === 'hatch') {
       steps.push({ type: 'hatch', index: ev.index, kind: ev.kind, level: ev.level, lucky: ev.lucky, order: hatches++ });
+      continue;
+    }
+    if (ev.type === 'rescue') {
+      steps.push({ type: 'rescue', index: ev.index, kind: ev.kind, level: ev.level, cleared: ev.cleared });
       continue;
     }
     const skipTravel = !dragUsed && draggedFrom !== null && ev.from === draggedFrom;

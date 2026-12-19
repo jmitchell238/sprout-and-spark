@@ -9,6 +9,8 @@ import {
   findMatch,
   giftLuckyEgg,
   gridForFightLevel,
+  isStuck,
+  rescueBoard,
   resizeBoard,
   spawnEggs,
   tapMerge,
@@ -340,5 +342,117 @@ describe('a short play-through', () => {
       }
       expect(board.cells).toHaveLength(12);
     }
+  });
+});
+
+
+describe('stuck board rescue', () => {
+  const big: Rules = { ...rules, maxLevel: 10 };
+  // Row-major 4x3: nothing matches or mixes (hybrids never mix, different levels).
+  const stuckRows = [
+    ['fire:5', 'mud:5', 'lava:5', 'steam:5'],
+    ['air:1', 'water:4', 'cloud:6', 'fire:7'],
+    ['dust:4', 'fire:6', 'water:2', 'rain:7'],
+  ];
+
+  it('detects a full board with no moves', () => {
+    expect(isStuck(make(stuckRows), big)).toBe(true);
+  });
+  it('is not stuck with an empty cell, a match or a mix', () => {
+    const empty = make(stuckRows);
+    empty.cells[0] = null;
+    expect(isStuck(empty, big)).toBe(false);
+    const match = make(stuckRows);
+    match.cells[0] = { kind: 'water', level: 4 };
+    expect(isStuck(match, big)).toBe(false);
+    const mix = make(stuckRows);
+    mix.cells[0] = { kind: 'water', level: 1 }; // water1 + air1? no rule, so use fire1 + water1
+    mix.cells[4] = { kind: 'fire', level: 1 };
+    expect(isStuck(mix, big)).toBe(false);
+  });
+  it('rescue of the screenshot board turns the lowest creature into a copy of the lowest other one', () => {
+    const b = make(stuckRows);
+    const r = rescueBoard(b, big);
+    expect(r.events).toEqual([{ type: 'rescue', index: 4, kind: 'water', level: 2, cleared: false }]);
+    expect(r.board.cells[4]).toEqual({ kind: 'water', level: 2 });
+    expect(b.cells[4]).toEqual({ kind: 'air', level: 1 }); // input untouched
+    expect(canTap(r.board, 4, big)).toBe(true);
+    expect(isStuck(r.board, big)).toBe(false);
+  });
+  it('ties go to the nearest, then the lowest index', () => {
+    const b = make([
+      ['fire:1', 'mud:3', 'lava:4', 'steam:5'],
+      ['cloud:6', 'dust:7', 'rain:8', 'earth:3'],
+      ['air:9', 'fire:6', 'water:7', 'fire:8'],
+    ]);
+    expect(isStuck(b, big)).toBe(true);
+    const r = rescueBoard(b, big);
+    expect(r.events[0]).toMatchObject({ index: 0, kind: 'mud', level: 3 }); // mud3 is nearer than earth3
+  });
+  it('empties the cell when every other creature is at the top level', () => {
+    const b = make([
+      ['fire:3', 'mud:10', 'lava:10', 'steam:10'],
+      ['cloud:10', 'dust:10', 'rain:10', 'earth:10'],
+      ['air:10', 'fire:10', 'water:10', 'water:9'],
+    ].map((r) => r));
+    b.cells[11] = { kind: 'rain', level: 10 };
+    expect(isStuck(b, big)).toBe(true);
+    const r = rescueBoard(b, big);
+    expect(r.events).toEqual([{ type: 'rescue', index: 0, kind: 'fire', level: 3, cleared: true }]);
+    expect(r.board.cells[0]).toBeNull();
+  });
+  it('leaves a board that is not stuck alone', () => {
+    const b = createBoard(4, 3);
+    const r = rescueBoard(b, big);
+    expect(r.board).toBe(b);
+    expect(r.events).toEqual([]);
+  });
+  it('a rescue counts toward best and found', () => {
+    const r = rescueBoard(make(stuckRows), big);
+    expect(updateBest({}, r.events, big)).toEqual({ water: 2 });
+    expect(creaturesMade(r.events)).toEqual([{ kind: 'water', level: 2 }]);
+    const cleared = rescueBoard(
+      make([
+        ['fire:3', 'mud:10', 'lava:10', 'steam:10'],
+        ['cloud:10', 'dust:10', 'rain:10', 'earth:10'],
+        ['air:10', 'fire:10', 'water:10', 'rain:10'],
+      ]),
+      big,
+    );
+    expect(updateBest({}, cleared.events, big)).toEqual({});
+    expect(creaturesMade(cleared.events)).toEqual([]);
+  });
+
+  it('random play never reaches a dead board', () => {
+    const sizes: [number, number][] = [
+      [4, 3],
+      [4, 4],
+      [5, 5],
+    ];
+    const t0 = Date.now();
+    for (let seed = 1; seed <= 2000; seed++) {
+      const rng = mulberry32(seed);
+      const [cols, rows] = sizes[seed % sizes.length]!;
+      let board = createBoard(cols, rows);
+      let best: Record<string, number> = {};
+      for (let step = 0; step < 200; step++) {
+        const roll = rng();
+        let result;
+        if (isStuck(board, big)) result = rescueBoard(board, big);
+        else if (roll < 0.3 && emptyCount(board) > 0) result = spawnEggs(board, rng, best, big);
+        else if (roll < 0.75) result = tapMerge(board, Math.floor(rng() * board.cells.length), big);
+        else result = dragMerge(board, Math.floor(rng() * board.cells.length), Math.floor(rng() * board.cells.length), big);
+        board = result.board;
+        best = updateBest(best, result.events, big);
+        if (emptyCount(board) === 0 && isStuck(board, big)) {
+          expect(rescueBoard(board, big).events.length, `seed ${seed} step ${step}`).toBeGreaterThan(0);
+        }
+        if (emptyCount(board) === 0) {
+          const anyTap = board.cells.some((_, i) => canTap(board, i, big));
+          expect(anyTap || rescueBoard(board, big).events.length > 0, `dead at seed ${seed} step ${step}`).toBe(true);
+        }
+      }
+    }
+    console.log(`random rescue test ms: ${Date.now() - t0}`);
   });
 });

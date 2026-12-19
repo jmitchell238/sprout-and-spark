@@ -7,6 +7,8 @@ import {
   dragMerge,
   emptyCount,
   giftLuckyEgg,
+  isStuck,
+  rescueBoard,
   gridForFightLevel,
   resizeBoard,
   spawnEggs,
@@ -67,6 +69,8 @@ const SPARKLE_MS = 450;
 const BUTTON_BOB = 8; // ready bob height
 const BUTTON_BOB_MS = 900;
 const BUTTON_CALM_ALPHA = 0.6;
+const BUTTON_STUCK_BOB = 26; // stronger bounce when the board is stuck
+const BUTTON_STUCK_MS = 450;
 const BUTTON_SQUASH_MS = 120;
 const GLOW_PULSE_MS = 900; // one half of the soft glow pulse
 const GLOW_ALPHA_LOW = 0.35;
@@ -129,7 +133,9 @@ export class BoardScene extends Phaser.Scene {
   private eggArt!: Phaser.GameObjects.Container;
   /** Scales the egg art to the cell size; the button itself keeps the press squash. */
   private eggScaler!: Phaser.GameObjects.Container;
-  private eggState: 'ready' | 'calm' | null = null;
+  private eggState: 'ready' | 'calm' | 'stuck' | null = null;
+  /** The golden ring behind the egg that pulses when the board is stuck. */
+  private eggGlow!: Phaser.GameObjects.Ellipse;
   private layout!: GridLayout;
   private background!: Phaser.GameObjects.Rectangle;
   private enemyLayer!: Phaser.GameObjects.Container;
@@ -312,8 +318,9 @@ export class BoardScene extends Phaser.Scene {
       this.add.circle(34, 10, 28, 0xa5d6a7),
       this.add.circle(-20, 55, 20, 0x90caf9),
     ];
+    this.eggGlow = this.add.ellipse(0, 0, EGG_R * 1.9, EGG_R * 2.3, 0xffd600, 0.5).setStrokeStyle(10, 0xfff176).setVisible(false);
     this.eggArt = this.add.container(0, 0, [body, ...spots]);
-    this.eggScaler = this.add.container(0, 0, [this.eggArt]);
+    this.eggScaler = this.add.container(0, 0, [this.eggGlow, this.eggArt]);
     this.eggButton = this.add.container(0, 0, [this.eggScaler]);
     this.eggButton.setSize(EGG_R * 1.6, EGG_R * 2);
     this.eggButton.setInteractive({ useHandCursor: true });
@@ -322,11 +329,21 @@ export class BoardScene extends Phaser.Scene {
 
   /** Ready (gentle bob and breathe) while any cell is empty; calm and dimmer when the board is full. */
   private updateEggButton(): void {
-    const state = emptyCount(this.board) > 0 ? 'ready' : 'calm';
+    const state = emptyCount(this.board) > 0 ? 'ready' : isStuck(this.board, this.rules) ? 'stuck' : 'calm';
     if (state === this.eggState) return;
     this.eggState = state;
     this.tweens.killTweensOf(this.eggArt);
+    this.tweens.killTweensOf(this.eggGlow);
     this.eggArt.setPosition(0, 0).setScale(1);
+    this.eggGlow.setVisible(false).setScale(1).setAlpha(1);
+    if (state === 'stuck') {
+      // Nothing can merge: the egg is the only move, so it shouts "press me" (golden pulse, bigger bounce, fully opaque).
+      this.eggArt.setAlpha(1);
+      this.eggGlow.setVisible(true);
+      this.tweens.add({ targets: this.eggGlow, scale: 1.08, alpha: 0.3, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tweens.add({ targets: this.eggArt, y: -BUTTON_STUCK_BOB, scaleX: 1.08, scaleY: 0.94, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      return;
+    }
     if (state === 'calm') {
       this.eggArt.setAlpha(BUTTON_CALM_ALPHA);
       return;
@@ -487,6 +504,11 @@ export class BoardScene extends Phaser.Scene {
     if (this.drag) return;
     this.settle();
     this.pressSquash();
+    if (isStuck(this.board, this.rules)) {
+      const rescued = rescueBoard(this.board, this.rules);
+      this.apply(rescued.board, rescued.events, null);
+      return;
+    }
     if (emptyCount(this.board) === 0) {
       this.tweens.add({ targets: this.eggButton, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.eggButton.setAngle(0) });
       return;
@@ -605,8 +627,24 @@ export class BoardScene extends Phaser.Scene {
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;
     const gen = ++this.generation;
-    if (steps.length > 0 && steps[0]!.type === 'hatch') this.playHatches(steps, gen);
+    if (steps.length > 0 && steps[0]!.type === 'rescue') this.playRescue(steps[0]!, gen);
+    else if (steps.length > 0 && steps[0]!.type === 'hatch') this.playHatches(steps, gen);
     else this.playHops(steps, 0, gen);
+  }
+
+  /** The stuck creature poofs in a sparkle and pops in as its new self (or just vanishes when the cell is emptied). */
+  private playRescue(step: Extract<AnimStep, { type: 'rescue' }>, gen: number): void {
+    const { x, y } = cellCenter(this.layout, step.index);
+    const c = this.layout.cell;
+    this.sparkleBurst(x, y, c);
+    this.destroyView(step.index);
+    if (step.cleared) {
+      this.time.delayedCall(SPARKLE_MS, () => this.gate(gen));
+      return;
+    }
+    const view = this.makeView(step.index, { kind: step.kind, level: step.level });
+    view.container.setScale(HATCH_START_SCALE);
+    this.tweens.add({ targets: view.container, scale: 1, duration: hatchTimings(1)[0]!.pop, ease: 'Back.Out', onComplete: () => this.gate(gen) });
   }
 
   /** Every empty cell gets an egg that drops, wobbles, cracks and pops its creature out. Pictures only; the sim is done. */
