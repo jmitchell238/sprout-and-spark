@@ -97,3 +97,49 @@ export function buy(board: Board, coins: number, item: ShopItem, rng: () => numb
     refused: null,
   };
 }
+
+export interface ShopCreature {
+  kind: string;
+  level: number;
+  price: number;
+}
+
+export interface ShopEggShelf {
+  element: string;
+  /** The egg for this element (priced as the creature it hatches). */
+  egg: Extract<ShopItem, { type: 'egg' }>;
+  /** The level the egg hatches at without luck (shown as a small picture and number on the egg). */
+  hatchLevel: number;
+  /** Every found creature of this element, level 1 upward. */
+  creatures: ShopCreature[];
+}
+
+export interface ShopShelves {
+  /** One shelf per element, in the game's element order. */
+  elements: ShopEggShelf[];
+  /** Found mixes, in the order of the mix rules, then by level. */
+  mixes: ShopCreature[];
+}
+
+/**
+ * The shop grouped for the shelves: one shelf per element (egg first, then each found level, up from 1), and one shelf
+ * of found mixes. Same rules as `shopItems`: only found creatures, junk and unknown kinds skipped, no duplicates.
+ */
+export function shopShelves(found: readonly string[], best: BestLevels, rules: ShopRulesAll): ShopShelves {
+  const creatures = shopItems(found, best, rules).filter((i): i is Extract<ShopItem, { type: 'creature' }> => i.type === 'creature');
+  const elements: ShopEggShelf[] = rules.egg.elements.map((e) => {
+    const hatchLevel = eggLevel(e.id, best, rules, false);
+    return {
+      element: e.id,
+      egg: { type: 'egg', element: e.id, price: creaturePrice(e.id, hatchLevel, rules) },
+      hatchLevel,
+      creatures: creatures.filter((c) => c.kind === e.id).map((c) => ({ kind: c.kind, level: c.level, price: c.price })).sort((a, b) => a.level - b.level),
+    };
+  });
+  const mixOrder = (kind: string): number => rules.mixes.findIndex((m) => m.result === kind);
+  const mixes = creatures
+    .filter((c) => !rules.egg.elements.some((e) => e.id === c.kind))
+    .map((c) => ({ kind: c.kind, level: c.level, price: c.price }))
+    .sort((a, b) => mixOrder(a.kind) - mixOrder(b.kind) || a.level - b.level);
+  return { elements, mixes };
+}

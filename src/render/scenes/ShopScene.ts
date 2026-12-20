@@ -3,30 +3,30 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
-import { createBoard, creaturesMade, emptyCount, eggLevel, gridForFightLevel, resizeBoard, updateBest, type Board } from '../../sim/board';
+import { createBoard, creaturesMade, emptyCount, gridForFightLevel, resizeBoard, updateBest, type Board } from '../../sim/board';
 import { mulberry32 } from '../../sim/rng';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { buy, nextGoal, shopItems, type ShopItem } from '../../sim/shop';
-import { fitBackground, makeBackground } from '../art';
-import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, JAR_ART_H, JAR_ART_W, colorForKind, makeCoin, makeCreatureArt, makeJarArt } from '../draw';
+import { buy, nextGoal, shopShelves, type ShopItem, type ShopShelves } from '../../sim/shop';
+import { ART_ENABLED } from '../art';
+import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, hasCreatureArt, makeCoin, makeCreatureArt, makeJarArt, JAR_ART_H, JAR_ART_W, makePropImage } from '../draw';
 import { WORLD_H } from '../feel';
-import { shopLayout, SHOP_CARD_H, SHOP_CARD_W, type ShopLayout } from '../shop';
+import { shopLayout, SHOP_BG_H, SHOP_BG_W, type ShopLayout } from '../shop';
 import type { ShopBuyData } from './BoardScene';
 
 const CREAM = 0xfff3d6;
-const RED = 0xe53935;
-const WOOD = 0xdcae7a;
 const WOOD_EDGE = 0x8d5a3b;
-/** The picture on a card is this big, and sits this far above the card's middle. */
-const PIC = 150;
-const PIC_DY = -42;
-const PRICE_DY = 88;
+/** Width in picture pixels of the edge strip stretched to fill the sides on very wide screens. */
+const EDGE_STRIP = 6;
+
+type CreatureItem = Extract<ShopItem, { type: 'creature' }>;
 
 /**
- * The shop: a market stall with no words. Big picture cards (element eggs first, then every creature the child has
- * found, cheapest first) on wooden shelves, each with a gold coin and its price. Cards the child can pay for glow;
- * the others are greyed with a padlock but still show the price. The cheapest one they cannot afford yet bounces.
- * Tapping a glowing card spends the coins and goes back to the board, where the new creature hatches.
+ * The shop: a painted market stall with no words and five shelves. One shelf per element (fire, water, earth, air): the
+ * egg first (with a small picture of what it hatches and its level), then every creature the child has found, level 1
+ * upward. The bottom shelf holds the found mixes (with arrows when there are more than fit). Each item shows its picture,
+ * level badge, and a gold coin with the price. Items the child can pay for glow; the others are greyed with a padlock but
+ * still show the price. The cheapest one they cannot afford yet bounces. Tapping a glowing item spends the coins and goes
+ * back to the board, where the new creature hatches.
  */
 export class ShopScene extends Phaser.Scene {
   private data_!: GameData;
@@ -34,14 +34,14 @@ export class ShopScene extends Phaser.Scene {
   private saved: SaveData = defaultSave();
   private store: SaveStore | null = null;
   private board!: Board;
-  private items: ShopItem[] = [];
-  private eggCount = 0;
-  private pageIndex = 0;
+  private shelves!: ShopShelves;
+  private mixItems: CreatureItem[] = [];
+  private everything: ShopItem[] = [];
+  private mixPage = 0;
   private layout!: ShopLayout;
   private background!: Phaser.GameObjects.Rectangle;
-  private paintedBg: Phaser.GameObjects.Image | null = null;
+  private paintedBg: Phaser.GameObjects.GameObject[] = [];
   private content!: Phaser.GameObjects.Container;
-  private cards = new Map<number, Phaser.GameObjects.Container>();
   private coinText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Container;
   private rng: () => number = mulberry32(1);
@@ -67,16 +67,19 @@ export class ShopScene extends Phaser.Scene {
     const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
     this.board = this.saved.board ? resizeBoard(this.saved.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);
     this.full = emptyCount(this.board) === 0;
-    this.items = shopItems(this.saved.found, this.saved.best, this.rules);
-    this.eggCount = this.items.filter((i) => i.type === 'egg').length;
-    this.pageIndex = 0;
+    this.shelves = shopShelves(this.saved.found, this.saved.best, this.rules);
+    this.mixItems = this.shelves.mixes.map((m) => ({ type: 'creature', ...m }));
+    this.everything = [
+      ...this.shelves.elements.flatMap((e) => [e.egg, ...e.creatures.map((c): CreatureItem => ({ type: 'creature', ...c }))]),
+      ...this.mixItems,
+    ];
+    this.mixPage = 0;
     this.busy = false;
     this.leaving = false;
     this.coinShown = this.saved.coins;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
-    this.background = this.add.rectangle(0, 0, 10, 10, CREAM);
-    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_H);
+    this.background = this.add.rectangle(0, 0, 10, 10, CREAM).setDepth(-20);
     this.content = this.add.container(0, 0);
     this.render();
     this.scale.on('resize', this.onResize, this);
@@ -92,26 +95,27 @@ export class ShopScene extends Phaser.Scene {
 
   private render(): void {
     const w = this.scale.width;
-    this.layout = shopLayout(w, this.items.length, this.eggCount);
-    this.pageIndex = Math.min(this.pageIndex, this.layout.pages - 1);
+    this.layout = shopLayout(w, this.mixItems.length);
+    this.mixPage = Math.min(this.mixPage, this.layout.mixPages - 1);
     this.tweens.killAll();
     this.content.removeAll(true);
-    this.cards.clear();
+    for (const o of this.paintedBg) o.destroy();
+    this.paintedBg = [];
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
-    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_H);
-    this.drawShelves();
-    this.drawAwning(w);
+    this.drawStall(w);
     this.drawBack();
     this.drawCoinCounter();
     if (this.full) this.drawJarHint();
-    this.drawArrows();
-    this.drawDots();
-    const goal = nextGoal(this.items, this.saved.coins);
-    this.items.forEach((item, i) => {
-      const placed = this.layout.cardFor(i);
-      if (!placed || placed.page !== this.pageIndex) return;
-      this.drawCard(i, item, placed.rect, item === goal);
+    const goal = nextGoal(this.everything, this.saved.coins);
+    const l = this.layout;
+    this.shelves.elements.forEach((shelf, row) => {
+      this.drawItem(shelf.egg, l.elementRect(row, 0), goal === shelf.egg, shelf.hatchLevel);
+      for (const c of shelf.creatures) {
+        const item = this.everything.find((x) => x.type === 'creature' && x.kind === c.kind && x.level === c.level)!;
+        this.drawItem(item, l.elementRect(row, c.level), goal === item);
+      }
     });
+    this.drawMixShelf(goal);
   }
 
   private button(rect: { x: number; y: number; w: number; h: number }, onTap: () => void): Phaser.GameObjects.Container {
@@ -123,36 +127,37 @@ export class ShopScene extends Phaser.Scene {
     return c;
   }
 
-  /** A striped red and cream awning across the top with a scalloped edge. */
-  private drawAwning(w: number): void {
-    const g = this.add.graphics();
-    const stripe = 110;
-    const n = Math.ceil(w / stripe);
-    const bottom = 150;
-    for (let i = 0; i < n; i++) {
-      g.fillStyle(i % 2 === 0 ? RED : CREAM, 1);
-      g.fillRect(i * stripe, 0, stripe, bottom);
-      g.fillCircle(i * stripe + stripe / 2, bottom, stripe / 2);
+  /**
+   * The painted stall, drawn at full world height and centered (so the shelves sit at fixed heights). On screens wider than
+   * the picture the left and right edge strips are stretched out to fill the sides. With the art off, plain planks.
+   */
+  private drawStall(w: number): void {
+    const l = this.layout;
+    if (ART_ENABLED && this.textures.exists('bg:shop')) {
+      const tex = this.textures.get('bg:shop');
+      const mid = this.add.image(l.bgLeft + (SHOP_BG_W * l.scale) / 2, WORLD_H / 2, 'bg:shop').setScale(l.scale);
+      this.paintedBg.push(mid);
+      const side = l.bgLeft;
+      if (side > 0) {
+        if (!tex.has('edgeL')) tex.add('edgeL', 0, 0, 0, EDGE_STRIP, SHOP_BG_H);
+        if (!tex.has('edgeR')) tex.add('edgeR', 0, SHOP_BG_W - EDGE_STRIP, 0, EDGE_STRIP, SHOP_BG_H);
+        this.paintedBg.push(
+          this.add.image(side / 2, WORLD_H / 2, 'bg:shop', 'edgeL').setDisplaySize(side + 1, WORLD_H),
+          this.add.image(w - side / 2, WORLD_H / 2, 'bg:shop', 'edgeR').setDisplaySize(side + 1, WORLD_H),
+        );
+      }
+      this.paintedBg.forEach((o) => (o as Phaser.GameObjects.Image).setDepth(-10));
+      mid.setDepth(-9);
+      return;
     }
-    g.lineStyle(6, INK, 1);
-    for (let i = 0; i < n; i++) {
-      g.beginPath();
-      g.arc(i * stripe + stripe / 2, bottom, stripe / 2, 0, Math.PI, false);
-      g.strokePath();
-    }
-    this.content.add(g);
-  }
-
-  /** Wooden shelf planks the cards stand on, and a wooden counter at the bottom. */
-  private drawShelves(): void {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setDepth(-10);
     g.fillStyle(0xa1704a, 1);
     g.lineStyle(6, INK, 1);
-    for (const p of this.layout.planks) {
-      g.fillRoundedRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 10);
-      g.strokeRoundedRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 10);
+    for (const y of l.shelfY) {
+      g.fillRoundedRect(l.span.left, y, l.span.right - l.span.left, 40 * l.scale, 10);
+      g.strokeRoundedRect(l.span.left, y, l.span.right - l.span.left, 40 * l.scale, 10);
     }
-    this.content.add(g);
+    this.paintedBg.push(g);
   }
 
   private drawBack(): void {
@@ -189,33 +194,30 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.add({ targets: art, angle: { from: -6, to: 6 }, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
-  private drawArrows(): void {
-    if (this.layout.pages <= 1) return;
+  /** The bottom shelf: this page of the found mixes, with left and right arrows only when there are more than fit. */
+  private drawMixShelf(goal: ShopItem | null): void {
+    const l = this.layout;
+    const per = l.mixPaged ? l.mixPerPage : this.mixItems.length;
+    const start = this.mixPage * per;
+    this.mixItems.slice(start, start + per).forEach((item, i) => this.drawItem(item, l.mixRect(i), goal === item));
+    if (!l.mixPaged) return;
     const make = (r: { x: number; y: number; w: number; h: number }, dir: -1 | 1): void => {
-      const enabled = dir < 0 ? this.pageIndex > 0 : this.pageIndex < this.layout.pages - 1;
-      const btn = this.button(r, () => this.setPage(this.pageIndex + dir));
+      const enabled = dir < 0 ? this.mixPage > 0 : this.mixPage < l.mixPages - 1;
+      const btn = this.button(r, () => this.setMixPage(this.mixPage + dir));
       const bg = this.add.circle(0, 0, r.w / 2 - 6, 0xffe0b2).setStrokeStyle(8, 0xffb74d);
       const tri = this.add.graphics();
       tri.fillStyle(INK, 1);
-      tri.fillTriangle(dir * 40, 0, -dir * 24, -42, -dir * 24, 42);
+      tri.fillTriangle(dir * 36, 0, -dir * 22, -38, -dir * 22, 38);
       btn.add([bg, tri]);
       btn.setAlpha(enabled ? 1 : 0.3);
     };
-    make(this.layout.prev, -1);
-    make(this.layout.next, 1);
+    make(l.mixPrev, -1);
+    make(l.mixNext, 1);
   }
 
-  private drawDots(): void {
-    if (this.layout.pages <= 1) return;
-    this.layout.dots.forEach((d, i) => {
-      const on = i === this.pageIndex;
-      this.content.add(this.add.circle(d.x, d.y, on ? 14 : 10, on ? GOLD : 0xd7b98e).setStrokeStyle(4, on ? GOLD_EDGE : 0xa1704a));
-    });
-  }
-
-  private setPage(i: number): void {
-    if (this.busy || i < 0 || i >= this.layout.pages || i === this.pageIndex) return;
-    this.pageIndex = i;
+  private setMixPage(i: number): void {
+    if (this.busy || i < 0 || i >= this.layout.mixPages || i === this.mixPage) return;
+    this.mixPage = i;
     this.render();
   }
 
@@ -223,83 +225,98 @@ export class ShopScene extends Phaser.Scene {
     return colorForKind(this.data_, element);
   }
 
-  /** One item: a wooden tile, its picture and level badge, and a gold coin with the price below. */
-  private drawCard(index: number, item: ShopItem, r: { x: number; y: number }, isGoal: boolean): void {
+  /**
+   * One item standing on its shelf: its picture (an egg also shows the creature it hatches and that creature's level), a
+   * glow when affordable, a grey veil and padlock when not, and a gold coin with the price on the shelf's front face.
+   * `hatchLevel` is given for an egg.
+   */
+  private drawItem(item: ShopItem, r: { x: number; y: number; w: number; h: number }, isGoal: boolean, hatchLevel?: number): void {
+    const l = this.layout;
     const affordable = this.saved.coins >= item.price;
     const card = this.add.container(r.x, r.y);
-    card.setSize(SHOP_CARD_W, SHOP_CARD_H);
+    card.setSize(r.w, r.h);
     const parts: Phaser.GameObjects.GameObject[] = [];
     if (affordable) {
-      const glow = this.add.rectangle(0, 0, SHOP_CARD_W + 30, SHOP_CARD_H + 30, 0xfff176, 0.55).setStrokeStyle(8, 0xffe082);
-      this.tweens.add({ targets: glow, alpha: { from: 0.25, to: 0.7 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const glow = this.add.rectangle(0, l.picDy, r.w - 4, l.pic + 14, 0xfff176, 0.5).setStrokeStyle(6, 0xffe082);
+      this.tweens.add({ targets: glow, alpha: { from: 0.2, to: 0.65 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       parts.push(glow);
     }
-    const tile = this.add.graphics();
-    tile.fillStyle(WOOD, 1);
-    tile.lineStyle(8, WOOD_EDGE, 1);
-    tile.fillRoundedRect(-SHOP_CARD_W / 2, -SHOP_CARD_H / 2, SHOP_CARD_W, SHOP_CARD_H, 22);
-    tile.strokeRoundedRect(-SHOP_CARD_W / 2, -SHOP_CARD_H / 2, SHOP_CARD_W, SHOP_CARD_H, 22);
-    tile.fillStyle(0xfff3d6, 1);
-    tile.fillRoundedRect(-SHOP_CARD_W / 2 + 14, -SHOP_CARD_H / 2 + 14, SHOP_CARD_W - 28, 170, 14);
-    parts.push(tile);
-    const pic = item.type === 'egg' ? this.eggPicture(item.element) : makeCreatureArt(this, this.data_, item.kind, item.level, PIC / ART_SIZE_PER_RADIUS, { plain: true });
-    pic.setPosition(0, PIC_DY);
+    const pic = item.type === 'egg' ? this.eggPicture(item.element, hatchLevel ?? 1, l.pic) : makeCreatureArt(this, this.data_, item.kind, item.level, l.pic / ART_SIZE_PER_RADIUS, { plain: true });
+    pic.setPosition(0, l.picDy);
     parts.push(pic);
     if (!affordable) {
-      parts.push(this.add.rectangle(0, PIC_DY - 6, SHOP_CARD_W - 28, 170, 0x9e9e9e, 0.55));
-      parts.push(this.padlock(-SHOP_CARD_W / 2 + 46, -SHOP_CARD_H / 2 + 46));
+      parts.push(this.add.rectangle(0, l.picDy, r.w - 4, l.pic + 14, 0x9e9e9e, 0.5));
+      parts.push(this.padlock(-r.w / 2 + 24, l.picDy - l.pic / 2 + 22));
     }
-    parts.push(this.add.rectangle(0, PRICE_DY, SHOP_CARD_W - 40, 58, 0x8d5a3b, 0.35));
-    parts.push(makeCoin(this, 24).setPosition(-48, PRICE_DY));
+    const py = l.priceDy;
+    parts.push(this.add.rectangle(0, py, r.w - 6, 46, 0x5d3a22, 0.72).setStrokeStyle(3, 0x3b2314));
+    parts.push(makeCoin(this, 16).setPosition(-r.w / 2 + 28, py));
     parts.push(
       this.add
-        .text(-14, PRICE_DY, String(item.price), { fontFamily: 'Arial, sans-serif', fontSize: '46px', fontStyle: 'bold', color: affordable ? '#fff8e1' : '#d7ccc8', stroke: '#4e342e', strokeThickness: 7 })
+        .text(-r.w / 2 + 50, py, String(item.price), { fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: affordable ? '#fff8e1' : '#d7ccc8' })
         .setOrigin(0, 0.5),
     );
     card.add(parts);
     card.setInteractive({ useHandCursor: true });
-    card.on('pointerdown', () => this.time.delayedCall(0, () => this.onCard(index, item, card)));
+    card.on('pointerdown', () => this.time.delayedCall(0, () => this.onCard(item, card)));
     this.content.add(card);
-    this.cards.set(index, card);
-    if (isGoal) this.tweens.add({ targets: card, y: r.y - 14, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if (isGoal) this.tweens.add({ targets: card, y: r.y - 12, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
-  /** A coloured egg for an element, with a level badge showing what it will hatch at. */
-  private eggPicture(element: string): Phaser.GameObjects.Container {
-    const color = this.colorOf(element);
-    const g = this.add.graphics();
-    g.fillStyle(color, 1);
-    g.lineStyle(6, INK, 1);
-    g.fillEllipse(0, 0, 104, 136);
-    g.strokeEllipse(0, 0, 104, 136);
-    g.fillStyle(0xffffff, 0.8);
-    g.fillCircle(-24, -34, 11);
-    g.fillStyle(0xffffff, 0.6);
-    g.fillCircle(20, 6, 9);
-    g.fillCircle(-12, 36, 8);
-    g.fillStyle(0xffffff, 0.4);
-    g.fillEllipse(-26, -6, 14, 40);
-    const level = eggLevel(element, this.saved.best, this.rules, false);
-    const bx = PIC / 2 - 22;
-    const badge = this.add.circle(bx, bx, 22, INK).setStrokeStyle(3, 0xffffff);
-    const num = this.add.text(bx, bx, String(level), { fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
-    return this.add.container(0, 0, [g, badge, num]);
+  /** A painted (or coloured) egg for an element, with a small picture of the creature it hatches and that creature's level. */
+  private eggPicture(element: string, hatchLevel: number, size: number): Phaser.GameObjects.Container {
+    const eggSize = size * 0.82;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const painted = makePropImage(this, 'egg', eggSize);
+    if (painted) {
+      painted.setPosition(-size * 0.1, size * 0.04);
+      parts.push(painted);
+      const tint = this.add.ellipse(-size * 0.1, size * 0.1, eggSize * 0.5, eggSize * 0.6, this.colorOf(element), 0.5);
+      parts.push(tint);
+    } else {
+      const g = this.add.graphics();
+      const ew = eggSize * 0.76;
+      const eh = eggSize;
+      g.fillStyle(this.colorOf(element), 1);
+      g.lineStyle(5, INK, 1);
+      g.fillEllipse(-size * 0.1, size * 0.04, ew, eh);
+      g.strokeEllipse(-size * 0.1, size * 0.04, ew, eh);
+      g.fillStyle(0xffffff, 0.7);
+      g.fillCircle(-size * 0.1 - ew * 0.22, size * 0.04 - eh * 0.22, ew * 0.1);
+      parts.push(g);
+    }
+    // What it hatches: a small creature in a cream bubble with its level number.
+    const mini = size * 0.5;
+    const mx = size / 2 - mini / 2;
+    const my = -size / 2 + mini / 2;
+    parts.push(this.add.circle(mx, my, mini / 2 + 3, 0xfff3d6, 0.95).setStrokeStyle(3, WOOD_EDGE));
+    if (hasCreatureArt(this, element, hatchLevel)) {
+      parts.push(makeCreatureArt(this, this.data_, element, hatchLevel, mini / ART_SIZE_PER_RADIUS, { plain: true }).setPosition(mx, my));
+    } else {
+      parts.push(this.add.circle(mx, my, mini * 0.4, this.colorOf(element)).setStrokeStyle(3, INK));
+    }
+    const bd = Math.max(26, mini * 0.46);
+    const bx = mx + mini * 0.32;
+    const by = my + mini * 0.36;
+    parts.push(this.add.circle(bx, by, bd / 2, INK).setStrokeStyle(3, 0xffffff));
+    parts.push(this.add.text(bx, by, String(hatchLevel), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.round(bd * 0.66)}px`, color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
+    return this.add.container(0, 0, parts);
   }
 
   /** A small padlock: a body with a keyhole under a shackle. */
   private padlock(x: number, y: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics({ x, y });
-    g.lineStyle(7, 0x616161, 1);
+    g.lineStyle(6, 0x616161, 1);
     g.beginPath();
-    g.arc(0, -8, 12, Math.PI, 0, false);
+    g.arc(0, -7, 10, Math.PI, 0, false);
     g.strokePath();
     g.fillStyle(0xbdbdbd, 1);
-    g.lineStyle(4, 0x424242, 1);
-    g.fillRoundedRect(-17, -6, 34, 28, 6);
-    g.strokeRoundedRect(-17, -6, 34, 28, 6);
+    g.lineStyle(3, 0x424242, 1);
+    g.fillRoundedRect(-14, -5, 28, 23, 5);
+    g.strokeRoundedRect(-14, -5, 28, 23, 5);
     g.fillStyle(0x424242, 1);
-    g.fillCircle(0, 6, 4);
-    g.fillRect(-1.5, 6, 3, 9);
+    g.fillCircle(0, 5, 3);
+    g.fillRect(-1.5, 5, 3, 7);
     return g;
   }
 
@@ -322,7 +339,7 @@ export class ShopScene extends Phaser.Scene {
     });
   }
 
-  private onCard(index: number, item: ShopItem, card: Phaser.GameObjects.Container): void {
+  private onCard(item: ShopItem, card: Phaser.GameObjects.Container): void {
     if (this.busy || this.leaving) return;
     if (this.full) {
       this.shake(card);
@@ -366,7 +383,7 @@ export class ShopScene extends Phaser.Scene {
       this.tweens.add({
         targets: coin,
         x: card.x,
-        y: card.y + PIC_DY,
+        y: card.y + this.layout.picDy,
         scale: 0.8,
         duration: 420,
         delay: i * 70,
@@ -390,9 +407,9 @@ export class ShopScene extends Phaser.Scene {
   private pop(card: Phaser.GameObjects.Container, onDone: () => void): void {
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      const star = this.add.star(card.x, card.y + PIC_DY, 5, 8, 18, GOLD).setStrokeStyle(3, GOLD_EDGE);
+      const star = this.add.star(card.x, card.y + this.layout.picDy, 5, 8, 18, GOLD).setStrokeStyle(3, GOLD_EDGE);
       this.content.add(star);
-      this.tweens.add({ targets: star, x: card.x + Math.cos(a) * 170, y: card.y + PIC_DY + Math.sin(a) * 170, alpha: 0, angle: 120, duration: 500, ease: 'Sine.Out' });
+      this.tweens.add({ targets: star, x: card.x + Math.cos(a) * 170, y: card.y + this.layout.picDy + Math.sin(a) * 170, alpha: 0, angle: 120, duration: 500, ease: 'Sine.Out' });
     }
     this.tweens.add({ targets: card, scale: 1.25, duration: 160, yoyo: true, ease: 'Back.Out', onComplete: () => this.time.delayedCall(250, onDone) });
   }

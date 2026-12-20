@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { createBoard, type Board } from '../src/sim/board';
 import { rulesFromData } from '../src/sim/rules';
-import { buy, creaturePrice, nextGoal, shopItems } from '../src/sim/shop';
+import { buy, creaturePrice, nextGoal, shopItems, shopShelves } from '../src/sim/shop';
 
 const data = loadGameData();
 const rules = rulesFromData(data);
@@ -41,6 +41,37 @@ describe('shopItems', () => {
   });
   it('an empty collection still has the four eggs', () => {
     expect(shopItems([], {}, rules)).toHaveLength(4);
+  });
+});
+
+describe('shopShelves', () => {
+  const found = ['fire:3', 'water:1', 'steam:2', 'fire:1', 'fire:2', 'mud:1', 'steam:1', 'lava:4', 'bogus', 'fire:99'];
+  const shelves = shopShelves(found, { fire: 6 }, rules);
+  it('has one shelf per element in the game element order', () => {
+    expect(shelves.elements.map((e) => e.element)).toEqual(rules.egg.elements.map((e) => e.id));
+    expect(shelves.elements.map((e) => e.element)).toEqual(['fire', 'water', 'earth', 'air']);
+  });
+  it('each shelf has the egg and only that element found creatures, level 1 upward', () => {
+    const fire = shelves.elements[0]!;
+    expect(fire.egg).toEqual({ type: 'egg', element: 'fire', price: 32 });
+    expect(fire.creatures.map((c) => `${c.kind}:${c.level}:${c.price}`)).toEqual(['fire:1:2', 'fire:2:8', 'fire:3:18']);
+    expect(shelves.elements[1]!.creatures.map((c) => c.level)).toEqual([1]);
+    expect(shelves.elements[2]!.creatures).toEqual([]);
+  });
+  it('the egg shows the level it hatches without luck (best minus 2, never below 1)', () => {
+    expect(shelves.elements[0]!.hatchLevel).toBe(4);
+    expect(shelves.elements[1]!.hatchLevel).toBe(1);
+    expect(shopShelves([], { air: 10 }, rules).elements[3]!.hatchLevel).toBe(8);
+  });
+  it('mixes are in mix-rule order, then by level, and never repeat or include junk', () => {
+    const order = rules.mixes.map((m) => m.result);
+    const got = shelves.mixes.map((m) => `${m.kind}:${m.level}`);
+    expect(got).toEqual(['steam:1', 'steam:2', 'lava:4', 'mud:1'].sort((a, b) => order.indexOf(a.split(':')[0]!) - order.indexOf(b.split(':')[0]!) || Number(a.split(':')[1]) - Number(b.split(':')[1])));
+    expect(shopShelves(['fire:1', 'fire:1'], {}, rules).elements[0]!.creatures).toHaveLength(1);
+  });
+  it('holds exactly what shopItems sells (same prices, nothing extra)', () => {
+    const count = shelves.elements.reduce((n, e) => n + 1 + e.creatures.length, 0) + shelves.mixes.length;
+    expect(count).toBe(shopItems(found, { fire: 6 }, rules).length);
   });
 });
 

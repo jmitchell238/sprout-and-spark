@@ -62,7 +62,7 @@ export function sizeUiSlice(slice: Phaser.GameObjects.NineSlice, w: number, h: n
 /** Painted props for the board's book and map buttons (kept apart from the creature key list). */
 const EXTRA_PROPS = ['book', 'map'];
 /** Painted full-screen backgrounds, loaded as `bg:<name>`. */
-const BACKGROUNDS = ['board', 'map', 'fight', 'title'];
+const BACKGROUNDS = ['board', 'map', 'fight', 'title', 'shop'];
 
 /** A painted background cover-fitted to the whole `w` x `h` world (centered, fills both ways), or null when art is off or missing. Re-call `fitBackground` on resize. */
 export function makeBackground(scene: Phaser.Scene, name: string, w: number, h: number): Phaser.GameObjects.Image | null {
