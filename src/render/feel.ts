@@ -78,7 +78,7 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
       steps.push({ type: 'rescue', index: ev.index, kind: ev.kind, level: ev.level, cleared: ev.cleared });
       continue;
     }
-    if (ev.type === 'move') continue; // a plain move is animated by the board scene itself
+    if (ev.type === 'move' || ev.type === 'sell') continue; // a plain move is animated by the board scene itself
     if (ev.type === 'champion') {
       steps.push({ type: 'champion', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level });
       continue;
@@ -198,7 +198,7 @@ export function newlyFound(events: BoardEvent[], found: ReadonlySet<string>): Fo
   const out: FoundCreature[] = [];
   const seen = new Set<string>();
   for (const ev of events) {
-    if (ev.type === 'move' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
     const key = `${ev.kind}:${ev.level}`;
     if (found.has(key) || seen.has(key)) continue;
     seen.add(key);
@@ -259,6 +259,11 @@ export interface BoardLayout {
   /** Center of the star total icon (just right of the face button); the number sits to its right. */
   starX: number;
   starY: number;
+  /** Center of the gold coin icon (right of the star total); the number sits to its right. */
+  coinX: number;
+  coinY: number;
+  /** The coin jar: a drop target beside the right column (center and size, at least 110 tall and wide). */
+  jar: Rect;
   /** The book button, top bar between the star total and the enemy row: center and tap size (at least 110). */
   book: Rect;
   /** The map button, top bar just right of the book button (at least 110). */
@@ -284,16 +289,22 @@ export const ENEMY_BASE_SPACING = 176;
 export const ENEMY_BOSS_R = 72;
 export const ENEMY_MARKER = 84;
 const ENEMY_MARKER_GAP = 24;
-/** The book button sits right of the star number. */
+/** The coin counter sits right of the star number: icon radius, number offset and reserved width (up to 5 digits). */
+export const COIN_R = 30;
+export const COIN_TOTAL_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 10 + COIN_R;
+export const COIN_TOTAL_Y = FACE_Y;
+export const COIN_TEXT_DX = 40;
+export const COIN_TEXT_W = 110;
+/** The book button sits right of the coin number. */
 export const BOOK_SIZE = 130;
-export const BOOK_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 20 + BOOK_SIZE / 2;
+export const BOOK_X = COIN_TOTAL_X + COIN_TEXT_DX + COIN_TEXT_W + 20 + BOOK_SIZE / 2;
 export const BOOK_Y = FACE_Y;
 /** The map button sits right of the book button. */
 export const MAP_SIZE = 130;
 export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 20 + MAP_SIZE / 2;
 export const MAP_Y = FACE_Y;
 /** Leftmost x the enemy group may start at: just right of the map button. */
-export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 80;
+export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 55;
 /** The painted ribbon behind the face, star, book and map buttons ends here (left of the egg shelf). */
 export const RIBBON_RIGHT = MAP_X + MAP_SIZE / 2 + 30;
 /** Top of the grid area. The wooden frame (FRAME_PAD) hangs above the grid, so it starts below the top bar ribbon. */
@@ -320,6 +331,10 @@ const SWORD_H_CELLS = 0.9;
 const GAP_CELLS = 0.3;
 const COLUMN_GAP_CELLS = 0.15;
 const BUTTON_MIN = 110;
+/** The coin jar column, right of the sword and egg column: width and height in cells, and the gap before it. */
+export const JAR_W = 180;
+export const JAR_H = 225;
+const JAR_GAP = 30;
 
 /**
  * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
@@ -329,7 +344,7 @@ const BUTTON_MIN = 110;
  */
 export function boardLayout(worldW: number, cols: number, rows: number, enemyCount = 3, boss = false): BoardLayout & { eggScale: number } {
   const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
-  const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN) / (cols + EGG_W_CELLS + GAP_CELLS));
+  const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN - JAR_W - JAR_GAP) / (cols + EGG_W_CELLS + GAP_CELLS));
   const cell = Math.max(1, Math.min(BOARD_CELL_MAX, Math.floor(availH / rows), byWidth));
   const gridW = cell * cols;
   const gridH = cell * rows;
@@ -340,7 +355,12 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
   // The egg keeps its shape; if the column would be taller than the grid it shrinks, but never below 110.
   const eggH = Math.max(BUTTON_MIN, Math.min(Math.round(cell * EGG_H_CELLS), Math.floor((gridH - swordH - gapV) / EGG_WITH_NEST)));
   const eggW = Math.max(BUTTON_MIN, Math.round((eggH * EGG_ART_W) / EGG_ART_H));
-  const left = Math.round((worldW - (gridW + gap + colW)) / 2);
+  // The jar keeps a fixed, big size on every board: right of the egg nest, bottom-aligned with it.
+  const jarW = JAR_W;
+  const jarH = JAR_H;
+  const jarGap = JAR_GAP;
+  const totalW = gridW + gap + colW + jarGap + jarW;
+  const left = Math.round((worldW - totalW) / 2);
   const top = Math.round(BOARD_GRID_TOP + (availH - gridH) / 2);
   const grid: GridLayout = { cols, rows, cell, left, top };
   const colX = left + gridW + gap + colW / 2;
@@ -350,13 +370,16 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
   const nestCenterRel = eggBottomRel - 0.08 * eggH + (NEST_ART_H / 2 - NEST_BOWL_Y) * nestS;
   const colH = Math.max(eggBottomRel, nestCenterRel + (NEST_ART_H / 2) * nestS);
   const colTop = top + (gridH - colH) / 2;
+  const jarX = colX + colW / 2 + jarGap + jarW / 2;
+  const nestBottom = colTop + nestCenterRel + (NEST_ART_H / 2) * nestS;
+  const jarY = Math.max(top + jarH / 2, Math.min(top + gridH, nestBottom) - jarH / 2);
   // Enemy row: marker + row, centered over the board, kept right of the star number and inside the world.
   const n = Math.max(1, enemyCount);
   const availRow = worldW - 60 - ENEMY_LEFT_MIN - ENEMY_MARKER - ENEMY_MARKER_GAP;
   const enemySpacing = Math.min(boss ? ENEMY_BASE_SPACING + 24 : ENEMY_BASE_SPACING, availRow / n);
   const enemyRadius = Math.min(boss ? ENEMY_BOSS_R : ENEMY_BASE_R, enemySpacing * 0.46);
   const groupW = ENEMY_MARKER + ENEMY_MARKER_GAP + n * enemySpacing;
-  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 60 - groupW, left + (gridW + gap + colW) / 2 - groupW / 2));
+  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 60 - groupW, left + totalW / 2 - groupW / 2));
   const enemyX = groupLeft + ENEMY_MARKER + ENEMY_MARKER_GAP + (n * enemySpacing) / 2;
   return {
     grid,
@@ -372,6 +395,9 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
     face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
+    coinX: COIN_TOTAL_X,
+    coinY: COIN_TOTAL_Y,
+    jar: { x: jarX, y: jarY, w: jarW, h: jarH },
     book: { x: BOOK_X, y: BOOK_Y, w: BOOK_SIZE, h: BOOK_SIZE },
     map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
     versionX: worldW - 20,

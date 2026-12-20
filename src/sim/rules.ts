@@ -1,5 +1,5 @@
 import type { GameData } from '../data/schema';
-import type { Rules } from './board';
+import type { Rules, SellRules } from './board';
 
 /** Starter - James to approve, from GAME_SPEC §2 (used only if the data has no hybrid to read it from). */
 export const HYBRID_POWER_FACTOR = 1.5;
@@ -19,7 +19,15 @@ export interface FightLevelDef {
 }
 
 /** Everything the board needs, plus what a fight needs. Still read straight from the loaded data. */
+export interface CoinRules {
+  fightWin: { base: number; perFightLevel: number };
+  bossMultiplier: number;
+  fightLoss: number;
+}
+
 export interface FightRules extends Rules {
+  sell: SellRules;
+  coins: CoinRules;
   powerPerLevel: number;
   strengthMultiplier: number;
   /** Hybrid power is this times an element creature of the same level. */
@@ -51,6 +59,8 @@ export function rulesFromData(data: GameData): FightRules {
       luckyLevelBonus: data.eggs.luckyLevelBonus,
       elements: data.elements.elements.map((e) => ({ id: e.id, weight: data.eggs.elementWeights[e.id] ?? 0 })),
     },
+    sell: data.coins.sell,
+    coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
     powerPerLevel: data.elements.powerPerLevel,
     strengthMultiplier: data.elements.strengthMultiplier,
     hybridPowerFactor: hybrid && hybrid.level === 1 ? hybrid.power / base : HYBRID_POWER_FACTOR,
@@ -61,4 +71,11 @@ export function rulesFromData(data: GameData): FightRules {
       levels: data.fights.fights,
     },
   };
+}
+
+/** Coins for a finished fight: a win pays base + perFightLevel x level (times the boss multiplier for a boss fight); a loss pays a small flat amount. */
+export function fightCoins(result: 'win' | 'tooWeak', fightLevel: number, boss: boolean, rules: FightRules): number {
+  if (result !== 'win') return rules.coins.fightLoss;
+  const pay = rules.coins.fightWin.base + rules.coins.fightWin.perFightLevel * fightLevel;
+  return Math.round(boss ? pay * rules.coins.bossMultiplier : pay);
 }

@@ -12,6 +12,7 @@ import {
   championKinds,
   isStuck,
   rescueBoard,
+  sell,
   gridForFightLevel,
   resizeBoard,
   spawnEggs,
@@ -26,13 +27,15 @@ import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
-import { rulesFromData, type FightRules } from '../../sim/rules';
+import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
-import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
   STAR_TEXT_DX,
+  COIN_R,
+  COIN_TEXT_DX,
   cellAtPoint,
   cellCenter,
   chainSquashBoost,
@@ -112,6 +115,12 @@ const DRAG_SCALE = 1.12;
 /** Circle radius of every piece as a share of a cell; the picture itself grows with level (levelScale), so level 10 can spill a little past its cell. */
 const PIECE_RADIUS = 0.46;
 const SNAP_BACK_MS = 180;
+const SELL_SHRINK_MS = 260; // a sold creature shrinks into the jar
+const JAR_DROP_PAD = 30; // the jar accepts a drop a little outside its picture
+const COIN_FLY_R = 24;
+const COIN_SCATTER_MS = 150;
+const COIN_FLY_MS = 480;
+const COIN_STAGGER_MS = 60;
 const MOVE_MS = 160;
 
 interface PieceView {
@@ -186,6 +195,17 @@ export class BoardScene extends Phaser.Scene {
   private enemyLayer!: Phaser.GameObjects.Container;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
+  private coinIcon!: Phaser.GameObjects.Container;
+  private coinText!: Phaser.GameObjects.Text;
+  /** The coin number being shown; it climbs as flying coins land, and snaps to the saved total when animations are settled. */
+  private coinShown = 0;
+  /** Where flying coins land (the coin icon). */
+  private coinTarget = { x: 0, y: 0 };
+  private jarButton!: Phaser.GameObjects.Container;
+  private jarArt!: Phaser.GameObjects.Container;
+  private jarGlow!: Phaser.GameObjects.Ellipse;
+  private jarRect = { x: 0, y: 0, w: 0, h: 0 };
+  private jarWiggle: Phaser.Tweens.Tween | null = null;
   private faceButton!: Phaser.GameObjects.Container;
   private faceScaler!: Phaser.GameObjects.Container;
   private bookButton!: Phaser.GameObjects.Container;
@@ -243,6 +263,7 @@ export class BoardScene extends Phaser.Scene {
     this.drag = null;
     this.busy = false;
     this.leaving = false;
+    this.jarWiggle = null;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
@@ -253,10 +274,14 @@ export class BoardScene extends Phaser.Scene {
     this.enemyLayer = this.add.container(0, 0);
     this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
     this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
+    this.coinIcon = this.add.container(0, 0, [makeCoin(this, COIN_R)]);
+    this.coinText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
+    this.coinShown = this.saved.coins;
     this.versionText = this.add
       .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '24px', color: '#ffffff', stroke: '#3e2723', strokeThickness: 5 })
       .setOrigin(1, 1);
     this.slotLayer = this.add.container(0, 0);
+    this.makeJar();
     this.pieceLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
@@ -351,6 +376,12 @@ export class BoardScene extends Phaser.Scene {
     this.mapButton.setSize(l.map.w, l.map.h);
     this.mapButton.setInteractive({ useHandCursor: true });
     this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
+    this.coinIcon.setPosition(l.coinX, l.coinY);
+    this.coinText.setPosition(l.coinX + COIN_TEXT_DX, l.coinY).setText(String(this.coinShown));
+    this.coinTarget = { x: l.coinX, y: l.coinY };
+    this.jarRect = { ...l.jar };
+    this.jarButton.setPosition(l.jar.x, l.jar.y);
+    this.jarArt.setScale(Math.min(l.jar.w / JAR_ART_W, l.jar.h / JAR_ART_H));
     this.swordButton.setPosition(l.sword.x, l.sword.y);
     this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
     if (this.eggNest) this.eggNest.setPosition(l.nest.x, l.nest.y).setDisplaySize(l.nest.w, l.nest.h);
@@ -456,6 +487,37 @@ export class BoardScene extends Phaser.Scene {
     this.scene.start('Map', { save });
   }
 
+  /** The coin jar beside the board: a drop target. It wiggles and glows while a creature is being dragged. */
+  private makeJar(): void {
+    this.jarGlow = this.add.ellipse(0, 0, JAR_ART_W * 1.35, JAR_ART_H * 1.2, 0xffd600, 0.5).setStrokeStyle(10, 0xfff176).setVisible(false);
+    // The glow lives inside the art container so it is scaled and wiggled with the jar.
+    this.jarArt = makeJarArt(this);
+    this.jarArt.addAt(this.jarGlow, 0);
+    this.jarButton = this.add.container(0, 0, [this.jarArt]);
+    this.jarWiggle = null;
+  }
+
+  /** Start or stop the "drop here" hint on the jar. */
+  private setJarActive(on: boolean): void {
+    if (this.jarWiggle) {
+      this.jarWiggle.remove();
+      this.jarWiggle = null;
+    }
+    this.tweens.killTweensOf(this.jarArt);
+    this.tweens.killTweensOf(this.jarGlow);
+    this.jarArt.setAngle(0);
+    this.jarButton.setScale(1);
+    this.jarGlow.setVisible(on).setAlpha(0.5).setScale(1);
+    if (!on) return;
+    this.jarWiggle = this.tweens.add({ targets: this.jarArt, angle: { from: -5, to: 5 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({ targets: this.jarGlow, alpha: 0.2, scale: 1.08, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+
+  private overJar(x: number, y: number): boolean {
+    const j = this.jarRect;
+    return Math.abs(x - j.x) <= j.w / 2 + JAR_DROP_PAD && Math.abs(y - j.y) <= j.h / 2 + JAR_DROP_PAD;
+  }
+
   private makeSwordButton(): void {
     const badge = makeUiImage(this, 'button', SWORD_ART * BUTTON_DISC, SWORD_ART * BUTTON_DISC * (384 / 379)) ?? this.add.circle(0, 0, SWORD_ART * 0.46, 0xffe0b2, 0.8);
     this.swordArt = makeSwordArt(this);
@@ -504,6 +566,9 @@ export class BoardScene extends Phaser.Scene {
   private onFightDone(result: 'win' | 'tooWeak'): void {
     this.settle();
     setSafe(!this.busy); // the fight scene marked it unsafe
+    const earned = fightCoins(result, this.saved.fightLevel, enemyTeamFor(this.saved.fightLevel, this.rules).boss, this.rules);
+    const swordAt = { x: this.swordButton.x, y: this.swordButton.y };
+    this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
       this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: this.saved.fightLevel + 1 };
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
@@ -513,6 +578,7 @@ export class BoardScene extends Phaser.Scene {
         this.placeFixtures();
         this.persist();
       }
+      this.flyCoins(swordAt.x, swordAt.y, earned);
       return;
     }
     // Too weak: exactly one free lucky egg. A full board keeps it for the next egg press.
@@ -520,9 +586,92 @@ export class BoardScene extends Phaser.Scene {
     if (gift.events.length === 0) {
       this.saved = { ...this.saved, luckyEggs: this.saved.luckyEggs + 1 };
       this.persist();
+      this.flyCoins(swordAt.x, swordAt.y, earned);
       return;
     }
     this.apply(gift.board, gift.events, null);
+    this.flyCoins(swordAt.x, swordAt.y, earned);
+  }
+
+  /**
+   * Coins pop out of (x, y), scatter a little, then fly into the coin counter, which climbs as they land. `earned` is
+   * already in the save; the counter first shows the old total. Decorative: a settle removes the coins and snaps the
+   * number to the saved total. `onDone` runs when the last coin has landed.
+   */
+  private flyCoins(x: number, y: number, earned: number, onDone?: () => void): void {
+    if (earned <= 0) {
+      onDone?.();
+      return;
+    }
+    const n = Math.min(10, 3 + Math.floor(Math.log10(Math.max(1, earned)) * 2));
+    const base = this.saved.coins - earned;
+    this.coinShown = base;
+    this.coinText.setText(String(base));
+    for (let i = 0; i < n; i++) {
+      const coin = makeCoin(this, COIN_FLY_R).setPosition(x, y).setScale(0.3);
+      this.fxLayer.add(coin);
+      const a = (i / n) * Math.PI * 2 + 0.4;
+      const reach = 70 + (i % 3) * 25;
+      const last = i === n - 1;
+      this.tweens.add({
+        targets: coin,
+        x: x + Math.cos(a) * reach,
+        y: y + Math.sin(a) * reach * 0.8 - 30,
+        scale: 1,
+        duration: COIN_SCATTER_MS,
+        ease: 'Back.Out',
+        onComplete: () => {
+          this.tweens.add({
+            targets: coin,
+            x: this.coinTarget.x,
+            y: this.coinTarget.y,
+            scale: 0.6,
+            duration: COIN_FLY_MS,
+            delay: i * COIN_STAGGER_MS,
+            ease: 'Quad.In',
+            onComplete: () => {
+              coin.destroy();
+              this.coinShown = last ? this.saved.coins : Math.min(this.saved.coins, base + Math.round((earned * (i + 1)) / n));
+              this.coinText.setText(String(this.coinShown));
+              this.tweens.killTweensOf(this.coinIcon);
+              this.coinIcon.setScale(1);
+              this.tweens.add({ targets: this.coinIcon, scale: 1.35, duration: 90, yoyo: true });
+              if (last) onDone?.();
+            },
+          });
+        },
+      });
+    }
+  }
+
+  /** Sell the creature in `from`: the sim empties the cell now, the picture shrinks into the jar, coins fly to the counter. */
+  private sellPiece(from: number): void {
+    const result = sell(this.board, from, this.rules);
+    const ev = result.events[0];
+    if (!ev || ev.type !== 'sell') {
+      this.snapBack(from);
+      return;
+    }
+    this.board = result.board;
+    this.saved = { ...this.saved, coins: this.saved.coins + ev.coins };
+    this.updateEggButton();
+    this.persist();
+    this.busy = true;
+    const gen = ++this.generation;
+    const view = this.views.get(from);
+    const jar = this.jarRect;
+    const land = (): void => {
+      if (gen !== this.generation) return;
+      this.destroyView(from);
+      this.tweens.add({ targets: this.jarButton, scaleX: 1.15, scaleY: 0.9, duration: 90, yoyo: true });
+      this.flyCoins(jar.x, jar.y - jar.h * 0.2, ev.coins, () => this.gate(gen));
+    };
+    if (!view) {
+      land();
+      return;
+    }
+    view.container.setDepth(1000);
+    this.tweens.add({ targets: view.container, x: jar.x, y: jar.y - jar.h * 0.15, scale: 0.15, alpha: 0.6, duration: SELL_SHRINK_MS, ease: 'Quad.In', onComplete: land });
   }
 
   private creatureFor(kind: string, level: number): Creature | undefined {
@@ -742,6 +891,10 @@ export class BoardScene extends Phaser.Scene {
     this.revealLayer.removeAll(true); // tweens are already killed, so nothing is left running on these
     this.starText.setText(String(this.saved.stars));
     this.starIcon.setScale(1);
+    this.coinShown = this.saved.coins;
+    this.coinText.setText(String(this.coinShown));
+    this.coinIcon.setScale(1);
+    this.setJarActive(false);
     this.eggButton.setAngle(0).setScale(1);
     this.eggState = null; // killAll stopped the button's bob too
     for (const index of [...this.views.keys()]) this.destroyView(index);
@@ -798,9 +951,11 @@ export class BoardScene extends Phaser.Scene {
         this.pieceLayer.bringToTop(view.container);
         view.container.setScale(DRAG_SCALE);
       }
+      this.setJarActive(true);
     }
     const view = this.views.get(d.from);
     if (view) view.container.setPosition(pointer.worldX + d.offX, pointer.worldY + d.offY);
+    this.jarButton.setScale(this.overJar(pointer.worldX, pointer.worldY) ? 1.15 : 1);
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {
@@ -809,6 +964,11 @@ export class BoardScene extends Phaser.Scene {
     this.drag = null;
     if (!d.dragging) {
       this.onTap(d.from);
+      return;
+    }
+    this.setJarActive(false);
+    if (this.overJar(pointer.worldX, pointer.worldY) && this.board.cells[d.from]) {
+      this.sellPiece(d.from);
       return;
     }
     const target = cellAtPoint(this.layout, pointer.worldX, pointer.worldY);
@@ -840,7 +1000,10 @@ export class BoardScene extends Phaser.Scene {
     const d = this.drag;
     if (!d || (pointer && pointer.id !== d.pointerId)) return;
     this.drag = null;
-    if (d.dragging) this.snapBack(d.from);
+    if (d.dragging) {
+      this.setJarActive(false);
+      this.snapBack(d.from);
+    }
   }
 
   /** Slide a dragged creature into its new empty cell, then settle there. Nothing new is made, so no reveal. */

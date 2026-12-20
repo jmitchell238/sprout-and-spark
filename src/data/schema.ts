@@ -68,6 +68,14 @@ export const FightsFileSchema = z.object({
   ),
 });
 
+export const CoinsFileSchema = z.object({
+  fightWin: z.object({ base: z.number().min(0), perFightLevel: z.number().min(0) }),
+  /** A boss fight pays this many times the normal win amount. */
+  bossMultiplier: z.number().min(1),
+  fightLoss: z.number().min(0),
+  sell: z.object({ perLevelSquared: z.number().min(0), mixMultiplier: z.number().min(0), champion: z.number().min(0) }),
+});
+
 export type ElementDef = z.infer<typeof ElementSchema>;
 export type Creature = z.infer<typeof CreatureSchema>;
 export type ElementsFile = z.infer<typeof ElementsFileSchema>;
@@ -75,6 +83,7 @@ export type CreaturesFile = z.infer<typeof CreaturesFileSchema>;
 export type MixesFile = z.infer<typeof MixesFileSchema>;
 export type EggsFile = z.infer<typeof EggsFileSchema>;
 export type BoardFile = z.infer<typeof BoardFileSchema>;
+export type CoinsFile = z.infer<typeof CoinsFileSchema>;
 export type FightsFile = z.infer<typeof FightsFileSchema>;
 
 export interface GameData {
@@ -84,4 +93,5 @@ export interface GameData {
   eggs: EggsFile;
   board: BoardFile;
   fights: FightsFile;
+  coins: CoinsFile;
 }

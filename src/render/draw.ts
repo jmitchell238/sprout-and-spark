@@ -146,6 +146,49 @@ export function makeStar(scene: Phaser.Scene, r: number): Phaser.GameObjects.Sta
   return scene.add.star(0, 0, 5, r * 0.45, r, GOLD).setStrokeStyle(Math.max(3, r * 0.12), GOLD_EDGE);
 }
 
+/** A gold coin of radius `r` centered at 0,0: a gold disc with a darker rim and a raised inner ring. */
+export function makeCoin(scene: Phaser.Scene, r: number): Phaser.GameObjects.Container {
+  const disc = scene.add.circle(0, 0, r, GOLD).setStrokeStyle(Math.max(3, r * 0.14), GOLD_EDGE);
+  const ring = scene.add.circle(0, 0, r * 0.62, 0xffee58, 1).setStrokeStyle(Math.max(2, r * 0.08), GOLD_EDGE);
+  const shine = scene.add.rectangle(-r * 0.18, -r * 0.05, r * 0.14, r * 0.7, 0xfffde7, 0.9).setAngle(20);
+  return scene.add.container(0, 0, [disc, ring, shine]);
+}
+
+/** The coin jar is drawn this wide and tall (world units) and scaled to its drop target. */
+export const JAR_ART_W = 180;
+export const JAR_ART_H = 220;
+
+/** A clay pot with a gold band and coins peeking out of the top. No picture file; drawn from shapes. */
+export function makeJarArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  // Coins peeking out of the mouth.
+  const peek: [number, number, number][] = [[-38, -78, 30], [14, -92, 32], [48, -70, 26], [-8, -66, 30]];
+  for (const [x, y, r] of peek) {
+    g.fillStyle(GOLD, 1);
+    g.lineStyle(5, GOLD_EDGE, 1);
+    g.fillCircle(x, y, r);
+    g.strokeCircle(x, y, r);
+    g.fillStyle(0xffee58, 1);
+    g.fillCircle(x, y, r * 0.6);
+  }
+  // Pot body: wide belly, narrower neck.
+  g.fillStyle(0x8d5a3b, 1);
+  g.lineStyle(7, 0x4e342e, 1);
+  g.fillRoundedRect(-62, -60, 124, 34, 12);
+  g.strokeRoundedRect(-62, -60, 124, 34, 12);
+  g.fillEllipse(0, 28, 168, 150);
+  g.strokeEllipse(0, 28, 168, 150);
+  // Shine on the belly and a gold band under the rim.
+  g.fillStyle(0xb7825a, 1);
+  g.fillEllipse(-40, 10, 28, 70);
+  g.fillStyle(GOLD, 1);
+  g.lineStyle(5, GOLD_EDGE, 1);
+  g.fillRoundedRect(-58, -44, 116, 14, 6);
+  g.strokeRoundedRect(-58, -44, 116, 14, 6);
+  const emblem = makeCoin(scene, 30).setPosition(8, 34);
+  return scene.add.container(0, 0, [g, emblem]);
+}
+
 /** The sword picture: one blade-and-tip shape, guard, handle and pommel, tilted together. Fits inside SWORD_ART. */
 export function makeSwordArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const painted = makePropImage(scene, 'sword', SWORD_ART * 0.85);

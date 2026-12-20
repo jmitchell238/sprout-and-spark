@@ -28,6 +28,13 @@ export interface MixRule {
   result: string;
 }
 
+/** How much a creature sells for (from data/coins.json). */
+export interface SellRules {
+  perLevelSquared: number;
+  mixMultiplier: number;
+  champion: number;
+}
+
 export interface Rules {
   maxLevel: number;
   mixes: MixRule[];
@@ -63,7 +70,9 @@ export type BoardEvent =
    */
   | { type: 'champion'; from: number; to: number; kind: string; level: number }
   /** A creature was dragged into an empty cell: it now sits at `to` and `from` is empty. Nothing new was made. */
-  | { type: 'move'; from: number; to: number };
+  | { type: 'move'; from: number; to: number }
+  /** A creature was sold: its cell is now empty and the child earned `coins`. */
+  | { type: 'sell'; from: number; kind: string; level: number; coins: number };
 
 export interface BoardResult {
   board: Board;
@@ -345,8 +354,27 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
 export function creaturesMade(events: BoardEvent[]): { kind: string; level: number }[] {
   const out: { kind: string; level: number }[] = [];
   for (const ev of events) {
-    if (ev.type === 'move' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
     if (!out.some((c) => c.kind === ev.kind && c.level === ev.level)) out.push({ kind: ev.kind, level: ev.level });
   }
   return out;
+}
+
+/** Rules that can price a creature: the board rules plus the sell numbers. */
+export type SellableRules = Rules & { sell: SellRules };
+
+/** Coins a creature sells for: level squared (hybrids times the mix multiplier), or a flat amount for a champion. */
+export function sellPrice(piece: Piece, rules: SellableRules): number {
+  if (piece.champion) return rules.sell.champion;
+  const hybrid = !rules.egg.elements.some((e) => e.id === piece.kind);
+  return Math.round(piece.level * piece.level * rules.sell.perLevelSquared * (hybrid ? rules.sell.mixMultiplier : 1));
+}
+
+/** Sell the creature in a cell: the cell is emptied and a 'sell' event says what it was worth. An empty cell is a no-op. */
+export function sell(board: Board, cell: number, rules: SellableRules): BoardResult {
+  const piece = board.cells[cell];
+  if (cell < 0 || cell >= board.cells.length || !piece) return { board, events: [] };
+  const cells = board.cells.slice();
+  cells[cell] = null;
+  return { board: { ...board, cells }, events: [{ type: 'sell', from: cell, kind: piece.kind, level: piece.level, coins: sellPrice(piece, rules) }] };
 }

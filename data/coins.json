@@ -1,0 +1,7 @@
+{
+  "_note": "starter - James to approve",
+  "fightWin": { "base": 5, "perFightLevel": 2 },
+  "bossMultiplier": 3,
+  "fightLoss": 2,
+  "sell": { "perLevelSquared": 1, "mixMultiplier": 1.5, "champion": 500 }
+}

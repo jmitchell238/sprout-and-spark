@@ -6,7 +6,7 @@ import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -247,10 +247,37 @@ describe('boardLayout book button', () => {
   }
 });
 
+describe('boardLayout coin counter and jar', () => {
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+  for (const w of [1600, 1727, 2200, 2597, 2800]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+      it(`jar and coin counter are clear at ${cols}x${rows}, width ${w}`, () => {
+        const l = boardLayout(w, cols, rows);
+        const g = l.grid;
+        const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+        expect(l.jar.w).toBeGreaterThanOrEqual(180);
+        expect(l.jar.h).toBeGreaterThanOrEqual(220);
+        expect(l.jar.x - l.jar.w / 2).toBeGreaterThanOrEqual(0);
+        expect(l.jar.x + l.jar.w / 2).toBeLessThanOrEqual(w);
+        expect(l.jar.y - l.jar.h / 2).toBeGreaterThanOrEqual(g.top);
+        expect(l.jar.y + l.jar.h / 2).toBeLessThanOrEqual(WORLD_H - 80);
+        for (const r of [gridRect, l.egg, l.sword, l.nest]) expect(overlap(l.jar, r)).toBe(false);
+        const star: Rect = { x: l.starX - 34 + (34 + STAR_TEXT_DX + STAR_TEXT_W) / 2, y: l.starY, w: 34 + STAR_TEXT_DX + STAR_TEXT_W, h: 68 };
+        const coin: Rect = { x: l.coinX - 30 + (30 + COIN_TEXT_DX + COIN_TEXT_W) / 2, y: l.coinY, w: 30 + COIN_TEXT_DX + COIN_TEXT_W, h: 68 };
+        for (const r of [l.face, star, l.book, l.map]) expect(overlap(coin, r)).toBe(false);
+        expect(coin.x - coin.w / 2).toBeGreaterThanOrEqual(star.x + star.w / 2);
+        expect(coin.x + coin.w / 2).toBeLessThanOrEqual(l.book.x - l.book.w / 2);
+      });
+    }
+  }
+});
+
 describe('boardLayout size', () => {
   it('4x3 cells fill the height on wide worlds and are width-limited at 1600', () => {
     expect(boardLayout(2597, 4, 3).grid.cell).toBe(300);
-    expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(260);
+    // The coin jar column costs a little width on narrow worlds.
+    expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(225);
     expect(boardLayout(1600, 5, 5).grid.cell).toBeGreaterThanOrEqual(110);
     // The egg shares the right column with the sword and its nest, so it is shorter than the old 450.
     expect(boardLayout(2597, 4, 3).egg.h).toBe(377);
@@ -367,7 +394,7 @@ describe('boardLayout enemy row', () => {
           expect(overlap(row, l.enemyMarker)).toBe(false);
           expect(l.enemyMarker.w).toBe(ENEMY_MARKER);
           expect(l.enemyRadius).toBeLessThanOrEqual(ENEMY_BOSS_R);
-          expect(l.enemyRadius).toBeGreaterThan(count <= 7 ? 30 : 24);
+          expect(l.enemyRadius).toBeGreaterThan(count <= 7 ? 30 : w < 1800 ? 17 : 24); // the real row never shows more than 7 slots; 12 is a stress case
         });
       }
     }

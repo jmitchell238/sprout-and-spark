@@ -35,6 +35,7 @@ function sample(): SaveData {
     found: ['fire:1', 'fire:4', 'steam:3'],
     fightLevel: 7,
     stars: 12,
+    coins: 340,
     luckyEggs: 2,
     champions: ['fire', 'steam'],
     board: { cols: 2, rows: 2, cells: [{ kind: 'fire', level: 3 }, null, { kind: 'water', level: 2, lucky: true }, { kind: 'fire', level: 10, champion: true }] },
@@ -43,7 +44,13 @@ function sample(): SaveData {
 
 describe('migrate and default', () => {
   test('default save: fight level 1, no stars, no board', () => {
-    expect(defaultSave()).toEqual({ version: 1, best: {}, found: [], fightLevel: 1, stars: 0, luckyEggs: 0, champions: [], board: null });
+    expect(defaultSave()).toEqual({ version: 1, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, champions: [], board: null });
+  });
+  test('an old save without coins loads with 0 coins; a stored amount is kept; a broken one is 0', () => {
+    expect(migrateSave({ stars: 3, fightLevel: 4 })!.coins).toBe(0);
+    expect(migrateSave({ coins: 250 })!.coins).toBe(250);
+    expect(migrateSave({ coins: -5 })!.coins).toBe(0);
+    expect(migrateSave({ coins: 'many' })!.coins).toBe(0);
   });
   test('an empty or partial object is filled with defaults', () => {
     expect(migrateSave({})).toEqual(defaultSave());

@@ -46,7 +46,7 @@ Each level is worth **2x** the level below (starter - James to approve): power =
 - **Drag** one creature onto another does the same, and the child picks the partner.
 - **No automatic chains** (James, 2026-12-19). A merge joins only the two creatures the child chose. If the new creature has a match, it glows and waits for the child's own tap.
 - A creature with no match and no mix partner does nothing when tapped. Creatures that can be tapped glow softly.
-- **Level 10s make a champion** (James, 2026-12-20). Two IDENTICAL creatures at level 10 (same element, or the same hybrid) can be combined by tap or drag. There is no level 11: they merge into ONE **champion** of that same kind that STAYS on the board (at the tapped or dropped cell; the other cell becomes empty). A champion is drawn a little bigger with a gold glow ring and a small crown, and fights with **double power** (starter - James to approve, `data/board.json` `champion.powerMultiplier`). Champions never combine or mix with anything, not with each other and not with a plain level 10; they can be dragged to empty squares. The kind also earns the gold medal on its book slot. No star, no lucky egg, no new creature (no reveal, no best level), and it never chains. A champion is only removed by selling it for lots of money (planned, not built yet); until then champions fill the board.
+- **Level 10s make a champion** (James, 2026-12-20). Two IDENTICAL creatures at level 10 (same element, or the same hybrid) can be combined by tap or drag. There is no level 11: they merge into ONE **champion** of that same kind that STAYS on the board (at the tapped or dropped cell; the other cell becomes empty). A champion is drawn a little bigger with a gold glow ring and a small crown, and fights with **double power** (starter - James to approve, `data/board.json` `champion.powerMultiplier`). Champions never combine or mix with anything, not with each other and not with a plain level 10; they can be dragged to empty squares. The kind also earns the gold medal on its book slot. No star, no lucky egg, no new creature (no reveal, no best level), and it never chains. A champion is only removed by selling it to the coin jar (section 7b).
 
 ## 5. Mixes
 
@@ -83,6 +83,15 @@ One big egg button (`data/eggs.json`, starter - James to approve):
 - Enemy teams for fight levels 1..30 are in `data/fights.json`, made by `tools/gen-fights.mjs` from `data/fights.original.json` (James approved the **even split** 2026-12-19): every fight has one enemy per cell of the player's board at that level (12, 16, 20, then 25), and each level's enemy total power is its old total split evenly over those creatures (total from the old total up to 1.1x; where the old total is smaller than the cell count, every enemy is level 1). Enemy levels are 1 to 10, mixing all four elements. A **boss every 10**: one enemy marked `boss` in the middle cell with 3x power and about half the total, the rest are normal helpers. After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap.
 - **Win:** stars and the next fight level on the map.
 - **Too weak:** the child gets one free lucky egg and can try again. Nothing is lost, nobody sees "you lose".
+
+## 7b. Coins and selling
+
+Gold coins are a plain number in the save (`coins`, default 0). No real money, no shop, no timers. All numbers are in `data/coins.json` (starter - James to approve).
+
+- **Fights pay coins.** A win pays `5 + 2 x fight level`, times 3 for a boss fight. A too-weak fight pays 2. The coins fly from the sword into the coin counter in the top bar (gold coin picture and a number, right of the star count).
+- **Sell by dragging.** A coin jar sits beside the egg and sword column. While any creature is being dragged the jar wiggles and glows. Dropping a creature on it sells it: the creature shrinks into the jar, coins pop out and fly to the counter.
+- **Prices** (`sellPrice` in `src/sim/board.ts`): level squared x 1; a hybrid gets x 1.5 (rounded); a champion sells for a flat 500. Level 1 = 1, level 10 = 100, level 10 hybrid = 150. Champions can be sold, which is how they are cleared off the board.
+- Nothing is spent yet; the coins are a number to watch grow.
 
 ## 8. Map and book
 
