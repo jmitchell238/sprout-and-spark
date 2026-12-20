@@ -250,6 +250,8 @@ export interface BoardLayout {
   /** Center of the star total icon (just right of the face button); the number sits to its right. */
   starX: number;
   starY: number;
+  /** The book button, top bar between the star total and the enemy row: center and tap size (at least 110). */
+  book: Rect;
   versionX: number;
   versionY: number;
 }
@@ -271,8 +273,12 @@ export const ENEMY_BASE_SPACING = 176;
 export const ENEMY_BOSS_R = 72;
 export const ENEMY_MARKER = 84;
 const ENEMY_MARKER_GAP = 24;
-/** Leftmost x the enemy group may start at: just right of the star number. */
-export const ENEMY_LEFT_MIN = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 40;
+/** The book button sits right of the star number. */
+export const BOOK_SIZE = 130;
+export const BOOK_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 20 + BOOK_SIZE / 2;
+export const BOOK_Y = FACE_Y;
+/** Leftmost x the enemy group may start at: just right of the book button. */
+export const ENEMY_LEFT_MIN = BOOK_X + BOOK_SIZE / 2 + 40;
 export const BOARD_GRID_TOP = 170;
 /** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
 export const BOARD_BOTTOM = 1120;
@@ -334,6 +340,7 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
     face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
+    book: { x: BOOK_X, y: BOOK_Y, w: BOOK_SIZE, h: BOOK_SIZE },
     versionX: worldW - 20,
     versionY: WORLD_H - 16,
   };

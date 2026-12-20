@@ -207,6 +207,29 @@ describe('boardLayout', () => {
   }
 });
 
+describe('boardLayout book button', () => {
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+  for (const w of [1600, 1727, 2200, 2597, 2800]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+      for (const [enemies, boss] of [[3, false], [5, false], [1, true]] as [number, boolean][]) {
+        it(`is clear of everything at ${cols}x${rows}, width ${w}, ${enemies} enemies${boss ? ' (boss)' : ''}`, () => {
+          const l = boardLayout(w, cols, rows, enemies, boss);
+          const g = l.grid;
+          expect(l.book.w).toBeGreaterThanOrEqual(110);
+          expect(l.book.h).toBeGreaterThanOrEqual(110);
+          expect(l.book.x + l.book.w / 2).toBeLessThanOrEqual(w);
+          const star: Rect = { x: l.starX - 34 + (34 + STAR_TEXT_DX + STAR_TEXT_W) / 2, y: l.starY, w: 34 + STAR_TEXT_DX + STAR_TEXT_W, h: 68 };
+          const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+          const enemyW = enemies * l.enemySpacing;
+          const enemyRow: Rect = { x: l.enemyX, y: l.enemyY, w: enemyW, h: l.enemyRadius * 2 };
+          for (const r of [l.face, star, l.enemyMarker, enemyRow, gridRect, l.sword, l.egg]) expect(overlap(l.book, r)).toBe(false);
+        });
+      }
+    }
+  }
+});
+
 describe('boardLayout size', () => {
   it('4x3 cells fill the height on wide worlds and are width-limited at 1600', () => {
     expect(boardLayout(2597, 4, 3).grid.cell).toBe(300);

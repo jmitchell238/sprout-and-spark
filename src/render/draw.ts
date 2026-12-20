@@ -166,3 +166,16 @@ export function makeFaceArt(scene: Phaser.Scene, data: GameData, face: string, r
   drawElementShape(g, element?.shape ?? 'circle', 220 * 0.8);
   return scene.add.container(0, 0, [ring, g]);
 }
+
+/** Side of the book picture made by makeBookArt. */
+export const BOOK_ART = 130;
+
+/** A simple closed book: a warm cover with a darker spine, a page edge and a small gold star. BOOK_ART across. */
+export function makeBookArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const h = BOOK_ART / 2;
+  const pages = scene.add.rectangle(6, 0, BOOK_ART * 0.78, BOOK_ART * 0.9, 0xfff8e1).setStrokeStyle(4, 0xbcaaa4);
+  const cover = scene.add.rectangle(-4, 0, BOOK_ART * 0.78, BOOK_ART * 0.92, 0xe0832f).setStrokeStyle(6, INK);
+  const spine = scene.add.rectangle(-h * 0.62, 0, BOOK_ART * 0.16, BOOK_ART * 0.92, 0xb85f16).setStrokeStyle(4, INK);
+  const star = makeStar(scene, 20).setPosition(6, 0);
+  return scene.add.container(0, 0, [pages, cover, spine, star]);
+}

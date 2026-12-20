@@ -24,7 +24,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeFaceArt, makePropImage, makeStar, makeSwordArt } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeBookArt, makeFaceArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
@@ -148,6 +148,8 @@ export class BoardScene extends Phaser.Scene {
   private starText!: Phaser.GameObjects.Text;
   private faceButton!: Phaser.GameObjects.Container;
   private faceScaler!: Phaser.GameObjects.Container;
+  private bookButton!: Phaser.GameObjects.Container;
+  private bookScaler!: Phaser.GameObjects.Container;
   /** True once the face button was tapped and the scene is on its way to the picker. */
   private leaving = false;
   private swordButton!: Phaser.GameObjects.Container;
@@ -206,6 +208,7 @@ export class BoardScene extends Phaser.Scene {
     this.makeEggButton();
     this.makeSwordButton();
     this.makeFaceButton();
+    this.makeBookButton();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -248,6 +251,11 @@ export class BoardScene extends Phaser.Scene {
     this.faceButton.removeInteractive();
     this.faceButton.setSize(l.face.w, l.face.h);
     this.faceButton.setInteractive({ useHandCursor: true });
+    this.bookButton.setPosition(l.book.x, l.book.y);
+    this.bookScaler.setScale(l.book.w / BOOK_ART);
+    this.bookButton.removeInteractive();
+    this.bookButton.setSize(l.book.w, l.book.h);
+    this.bookButton.setInteractive({ useHandCursor: true });
     this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
     this.swordButton.setPosition(l.sword.x, l.sword.y);
     this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
@@ -303,6 +311,27 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.add({ targets: this.faceButton, scale: 1.1, duration: 80, yoyo: true });
     await this.store?.flush();
     this.scene.start('Picker');
+  }
+
+  /** The collection book button, top bar. */
+  private makeBookButton(): void {
+    this.bookScaler = this.add.container(0, 0, [makeBookArt(this)]);
+    this.bookButton = this.add.container(0, 0, [this.bookScaler]);
+    this.bookButton.setSize(BOOK_ART, BOOK_ART);
+    this.bookButton.setInteractive({ useHandCursor: true });
+    this.bookButton.on('pointerdown', () => void this.onBook());
+  }
+
+  /** Book tap: settle the pictures, write the save, then open the book with what this player has found. */
+  private async onBook(): Promise<void> {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    this.persist();
+    this.tweens.add({ targets: this.bookButton, scale: 1.1, duration: 80, yoyo: true });
+    await this.store?.flush();
+    const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
+    this.scene.start('Book', { save });
   }
 
   private makeSwordButton(): void {
