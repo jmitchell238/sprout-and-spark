@@ -7,12 +7,22 @@ export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', '
 export const ART_PROPS = ['egg', 'egg_lucky', 'sword'] as const;
 export const ART_MAX_LEVEL = 10;
 
+export const HYBRID_STAGES = 4;
+
+/** Picture stage of a hybrid by level: 1-3 -> 1, 4-6 -> 2, 7-9 -> 3, 10 -> 4. Bad input falls back to 1; above 10 gives 4. */
+export function hybridStage(level: number): number {
+  if (!Number.isFinite(level) || level < 1) return 1;
+  const l = Math.floor(level);
+  if (l >= ART_MAX_LEVEL) return HYBRID_STAGES;
+  return Math.floor((l - 1) / 3) + 1;
+}
+
 /**
  * File key of the picture for a creature, or null when there is none.
- * A hybrid id gives its own picture at every level; a pure element gives `<element>_<level>` (level 1..10).
+ * A hybrid id gives `<hybrid>_s<stage>` (see hybridStage); a pure element gives `<element>_<level>` (level 1..10).
  */
 export function artKey(kind: string, level: number, hybridIds: readonly string[] = ART_HYBRIDS): string | null {
-  if (hybridIds.includes(kind)) return kind;
+  if (hybridIds.includes(kind)) return `${kind}_s${hybridStage(level)}`;
   if ((ART_ELEMENTS as readonly string[]).includes(kind) && Number.isInteger(level) && level >= 1 && level <= ART_MAX_LEVEL) return `${kind}_${level}`;
   return null;
 }
@@ -21,5 +31,6 @@ export function artKey(kind: string, level: number, hybridIds: readonly string[]
 export function allArtKeys(): string[] {
   const keys: string[] = [];
   for (const e of ART_ELEMENTS) for (let l = 1; l <= ART_MAX_LEVEL; l++) keys.push(`${e}_${l}`);
-  return [...keys, ...ART_HYBRIDS, ...ART_PROPS];
+  for (const h of ART_HYBRIDS) for (let s = 1; s <= HYBRID_STAGES; s++) keys.push(`${h}_s${s}`);
+  return [...keys, ...ART_PROPS];
 }

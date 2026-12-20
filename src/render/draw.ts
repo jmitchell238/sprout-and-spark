@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import type { GameData } from '../data/schema';
 import { creatureTexture, propTexture } from './art';
+import { levelScale, powerLook } from './feel';
 
 export const GOLD = 0xffd600;
 export const GOLD_EDGE = 0xff8f00;
@@ -74,26 +75,55 @@ export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number)
  * ring when lucky, a crown for a boss, and a small level badge in the bottom-right corner. Without one: the placeholder
  * colored circle with the level inside.
  */
-export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; labelPx?: number } = {}): Phaser.GameObjects.Container {
+export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; labelPx?: number; plain?: boolean } = {}): Phaser.GameObjects.Container {
   const tex = creatureTexture(kind, level, scene);
   if (!tex) return makeCreatureDot(scene, data, kind, level, radius, opts.boss ?? false, opts);
-  const size = radius * ART_SIZE_PER_RADIUS;
+  const base = radius * ART_SIZE_PER_RADIUS;
+  // `plain` (book pages, recipe icons) skips the size and power look by level.
+  const size = opts.plain ? base : base * levelScale(level);
+  const look = opts.plain ? powerLook(0) : powerLook(level);
   const parts: Phaser.GameObjects.GameObject[] = [];
+  if (look.glow) {
+    const glow = scene.add.circle(0, 0, size * 0.52, colorForKind(data, kind), 0.4);
+    scene.tweens.add({ targets: glow, alpha: { from: 0.22, to: 0.5 }, scale: { from: 0.94, to: 1.1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    stopTweensOnDestroy(scene, glow);
+    parts.push(glow);
+  }
   if (opts.boss) parts.push(makeCrown(scene, radius * 0.75));
   if (opts.lucky) {
     const ring = scene.add.circle(0, 0, size / 2, GOLD, 0);
     ring.setStrokeStyle(Math.max(5, size * 0.04), GOLD);
     parts.push(ring);
+  } else if (look.ring) {
+    const ring = scene.add.circle(0, 0, size * 0.48, GOLD, 0);
+    ring.setStrokeStyle(Math.max(4, size * 0.035), GOLD);
+    parts.push(ring);
   }
   parts.push(scene.add.image(0, 0, tex).setDisplaySize(size, size));
-  const badgeD = size * 0.3;
-  const bx = size / 2 - badgeD / 2;
+  if (look.sparkles > 0) {
+    const orbit = scene.add.container(0, 0);
+    for (let i = 0; i < look.sparkles; i++) {
+      const a = (i / look.sparkles) * Math.PI * 2;
+      orbit.add(scene.add.star(Math.cos(a) * size * 0.56, Math.sin(a) * size * 0.56, 4, size * 0.02, size * 0.05, 0xfff59d));
+    }
+    scene.tweens.add({ targets: orbit, angle: 360, duration: 7000, repeat: -1, ease: 'Linear' });
+    stopTweensOnDestroy(scene, orbit);
+    parts.push(orbit);
+  }
+  // The badge keeps today's size and corner (measured from the unscaled picture), so numbers stay readable at every level.
+  const badgeD = base * 0.3 * look.badgeScale;
+  const bx = base / 2 - (base * 0.3) / 2;
   const badge = scene.add.circle(bx, bx, badgeD / 2, INK).setStrokeStyle(Math.max(2, badgeD * 0.08), 0xffffff);
   const num = scene.add
     .text(bx, bx, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(badgeD * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' })
     .setOrigin(0.5);
   parts.push(badge, num);
   return scene.add.container(0, 0, parts);
+}
+
+/** Kill an object's tweens when it is destroyed (so a creature that is moved, merged or removed leaves nothing running). */
+function stopTweensOnDestroy(scene: Phaser.Scene, obj: Phaser.GameObjects.GameObject): void {
+  obj.once('destroy', () => scene.tweens.killTweensOf(obj));
 }
 
 /** A painted prop picture (`egg`, `egg_lucky`, `sword`) fitted into a `size` square, or null when there is no art. */

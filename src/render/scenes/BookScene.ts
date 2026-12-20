@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
-import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
+import { bookLayout, bookPages, pageProgress, slotChampion, slotDisplayLevel, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
@@ -146,7 +146,7 @@ export class BookScene extends Phaser.Scene {
 
   /** The slot's creature in color, or as a dark silhouette of the same picture. Both carry the level number. */
   private creaturePicture(slot: BookSlot, found: boolean, size: number): Phaser.GameObjects.Container {
-    if (found) return makeCreatureArt(this, this.data_, slot.kind, slot.level, size / ART_SIZE_PER_RADIUS);
+    if (found) return makeCreatureArt(this, this.data_, slot.kind, slotDisplayLevel(slot, this.found), size / ART_SIZE_PER_RADIUS, { plain: true });
     const parts: Phaser.GameObjects.GameObject[] = [this.silhouette(slot.kind, slot.level, size)];
     const d = size * 0.3;
     const b = size / 2 - d / 2;
@@ -185,7 +185,7 @@ export class BookScene extends Phaser.Scene {
   }
 
   private recipeIcon(c: BookCreature, size: number): Phaser.GameObjects.Container {
-    return makeCreatureArt(this, this.data_, c.kind, c.level, size / ART_SIZE_PER_RADIUS);
+    return makeCreatureArt(this, this.data_, c.kind, c.level, size / ART_SIZE_PER_RADIUS, { plain: true });
   }
 
   /** The recipe in pictures, always in full color: an egg, or [left] + [right]. Centered at x,y. */

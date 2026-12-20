@@ -81,6 +81,19 @@ export function slotFound(slot: BookSlot, found: ReadonlySet<string>): boolean {
   return false;
 }
 
+/** The level to draw in a found slot: a hybrid slot shows the highest level of that hybrid found; others show their own level. */
+export function slotDisplayLevel(slot: BookSlot, found: ReadonlySet<string>): number {
+  if (!slot.hybrid) return slot.level;
+  const prefix = `${slot.kind}:`;
+  let best = 0;
+  for (const key of found) {
+    if (!key.startsWith(prefix)) continue;
+    const n = Number(key.slice(prefix.length));
+    if (Number.isInteger(n) && n > best) best = n;
+  }
+  return best > 0 ? best : slot.level;
+}
+
 /** True when this slot shows the gold champion badge: its kind graduated and the slot is a top slot (level 10 or a hybrid). */
 export function slotChampion(slot: BookSlot, champions: ReadonlySet<string> | readonly string[]): boolean {
   if (!slot.top) return false;

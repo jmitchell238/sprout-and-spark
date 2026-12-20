@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { bookPages, slotChampion, slotFound, pageProgress, bookLayout } from '../src/render/book';
+import { bookPages, slotChampion, slotFound, slotDisplayLevel, pageProgress, bookLayout } from '../src/render/book';
 import { WORLD_H, type Rect } from '../src/render/feel';
 
 const data = loadGameData();
@@ -80,4 +80,17 @@ describe('bookLayout', () => {
       });
     }
   }
+});
+
+describe('slotDisplayLevel', () => {
+  const hybridSlot = pages[4]!.slots[0]!;
+  it('shows the highest found level of a hybrid, or the slot level when none', () => {
+    expect(slotDisplayLevel(hybridSlot, new Set())).toBe(hybridSlot.level);
+    const found = new Set([`${hybridSlot.kind}:2`, `${hybridSlot.kind}:10`, `${hybridSlot.kind}:7`, 'fire:9']);
+    expect(slotDisplayLevel(hybridSlot, found)).toBe(10);
+  });
+  it('keeps an element slot at its own level', () => {
+    const s = pages[0]!.slots[3]!;
+    expect(slotDisplayLevel(s, new Set(['fire:9']))).toBe(s.level);
+  });
 });

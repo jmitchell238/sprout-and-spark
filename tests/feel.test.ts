@@ -6,7 +6,7 @@ import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, type Rect } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -598,5 +598,34 @@ describe('25 against 25 fight playback', () => {
       expect(t.attackMs).toBeGreaterThanOrEqual(120);
       for (const step of t.steps) expect(step.atMs).toBeLessThanOrEqual(t.totalMs);
     }
+  });
+});
+
+describe('levelScale', () => {
+  it('runs 0.72 at level 1 to 1.12 at level 10 in a straight line', () => {
+    expect(levelScale(1)).toBeCloseTo(0.72, 6);
+    expect(levelScale(10)).toBeCloseTo(1.12, 6);
+    const step = levelScale(2) - levelScale(1);
+    for (let l = 2; l <= 10; l++) expect(levelScale(l) - levelScale(l - 1)).toBeCloseTo(step, 6);
+  });
+
+  it('clamps odd levels', () => {
+    expect(levelScale(0)).toBeCloseTo(0.72, 6);
+    expect(levelScale(99)).toBeCloseTo(1.12, 6);
+    expect(levelScale(NaN)).toBeCloseTo(0.72, 6);
+  });
+});
+
+describe('powerLook', () => {
+  it('has nothing below level 5', () => {
+    for (let l = 1; l <= 4; l++) expect(powerLook(l)).toEqual({ glow: false, sparkles: 0, ring: false, badgeScale: 1 });
+  });
+
+  it('glows at 5-7, adds 3 sparkles at 8-9, gold ring and bigger badge at 10', () => {
+    for (const l of [5, 6, 7]) expect(powerLook(l)).toEqual({ glow: true, sparkles: 0, ring: false, badgeScale: 1 });
+    for (const l of [8, 9]) expect(powerLook(l)).toEqual({ glow: true, sparkles: 3, ring: false, badgeScale: 1 });
+    const top = powerLook(10);
+    expect(top.glow && top.ring && top.sparkles === 3).toBe(true);
+    expect(top.badgeScale).toBeGreaterThan(1);
   });
 });

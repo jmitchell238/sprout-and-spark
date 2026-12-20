@@ -536,3 +536,33 @@ export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { playe
   steps.sort((a, b) => a.atMs - b.atMs);
   return { steps, introMs, attackMs, totalMs };
 }
+
+// ---------------------------------------------------------------- level look (size and power)
+
+/** Art size factor by level: 0.72 at level 1 rising in a straight line to 1.12 at level 10 (level is clamped to 1..10). */
+export function levelScale(level: number): number {
+  const l = Number.isFinite(level) ? Math.min(10, Math.max(1, level)) : 1;
+  return 0.72 + ((l - 1) / 9) * 0.4;
+}
+
+export interface PowerLook {
+  /** A soft pulsing glow in the creature's color behind the picture. */
+  glow: boolean;
+  /** Small sparkles slowly orbiting the picture (0 for none). */
+  sparkles: number;
+  /** A gold ring around the picture. */
+  ring: boolean;
+  /** Multiplier for the level badge size. */
+  badgeScale: number;
+}
+
+/** Extra look by level: 5-7 glow, 8-9 glow plus 3 sparkles, 10 adds a gold ring and a bigger badge. */
+export function powerLook(level: number): PowerLook {
+  const l = Number.isFinite(level) ? Math.floor(level) : 1;
+  return {
+    glow: l >= 5,
+    sparkles: l >= 8 ? 3 : 0,
+    ring: l >= 10,
+    badgeScale: l >= 10 ? 1.2 : 1,
+  };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allArtKeys, artKey } from '../src/render/artKey';
+import { allArtKeys, artKey, hybridStage } from '../src/render/artKey';
 
 describe('artKey', () => {
   it('maps elements to <element>_<level>', () => {
@@ -10,10 +10,10 @@ describe('artKey', () => {
   });
 
   it('maps hybrids to their id at every level', () => {
-    expect(artKey('steam', 1)).toBe('steam');
-    expect(artKey('dust_bunny', 6)).toBe('dust_bunny');
-    expect(artKey('rain_cloud', 10)).toBe('rain_cloud');
-    expect(artKey('custom', 2, ['custom'])).toBe('custom');
+    expect(artKey('steam', 1)).toBe('steam_s1');
+    expect(artKey('dust_bunny', 6)).toBe('dust_bunny_s2');
+    expect(artKey('rain_cloud', 10)).toBe('rain_cloud_s4');
+    expect(artKey('custom', 2, ['custom'])).toBe('custom_s1');
   });
 
   it('gives null for unknown kinds and out-of-range levels', () => {
@@ -24,9 +24,24 @@ describe('artKey', () => {
     expect(artKey('steam', 1, [])).toBeNull();
   });
 
-  it('lists 40 element + 6 hybrid + 3 prop keys without duplicates', () => {
+  it('lists 40 element + 24 hybrid stage + 3 prop keys without duplicates', () => {
     const keys = allArtKeys();
-    expect(keys).toHaveLength(49);
-    expect(new Set(keys).size).toBe(49);
+    expect(keys).toHaveLength(67);
+    expect(new Set(keys).size).toBe(67);
+    expect(keys).toContain('lava_s4');
+    expect(keys).not.toContain('lava');
+  });
+
+  it('maps hybrid levels to stages 1-3, 4-6, 7-9, 10', () => {
+    const want = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4];
+    want.forEach((s, i) => expect(hybridStage(i + 1)).toBe(s));
+  });
+
+  it('keeps hybridStage sensible for odd input', () => {
+    expect(hybridStage(0)).toBe(1);
+    expect(hybridStage(-3)).toBe(1);
+    expect(hybridStage(NaN)).toBe(1);
+    expect(hybridStage(4.9)).toBe(2);
+    expect(hybridStage(99)).toBe(4);
   });
 });

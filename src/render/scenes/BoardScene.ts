@@ -28,7 +28,7 @@ import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground } from '../art';
-import { BOOK_ART, FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
@@ -53,6 +53,7 @@ import {
   type AnimStep,
   type HatchTiming,
   type GridLayout,
+  levelScale,
 } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
@@ -90,6 +91,8 @@ const SHAKE_MS = 250;
 const SHAKE_DISTANCE = 10;
 const DRAG_THRESHOLD = 20; // finger must move this far to count as a drag
 const DRAG_SCALE = 1.12;
+/** Circle radius of every piece as a share of a cell; the picture itself grows with level (levelScale), so level 10 can spill a little past its cell. */
+const PIECE_RADIUS = 0.46;
 const SNAP_BACK_MS = 180;
 const MOVE_MS = 160;
 
@@ -552,9 +555,10 @@ export class BoardScene extends Phaser.Scene {
   private makeView(index: number, piece: Piece): PieceView {
     const size = this.layout.cell;
     const { x, y } = cellCenter(this.layout, index);
-    const radius = size * (0.26 + 0.022 * piece.level);
+    const radius = size * PIECE_RADIUS;
     const art = makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, labelPx: Math.round(size * 0.3) });
     const container = this.add.container(x, y, [art]);
+    container.setDepth(piece.level);
     this.pieceLayer.add(container);
     const view: PieceView = { container, glow: null, glowMode: 'none', key: pieceKey(piece) };
     this.views.set(index, view);
@@ -635,16 +639,17 @@ export class BoardScene extends Phaser.Scene {
       }
       if (!view) view = this.makeView(i, piece);
       const { x, y } = cellCenter(this.layout, i);
-      view.container.setPosition(x, y).setScale(1).setAlpha(1);
+      view.container.setPosition(x, y).setScale(1).setAlpha(1).setDepth(piece.level);
       const colors = this.parentColors(piece.kind);
       const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
-      this.setGlow(view, mode, this.pieceRadius(piece) * (hasCreatureArt(this, piece.kind, piece.level) ? 1 : 1), i, colors);
+      this.setGlow(view, mode, this.pieceRadius(piece) * levelScale(piece.level), i, colors);
     }
+    this.pieceLayer.sort('depth');
     this.updateEggButton();
   }
 
   private pieceRadius(piece: Piece): number {
-    return this.layout.cell * (0.26 + 0.022 * piece.level);
+    return this.layout.cell * PIECE_RADIUS;
   }
 
   /** Hand the current state to the save store (it writes a moment later, or at once when the page hides). */
@@ -716,6 +721,7 @@ export class BoardScene extends Phaser.Scene {
       d.dragging = true;
       const view = this.views.get(d.from);
       if (view) {
+        view.container.setDepth(1000);
         this.pieceLayer.bringToTop(view.container);
         view.container.setScale(DRAG_SCALE);
       }
@@ -1096,6 +1102,7 @@ export class BoardScene extends Phaser.Scene {
       else land();
       return;
     }
+    hopper.container.setDepth(1000);
     this.pieceLayer.bringToTop(hopper.container);
     const from = cellCenter(this.layout, step.from);
     const to = cellCenter(this.layout, step.to);
