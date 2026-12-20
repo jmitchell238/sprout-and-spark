@@ -5,6 +5,7 @@ import eggsJson from '../../data/eggs.json';
 import elementsJson from '../../data/elements.json';
 import fightsJson from '../../data/fights.json';
 import mixesJson from '../../data/mixes.json';
+import shopJson from '../../data/shop.json';
 import {
   BoardFileSchema,
   CoinsFileSchema,
@@ -13,6 +14,7 @@ import {
   ElementsFileSchema,
   FightsFileSchema,
   MixesFileSchema,
+  ShopFileSchema,
   type GameData,
 } from './schema';
 import { crossCheck } from './validators';
@@ -27,6 +29,7 @@ export function loadGameData(): GameData {
     board: BoardFileSchema.parse(boardJson),
     fights: FightsFileSchema.parse(fightsJson),
     coins: CoinsFileSchema.parse(coinsJson),
+    shop: ShopFileSchema.parse(shopJson),
   };
   const problems = crossCheck(data);
   if (problems.length > 0) throw new Error(`Game data is inconsistent:\n- ${problems.join('\n- ')}`);

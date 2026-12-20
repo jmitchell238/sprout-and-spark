@@ -3,7 +3,7 @@
  */
 import Phaser from 'phaser';
 import type { GameData } from '../data/schema';
-import { creatureTexture, propTexture } from './art';
+import { creatureTexture, makeUiImage, propTexture } from './art';
 import { levelScale, powerLook } from './feel';
 
 export const GOLD = 0xffd600;
@@ -154,12 +154,20 @@ export function makeCoin(scene: Phaser.Scene, r: number): Phaser.GameObjects.Con
   return scene.add.container(0, 0, [disc, ring, shine]);
 }
 
+/** A painted UI picture (`pw` x `ph` pixels) scaled to fit inside `w` x `h`, keeping its shape. Null when the picture is missing. */
+function makeFittedUi(scene: Phaser.Scene, name: string, pw: number, ph: number, w: number, h: number): Phaser.GameObjects.Image | null {
+  const k = Math.min(w / pw, h / ph);
+  return makeUiImage(scene, name, pw * k, ph * k);
+}
+
 /** The coin jar is drawn this wide and tall (world units) and scaled to its drop target. */
 export const JAR_ART_W = 180;
 export const JAR_ART_H = 220;
 
 /** A clay pot with a gold band and coins peeking out of the top. No picture file; drawn from shapes. */
 export function makeJarArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const painted = makeFittedUi(scene, 'pot', 344, 384, JAR_ART_W, JAR_ART_H);
+  if (painted) return scene.add.container(0, 0, [painted]);
   const g = scene.add.graphics();
   // Coins peeking out of the mouth.
   const peek: [number, number, number][] = [[-38, -78, 30], [14, -92, 32], [48, -70, 26], [-8, -66, 30]];
@@ -286,4 +294,69 @@ export function makeMapArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
   flag.fillStyle(0xe53935, 1);
   flag.fillTriangle(0.3 * w + 2, -0.4 * h, 0.3 * w + 2, -0.16 * h, 0.3 * w + w * 0.2, -0.28 * h);
   return scene.add.container(0, 0, [paper, fold, dots, pole, flag]);
+}
+
+/** Side of the shop picture made by makeShopArt. */
+export const SHOP_ART = 130;
+
+/** A little market stall: a red and cream striped awning with scalloped edge over a wooden counter with a coin and an egg. SHOP_ART across. Drawn from shapes. */
+export function makeShopArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const painted = makeFittedUi(scene, 'stall', 364, 384, SHOP_ART, SHOP_ART);
+  if (painted) return scene.add.container(0, 0, [painted]);
+  const g = scene.add.graphics();
+  const h = SHOP_ART / 2;
+  const RED = 0xe53935;
+  const CREAM = 0xfff3d6;
+  // Posts behind the counter.
+  g.fillStyle(0x8d6e63, 1);
+  g.lineStyle(4, INK, 1);
+  for (const sx of [-1, 1]) {
+    g.fillRect(sx * h * 0.8 - 5, -h * 0.3, 10, h * 1.1);
+    g.strokeRect(sx * h * 0.8 - 5, -h * 0.3, 10, h * 1.1);
+  }
+  // Awning: six stripes, narrow at the top and wide at the bottom, then scallops along the edge.
+  const topY = -h * 0.92;
+  const botY = -h * 0.32;
+  const topHalf = h * 0.7;
+  const botHalf = h * 0.98;
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle(i % 2 === 0 ? RED : CREAM, 1);
+    const x0t = -topHalf + (2 * topHalf * i) / n;
+    const x1t = -topHalf + (2 * topHalf * (i + 1)) / n;
+    const x0b = -botHalf + (2 * botHalf * i) / n;
+    const x1b = -botHalf + (2 * botHalf * (i + 1)) / n;
+    g.fillTriangle(x0t, topY, x1t, topY, x1b, botY);
+    g.fillTriangle(x0t, topY, x1b, botY, x0b, botY);
+    g.fillCircle((x0b + x1b) / 2, botY, (botHalf * 2) / n / 2);
+  }
+  g.lineStyle(4, INK, 1);
+  g.lineBetween(-topHalf, topY, topHalf, topY);
+  g.lineBetween(topHalf, topY, botHalf, botY);
+  g.lineBetween(-topHalf, topY, -botHalf, botY);
+  for (let i = 0; i < n; i++) {
+    const mid = -botHalf + 2 * botHalf * ((i + 0.5) / n);
+    g.beginPath();
+    g.arc(mid, botY, (botHalf * 2) / n / 2, 0, Math.PI, false);
+    g.strokePath();
+  }
+  // Counter.
+  g.fillStyle(0xa1704a, 1);
+  g.lineStyle(5, INK, 1);
+  g.fillRoundedRect(-h * 0.95, h * 0.38, h * 1.9, h * 0.52, 8);
+  g.strokeRoundedRect(-h * 0.95, h * 0.38, h * 1.9, h * 0.52, 8);
+  g.fillStyle(0xc99a6b, 1);
+  g.fillRect(-h * 0.95 + 4, h * 0.38 + 4, h * 1.9 - 8, 8);
+  // Goods on the counter: an egg and a gold coin.
+  g.fillStyle(CREAM, 1);
+  g.lineStyle(4, INK, 1);
+  g.fillEllipse(-h * 0.35, h * 0.2, h * 0.34, h * 0.42);
+  g.strokeEllipse(-h * 0.35, h * 0.2, h * 0.34, h * 0.42);
+  g.fillStyle(GOLD, 1);
+  g.lineStyle(4, GOLD_EDGE, 1);
+  g.fillCircle(h * 0.32, h * 0.26, h * 0.2);
+  g.strokeCircle(h * 0.32, h * 0.26, h * 0.2);
+  g.fillStyle(0xffee58, 1);
+  g.fillCircle(h * 0.32, h * 0.26, h * 0.12);
+  return scene.add.container(0, 0, [g]);
 }

@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { BoardScene } from './render/scenes/BoardScene';
 import { BookScene } from './render/scenes/BookScene';
+import { ShopScene } from './render/scenes/ShopScene';
 import { MapScene } from './render/scenes/MapScene';
 import { FightScene } from './render/scenes/FightScene';
 import { BootScene } from './render/scenes/BootScene';
-import { PickerScene } from './render/scenes/PickerScene';
+import { TitleScene } from './render/scenes/TitleScene';
+import { SettingsScene } from './render/scenes/SettingsScene';
+import { DebugScene } from './render/scenes/DebugScene';
 import { gameSave } from './save/device';
 import { startUpdates } from './platform/update';
 import { fitScale, watchScreenShape } from './render/scale';
@@ -15,7 +18,7 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#fff3d6',
   banner: false,
   scale: fitScale(),
-  scene: [BootScene, PickerScene, BoardScene, FightScene, BookScene, MapScene],
+  scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, ShopScene, SettingsScene, DebugScene],
 };
 
 const game = new Phaser.Game(config);

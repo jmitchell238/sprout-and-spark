@@ -1,0 +1,59 @@
+import type { GameData } from '../data/schema';
+import { bookPages } from '../render/book';
+import { createBoard, gridForFightLevel, resizeBoard } from '../sim/board';
+import { defaultSave, migrateSave, type SaveData } from './types';
+
+/**
+ * The grown-up's test tools, as pure functions on a save. Each returns a new save that has been through `migrateSave`
+ * (so it is always valid and clamped); none touches storage. The debug scene hands the result to the save store.
+ */
+
+function clean(save: SaveData): SaveData {
+  return migrateSave(save) ?? defaultSave();
+}
+
+export function addCoins(save: SaveData, n: number): SaveData {
+  return clean({ ...save, coins: save.coins + n });
+}
+
+export function addLuckyEggs(save: SaveData, n: number): SaveData {
+  return clean({ ...save, luckyEggs: save.luckyEggs + n });
+}
+
+/** Set the fight level (at least 1). */
+export function setFightLevel(save: SaveData, level: number): SaveData {
+  return clean({ ...save, fightLevel: Math.max(1, Math.floor(level)) });
+}
+
+/** Every "kind:level" key the book shows: elements at levels 1..max, and each hybrid at the first level of each growth stage. */
+export function bookKeys(data: GameData): string[] {
+  const keys: string[] = [];
+  for (const page of bookPages(data)) for (const slot of page.slots) keys.push(`${slot.kind}:${slot.level}`);
+  return keys;
+}
+
+/** Mark the whole book found and set every element's best level to the top. Coins, board and the rest stay. */
+export function unlockBook(save: SaveData, data: GameData): SaveData {
+  const found = [...new Set([...save.found, ...bookKeys(data)])];
+  const best = { ...save.best };
+  for (const e of data.elements.elements) best[e.id] = data.elements.maxLevel;
+  return clean({ ...save, found, best });
+}
+
+/** Fill the whole board (as big as this fight level gives) with one creature, and count it as found and reached. */
+export function fillBoard(save: SaveData, data: GameData, kind: string, level: number): SaveData {
+  const lv = Math.max(1, Math.min(data.elements.maxLevel, Math.floor(level)));
+  const grid = gridForFightLevel(data.board.start, data.board.growth, save.fightLevel);
+  const base = save.board ? resizeBoard(save.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);
+  const board = { ...base, cells: base.cells.map(() => ({ kind, level: lv })) };
+  const key = `${kind}:${lv}`;
+  const found = save.found.includes(key) ? save.found : [...save.found, key];
+  const isElement = data.elements.elements.some((e) => e.id === kind);
+  const best = isElement ? { ...save.best, [kind]: Math.max(save.best[kind] ?? 1, lv) } : save.best;
+  return clean({ ...save, board, found, best });
+}
+
+/** A brand new save (the player keeps their face and slot). */
+export function resetSave(): SaveData {
+  return defaultSave();
+}

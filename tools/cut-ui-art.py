@@ -7,6 +7,7 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_bars.png   -> ribbon.png, shelf.png  (two rows)
   ui_fight.png  -> stand.png, stand_enemy.png, banner.png  (one row of three)
   bg_fight.png  -> bg/fight.jpg
+  ui_shop.png   -> pot.png, stall.png  (one row of two)
 """
 import os
 from collections import deque
@@ -108,6 +109,13 @@ def main():
         save(trim(key(fight.crop((x0 - 4, 0, x1 + 4, fight.height)))), name, side)
     Image.open(os.path.join(GEN, 'bg_fight.png')).convert('RGB').resize((1600, 900), Image.LANCZOS).save(os.path.join(ROOT, 'public', 'assets', 'bg', 'fight.jpg'), quality=82)
     print('bg/fight.jpg written')
+
+    shop = Image.open(os.path.join(GEN, 'ui_shop.png'))
+    cols = runs((np.asarray(key(shop).getchannel('A')) > 30).any(axis=0))
+    if len(cols) != 2:
+        print('WARN shop columns', cols)
+    for (x0, x1), name in zip(cols, ['pot.png', 'stall.png']):
+        save(trim(key(shop.crop((x0 - 4, 0, x1 + 4, shop.height)))), name, 384)
 
 
 if __name__ == '__main__':

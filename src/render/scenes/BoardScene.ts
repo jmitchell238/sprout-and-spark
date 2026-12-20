@@ -29,12 +29,17 @@ import { mulberry32 } from '../../sim/rng';
 import { enemyStrength, enemyTeamFor, simulateFight, teamStrength } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
-import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
+  tugLayout,
   STAR_TEXT_DX,
-  COIN_R,
+  RIBBON_ICON_R,
+  RIBBON_NUM_STYLE,
+  RIBBON_PICTURE_H,
+  TUG_SHELF_H,
+  RIBBON_Y,
   COIN_TEXT_DX,
   cellAtPoint,
   cellCenter,
@@ -60,7 +65,6 @@ import {
   FRAME_PAD,
   RIBBON_RIGHT,
   TUG_FIST,
-  TUG_FLAG,
   TUG_TEXT_W,
   shortNumber,
   tugShare,
@@ -68,6 +72,7 @@ import {
   type TugLayout,
 } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
+import { drawGear, makeDisc } from '../ui';
 
 const EGG_R = 150;
 /** Wooden frame picture: untouched border (picture pixels, plank plus leafy corner block) and the scale it is drawn at. The plank is about 80 px thick in the picture. */
@@ -75,11 +80,8 @@ const FRAME_MARGIN = 120;
 const FRAME_SCALE = 0.6;
 /** Ribbon and shelf pictures: the rounded, leafy end caps (picture pixels) stay unstretched; the middle stretches. */
 const BAR_CAP = 150;
-const RIBBON_H = 190;
-const SHELF_H = 161;
-/** Top bar band: the ribbon is centered on the button row; the shelf sits a little higher because its tray is lower in its picture. */
-const RIBBON_Y = 80;
-const SHELF_Y = 78;
+const RIBBON_H = RIBBON_PICTURE_H;
+const SHELF_H = TUG_SHELF_H;
 /** The gold ring picture is this many times the face button size; its hollow is 72% of its width. */
 const RING_PER_FACE = 1.22;
 const RING_HOLLOW = 0.72;
@@ -181,18 +183,10 @@ function makeFist(scene: Phaser.Scene, fill: number, edge: number, size: number)
   return scene.add.container(0, 0, [g]);
 }
 
-/** A small red camp flag on a pole. */
-function makeCampFlag(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
-  const g = scene.add.graphics();
-  const k = size / 32;
-  g.fillStyle(0x6d4c41).lineStyle(Math.max(2, 2 * k), TUG_INK);
-  g.fillRect(-10 * k, -20 * k, 4 * k, 40 * k);
-  g.strokeRect(-10 * k, -20 * k, 4 * k, 40 * k);
-  g.fillStyle(TUG_RED).lineStyle(Math.max(2, 2.5 * k), TUG_RED_DARK);
-  g.fillTriangle(-6 * k, -20 * k, 16 * k, -11 * k, -6 * k, -2 * k);
-  g.strokeTriangle(-6 * k, -20 * k, 16 * k, -11 * k, -6 * k, -2 * k);
-  g.fillStyle(0x6d4c41).fillCircle(-8 * k, -22 * k, 4 * k);
-  return scene.add.container(0, 0, [g]);
+/** What the shop hands back to the board after a purchase: the hatch events and what was found before it. */
+export interface ShopBuyData {
+  events: BoardEvent[];
+  foundBefore: string[];
 }
 
 /**
@@ -237,7 +231,6 @@ export class BoardScene extends Phaser.Scene {
   private tugSword!: Phaser.GameObjects.Container;
   private tugMineFist!: Phaser.GameObjects.Container;
   private tugEnemyFist!: Phaser.GameObjects.Container;
-  private tugFlag!: Phaser.GameObjects.Container;
   private tugMineText!: Phaser.GameObjects.Text;
   private tugEnemyText!: Phaser.GameObjects.Text;
   private tugHit!: Phaser.GameObjects.Zone;
@@ -265,15 +258,21 @@ export class BoardScene extends Phaser.Scene {
   private bookScaler!: Phaser.GameObjects.Container;
   private mapButton!: Phaser.GameObjects.Container;
   private mapScaler!: Phaser.GameObjects.Container;
+  private shopButton!: Phaser.GameObjects.Container;
+  private shopScaler!: Phaser.GameObjects.Container;
+  /** Set when the shop sent the player back with a purchase: it hatches into the board once the board is up. */
+  private shopBuy: ShopBuyData | null = null;
+  /** Set when the shop found the board full: the coin jar wiggles to hint at selling. */
+  private jarHint = false;
   /** Set when the map sent the player here to fight: the fight starts as soon as the board is up. */
   private startFight = false;
-  /** True once the face button was tapped and the scene is on its way to the picker. */
+  /** True once a button was tapped and the scene is on its way to another screen. */
   private leaving = false;
   private swordButton!: Phaser.GameObjects.Container;
   private swordArt!: Phaser.GameObjects.Container;
   private swordScaler!: Phaser.GameObjects.Container;
   private swordPulse: Phaser.Tweens.Tween | null = null;
-  private versionText!: Phaser.GameObjects.Text;
+  private gearButton!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
   /** The reveal overlay: a scrim and the big new creatures, on top of everything. Empty when no reveal is showing. */
   private revealLayer!: Phaser.GameObjects.Container;
@@ -298,9 +297,11 @@ export class BoardScene extends Phaser.Scene {
     super('Board');
   }
 
-  init(data: { save?: SaveData; startFight?: boolean }): void {
+  init(data: { save?: SaveData; startFight?: boolean; shopBuy?: ShopBuyData; jarHint?: boolean }): void {
     this.saved = data?.save ?? defaultSave();
     this.startFight = data?.startFight === true;
+    this.shopBuy = data?.shopBuy ?? null;
+    this.jarHint = data?.jarHint === true;
   }
 
   create(): void {
@@ -329,24 +330,21 @@ export class BoardScene extends Phaser.Scene {
     this.tugSword = makeSwordArt(this);
     this.tugMineFist = makeFist(this, TUG_GREEN, TUG_GREEN_DARK, TUG_FIST);
     this.tugEnemyFist = makeFist(this, TUG_RED, TUG_RED_DARK, TUG_FIST);
-    this.tugFlag = makeCampFlag(this, TUG_FLAG);
-    const tugStyle = { fontFamily: 'Arial, sans-serif', fontSize: '38px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 7 };
+    const tugStyle = { fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 6 };
     this.tugMineText = this.add.text(0, 0, '', tugStyle).setOrigin(0, 0.5);
     this.tugEnemyText = this.add.text(0, 0, '', tugStyle).setOrigin(0, 0.5);
     this.tugHit = this.add.zone(0, 0, 10, 10);
     this.tugHit.on('pointerdown', () => this.onSword());
-    this.tugLayer.add([this.tugBar, this.tugSword, this.tugMineFist, this.tugMineText, this.tugFlag, this.tugEnemyFist, this.tugEnemyText, this.tugHit]);
+    this.tugLayer.add([this.tugBar, this.tugSword, this.tugMineFist, this.tugMineText, this.tugEnemyFist, this.tugEnemyText, this.tugHit]);
     this.tugShown = null;
     this.tugMine = null;
     this.tugTween = null;
-    this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
-    this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
-    this.coinIcon = this.add.container(0, 0, [makeCoin(this, COIN_R)]);
-    this.coinText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
+    // A star's bounding box is centred 0.095 r below its circle centre's top point, so nudge it down to centre it on the row.
+    this.starIcon = this.add.container(0, 0, [makeStar(this, RIBBON_ICON_R).setY(RIBBON_ICON_R * 0.095)]);
+    this.starText = this.add.text(0, 0, '', RIBBON_NUM_STYLE).setOrigin(0, 0.5);
+    this.coinIcon = this.add.container(0, 0, [makeCoin(this, RIBBON_ICON_R)]);
+    this.coinText = this.add.text(0, 0, '', RIBBON_NUM_STYLE).setOrigin(0, 0.5);
     this.coinShown = this.saved.coins;
-    this.versionText = this.add
-      .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '24px', color: '#ffffff', stroke: '#3e2723', strokeThickness: 5 })
-      .setOrigin(1, 1);
     this.slotLayer = this.add.container(0, 0);
     this.makeJar();
     this.pieceLayer = this.add.container(0, 0);
@@ -365,6 +363,8 @@ export class BoardScene extends Phaser.Scene {
     this.makeFaceButton();
     this.makeBookButton();
     this.makeMapButton();
+    this.makeShopButton();
+    this.makeGearButton();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -372,6 +372,7 @@ export class BoardScene extends Phaser.Scene {
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onCancel(p));
     this.input.on('gameout', () => this.onCancel(null));
     this.reconcile();
+    this.startShopArrival();
     this.scale.on('resize', this.onResize, this);
     this.events.on('fight-done', this.onFightDone, this);
     this.swordPulse = null;
@@ -413,7 +414,7 @@ export class BoardScene extends Phaser.Scene {
       sizeUiSlice(this.ribbon, right, RIBBON_H, 1);
     }
     if (this.shelf) {
-      this.shelf.setPosition(l.tug.shelf.x, SHELF_Y);
+      this.shelf.setPosition(l.tug.shelf.x, l.tug.shelf.y);
       sizeUiSlice(this.shelf, l.tug.shelf.w, SHELF_H, 1);
     }
     this.faceButton.setPosition(l.face.x, l.face.y);
@@ -437,6 +438,11 @@ export class BoardScene extends Phaser.Scene {
     this.mapButton.removeInteractive();
     this.mapButton.setSize(l.map.w, l.map.h);
     this.mapButton.setInteractive({ useHandCursor: true });
+    this.shopButton.setPosition(l.shop.x, l.shop.y);
+    this.shopScaler.setScale(l.shop.w / SHOP_ART);
+    this.shopButton.removeInteractive();
+    this.shopButton.setSize(l.shop.w, l.shop.h);
+    this.shopButton.setInteractive({ useHandCursor: true });
     this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
     this.coinIcon.setPosition(l.coinX, l.coinY);
     this.coinText.setPosition(l.coinX + COIN_TEXT_DX, l.coinY).setText(String(this.coinShown));
@@ -451,7 +457,10 @@ export class BoardScene extends Phaser.Scene {
     this.swordButton.setSize(l.sword.w, l.sword.h);
     this.swordButton.setInteractive({ useHandCursor: true });
     this.placeTug(l.tug);
-    this.versionText.setPosition(l.versionX, l.versionY);
+    this.gearButton.setPosition(l.gear.x, l.gear.y);
+    this.gearButton.removeInteractive();
+    this.gearButton.setSize(l.gear.w, l.gear.h);
+    this.gearButton.setInteractive({ useHandCursor: true });
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
     this.eggButton.removeInteractive();
@@ -469,13 +478,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Put every piece of the strength tug-of-war where the layout says, then draw it at the share it is showing now. */
   private placeTug(t: TugLayout): void {
-    this.tugRect = t.bar;
     this.tugSword.setPosition(t.sword.x, t.sword.y).setScale(t.sword.w / SWORD_ART).setVisible(t.sword.w > 0);
-    this.tugMineFist.setPosition(t.mineFist.x, t.mineFist.y);
-    this.tugEnemyFist.setPosition(t.enemyFist.x, t.enemyFist.y);
-    this.tugFlag.setPosition(t.flag.x, t.flag.y);
-    this.tugMineText.setPosition(t.mineText.x, t.mineText.y);
-    this.tugEnemyText.setPosition(t.enemyText.x, t.enemyText.y);
     this.tugHit.setPosition(t.hit.x, t.hit.y).setSize(t.hit.w, t.hit.h);
     this.tugHit.removeInteractive();
     this.tugHit.setInteractive({ useHandCursor: true });
@@ -491,6 +494,13 @@ export class BoardScene extends Phaser.Scene {
     const theirs = enemyStrength(this.saved.fightLevel, this.rules);
     this.setTugText(this.tugMineText, shortNumber(mine));
     this.setTugText(this.tugEnemyText, shortNumber(theirs));
+    // Lay the bar out between the measured ends of the two numbers (so short numbers give the bar more room).
+    const t = tugLayout(this.scale.width, this.tugMineText.displayWidth, this.tugEnemyText.displayWidth);
+    this.tugRect = t.bar;
+    this.tugMineFist.setPosition(t.mineFist.x, t.mineFist.y);
+    this.tugEnemyFist.setPosition(t.enemyFist.x, t.enemyFist.y);
+    this.tugMineText.setPosition(t.mineText.x, t.mineText.y);
+    this.tugEnemyText.setPosition(t.enemyText.x, t.enemyText.y);
     const target = tugShare(mine, theirs);
     if (!this.tugShown) {
       this.tugShown = { v: target };
@@ -534,7 +544,7 @@ export class BoardScene extends Phaser.Scene {
     g.fillStyle(0x8d6e63).fillCircle(edge, r.y, r.h * 0.2);
   }
 
-  /** The current player's face, top-left. Tapping it goes back to the picker (to switch player or add one). */
+  /** The current player's face, top-left. Tapping it goes back to the title screen (to switch player or add one). */
   private makeFaceButton(): void {
     const player = this.store?.currentPlayer() ?? null;
     const art = player ? makeFaceArt(this, this.data_, player.face, parseInt(player.color.slice(1), 16)) : this.add.container(0, 0);
@@ -546,7 +556,7 @@ export class BoardScene extends Phaser.Scene {
     this.faceButton.on('pointerdown', () => void this.onFace());
   }
 
-  /** Face tap: settle the pictures, write the save, then show the picker (always, so a second child can be added). */
+  /** Face tap: settle the pictures, write the save, then show the title screen (which holds every player's face and the "+"). */
   private async onFace(): Promise<void> {
     if (this.drag || this.leaving) return;
     this.leaving = true;
@@ -554,7 +564,30 @@ export class BoardScene extends Phaser.Scene {
     this.persist();
     this.tweens.add({ targets: this.faceButton, scale: 1.1, duration: 80, yoyo: true });
     await this.store?.flush();
-    this.scene.start('Picker');
+    this.scene.start('Title');
+  }
+
+  /** The settings gear (a wooden disc with a gear), bottom-right corner. */
+  private makeGearButton(): void {
+    const r = 110;
+    const g = this.add.graphics();
+    drawGear(g, r * 0.34);
+    this.gearButton = this.add.container(0, 0, [makeDisc(this, r), g]);
+    this.gearButton.setSize(r, r);
+    this.gearButton.setInteractive({ useHandCursor: true });
+    this.gearButton.on('pointerdown', () => void this.onGear());
+  }
+
+  /** Gear tap: settle the pictures, write the save, then open settings (its X comes back here with the same save). */
+  private async onGear(): Promise<void> {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    this.persist();
+    this.tweens.add({ targets: this.gearButton, scale: 1.1, duration: 80, yoyo: true });
+    await this.store?.flush();
+    const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
+    this.scene.start('Settings', { from: 'Board', save });
   }
 
   /** The collection book button, top bar. */
@@ -597,6 +630,55 @@ export class BoardScene extends Phaser.Scene {
     await this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Map', { save });
+  }
+
+  /** The shop button (a little market stall), just above the coin jar. */
+  private makeShopButton(): void {
+    this.shopScaler = this.add.container(0, 0, [makeShopArt(this)]);
+    this.shopButton = this.add.container(0, 0, [this.shopScaler]);
+    this.shopButton.setSize(SHOP_ART, SHOP_ART);
+    this.shopButton.setInteractive({ useHandCursor: true });
+    this.shopButton.on('pointerdown', () => void this.onShop());
+  }
+
+  /** Shop tap: settle the pictures, write the save, then open the shop with this player's coins and collection. */
+  private async onShop(): Promise<void> {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    this.persist();
+    this.tweens.add({ targets: this.shopButton, scale: 1.1, duration: 80, yoyo: true });
+    await this.store?.flush();
+    const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
+    this.scene.start('Shop', { save });
+  }
+
+  /**
+   * Back from the shop. A purchase is already in the save and the board; its creature is hidden for a moment and then
+   * hatches from an egg like any other (with the first-time reveal when it is new). A full board wiggles the coin jar.
+   */
+  private startShopArrival(): void {
+    const buy = this.shopBuy;
+    this.shopBuy = null;
+    if (buy && buy.events.length > 0) {
+      const steps = planAnimation(buy.events, null);
+      for (const step of steps) if (step.type === 'hatch') this.destroyView(step.index);
+      this.pendingReveal = newlyFound(buy.events, new Set(buy.foundBefore));
+      this.busy = true;
+      const gen = ++this.generation;
+      this.time.delayedCall(350, () => {
+        if (gen === this.generation) this.playHatches(steps, gen);
+      });
+    }
+    if (this.jarHint) {
+      this.jarHint = false;
+      this.time.delayedCall(350, () => {
+        if (this.drag === null) this.setJarActive(true);
+      });
+      this.time.delayedCall(2200, () => {
+        if (this.drag === null) this.setJarActive(false);
+      });
+    }
   }
 
   /** The coin jar beside the board: a drop target. It wiggles and glows while a creature is being dragged. */

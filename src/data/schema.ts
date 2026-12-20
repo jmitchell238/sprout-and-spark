@@ -76,6 +76,11 @@ export const CoinsFileSchema = z.object({
   sell: z.object({ perLevelSquared: z.number().min(0), mixMultiplier: z.number().min(0), champion: z.number().min(0) }),
 });
 
+export const ShopFileSchema = z.object({
+  /** A found creature costs this many times its sell price. */
+  creatureMultiplier: z.number().min(0),
+});
+
 export type ElementDef = z.infer<typeof ElementSchema>;
 export type Creature = z.infer<typeof CreatureSchema>;
 export type ElementsFile = z.infer<typeof ElementsFileSchema>;
@@ -84,6 +89,7 @@ export type MixesFile = z.infer<typeof MixesFileSchema>;
 export type EggsFile = z.infer<typeof EggsFileSchema>;
 export type BoardFile = z.infer<typeof BoardFileSchema>;
 export type CoinsFile = z.infer<typeof CoinsFileSchema>;
+export type ShopFile = z.infer<typeof ShopFileSchema>;
 export type FightsFile = z.infer<typeof FightsFileSchema>;
 
 export interface GameData {
@@ -94,4 +100,5 @@ export interface GameData {
   board: BoardFile;
   fights: FightsFile;
   coins: CoinsFile;
+  shop: ShopFile;
 }

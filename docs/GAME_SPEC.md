@@ -91,7 +91,17 @@ Gold coins are a plain number in the save (`coins`, default 0). No real money, n
 - **Fights pay coins.** A win pays `5 + 2 x fight level`, times 3 for a boss fight. A too-weak fight pays 2. The coins fly from the sword into the coin counter in the top bar (gold coin picture and a number, right of the star count).
 - **Sell by dragging.** A coin jar sits beside the egg and sword column. While any creature is being dragged the jar wiggles and glows. Dropping a creature on it sells it: the creature shrinks into the jar, coins pop out and fly to the counter.
 - **Prices** (`sellPrice` in `src/sim/board.ts`): level squared x 1; a hybrid gets x 1.5 (rounded); a champion sells for a flat 500. Level 1 = 1, level 10 = 100, level 10 hybrid = 150. Champions can be sold, which is how they are cleared off the board.
-- Nothing is spent yet; the coins are a number to watch grow.
+- Coins are spent in the shop (7c).
+
+## 7c. The shop
+
+A market stall with no words, for spending coins. Numbers are in `data/shop.json` (starter - James to approve): `creatureMultiplier` 2. Pure rules in `src/sim/shop.ts`; layout in `src/render/shop.ts`.
+
+- **Button.** A little striped-awning stall sits on the board screen in the coin jar's column, just above the jar.
+- **What is for sale.** One egg per element (fire, water, earth, air) priced like the creature they hatch (`creatureMultiplier` x the sell price of the normal egg level for that element, so a level 4 fire egg costs 32 and a level 1 egg costs 2): the child picks the element and it hatches at the normal egg level (best of that element minus 2, never below 1, with the usual lucky roll; a lucky hatch can come out one level higher than the price assumed). Then every creature the child has found (the book's `found` list), each for `creatureMultiplier` x its sell price (a mix is automatically x1.5). Champions are not sold.
+- **Screen.** Eggs on the first shelf, creatures after, cheapest first, on several pages (picture arrows). Each card shows the picture, the level badge and a gold coin with the price. The coin counter is on the screen. Cards the child can pay for glow; the others are greyed with a padlock but still show the price. The cheapest one not yet affordable bounces gently.
+- **Buying.** Tap a glowing card: coins fly from the counter to it, it pops, the shop closes, and the creature hatches from an egg in the board's first empty cell (the first-time reveal still plays). The save updates coins, board, best and found.
+- **Can't buy.** A card that costs too much shakes. If the board is full, every card shakes, a coin pot pulses on the shop screen, and the board's coin jar wiggles when the child is back, to hint at selling.
 
 ## 8. Map and book
 
@@ -105,6 +115,25 @@ One lucky egg a day, no streak, nothing lost by missing days. The day comes from
 ## 10. Players and saves
 
 Each child is a face with a colored ring and has their own save. Saves are encoded with a checksum and a last-good copy, saved on every change (ported from Leafguard). Storage names all start with `sprout-and-spark` because every game shares the same origin.
+
+## 10b. Title screen, settings and the grown-up menu
+
+Boot always shows the **title screen** (`TitleScene`); there is no separate player picker any more.
+
+- **Look.** The painted meadow (`bg/title.jpg`: four element babies round a glowing egg). "Sprout & Spark" in big chunky cream-and-brown lettering in the sky, bobbing gently. That title and the numbers are the only text kids see.
+- **Faces.** One round face button per saved player (the same ring art as the board's face button); tap one to make them current and go to their board. A "+" circle (while there are fewer than 4 players) shows the four element faces to choose from, with an X to cancel; choosing one makes a new player and starts.
+- **Play.** A big wooden Play button (a triangle on the wooden disc, 220 wide). It continues the current (last) player. With nobody saved yet it makes the first player with the first face and goes to the board.
+- **Layout.** Title at the top, the face row and Play along the bottom (faces to the left of Play) so the egg and babies stay clear. Settings gear top-right. Small version tag bottom-right.
+- **Back to the Arcade.** A round wooden house button in the top-left, shown ONLY when the game was opened from the Arcade Hub. It goes to the hub address, the one external link the game has (the same as the other arcade games). The test is `cameFromHub(referrer, search, stored)` in `src/platform/hub.ts`: true for `?from=hub` in the address, a referrer containing `/arcade-hub`, or the session flag `ss-from-hub` = `1` (set when detected, so it survives the auto-update reload). The hub should open the game with `?from=hub`.
+- **From the board.** The top-left face button now goes to the title screen (that is where players are switched or added). A small gear button in the right column (above the shop) opens Settings.
+
+### Settings
+
+A wordless wooden panel (opened from the title gear or the board gear). Three big round buttons: **faces** (switch player: goes to the title screen), **speaker** (sound on/off) and **note** (music on/off), each with a green tick (on) or a red slash (off). X closes it (back to where it was opened). The switches are stored on the device under their own key (`src/save/settings.ts`), apart from every player's save. There is no sound yet; a TODO in `toggleSetting` is where the sound bead hooks in.
+
+### Grown-up debug menu
+
+Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
 
 ## 11. Kid rules
 

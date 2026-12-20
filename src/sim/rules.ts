@@ -1,5 +1,6 @@
 import type { GameData } from '../data/schema';
 import type { Rules, SellRules } from './board';
+import type { ShopRules } from './shop';
 
 /** Starter - James to approve, from GAME_SPEC §2 (used only if the data has no hybrid to read it from). */
 export const HYBRID_POWER_FACTOR = 1.5;
@@ -28,6 +29,7 @@ export interface CoinRules {
 export interface FightRules extends Rules {
   sell: SellRules;
   coins: CoinRules;
+  shop: ShopRules;
   powerPerLevel: number;
   strengthMultiplier: number;
   /** Hybrid power is this times an element creature of the same level. */
@@ -61,6 +63,7 @@ export function rulesFromData(data: GameData): FightRules {
     },
     sell: data.coins.sell,
     coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
+    shop: { creatureMultiplier: data.shop.creatureMultiplier },
     powerPerLevel: data.elements.powerPerLevel,
     strengthMultiplier: data.elements.strengthMultiplier,
     hybridPowerFactor: hybrid && hybrid.level === 1 ? hybrid.power / base : HYBRID_POWER_FACTOR,

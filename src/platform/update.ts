@@ -2,8 +2,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { gameSave } from '../save/device';
 
 /**
- * A new version waits until a safe moment. Sprout & Spark has no title screen, so the scenes say when it is safe:
- * the board when nothing is animating or being revealed, the picker always, and the fight, book and map never.
+ * A new version waits until a safe moment. The scenes say when it is safe:
+ * the board when nothing is animating or being revealed, the title screen always, and the fight, book, map, shop, settings and debug never.
  * Before the reload the waiting save is written out (never waiting more than 1.5 s), so an update loses no progress.
  */
 let waiting = false;
@@ -59,7 +59,7 @@ export function checkForUpdate(): void {
   void registration?.update().catch(() => undefined);
 }
 
-/** Scenes call this: true when a reload would cost the player nothing (board idle, picker), false otherwise. */
+/** Scenes call this: true when a reload would cost the player nothing (board idle, title screen), false otherwise. */
 export function setSafe(value: boolean): void {
   safe = value;
   if (value) applyIfReady();

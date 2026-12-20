@@ -19,3 +19,5 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Richer board meadow | `bg/board.jpg` | `art/gen/bg_board2.png` | Generated with an AI image model (Figma image generator), original (replaces the first board background) | 2026-12-19 |
 | Fight battlefield | `bg/fight.jpg` | `art/gen/bg_fight.png` | Generated with an AI image model (Figma image generator), original | 2026-12-20 |
 | Fight stands and banner | `ui/stand.png`, `ui/stand_enemy.png`, `ui/banner.png` | `art/gen/ui_fight.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-20 |
+| Coin pot and market stall | `ui/pot.png`, `ui/stall.png` | `art/gen/ui_shop.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-20 |
+| Title screen meadow | `bg/title.jpg` | `art/gen/bg_title.png` | Generated with an AI image model (Figma image generator), original; resized to 1600 px wide JPEG | 2026-12-20 |

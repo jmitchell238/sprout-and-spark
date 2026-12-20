@@ -262,98 +262,134 @@ export interface BoardLayout {
   book: Rect;
   /** The map button, top bar just right of the book button (at least 110). */
   map: Rect;
-  versionX: number;
-  versionY: number;
+  /** The shop button (market stall): in the jar's column, just above the coin jar (at least 110). */
+  shop: Rect;
+  /** The settings gear button: in the jar's column, above the shop button (the version tag no longer sits on the board; it lives on the title screen). At least 110. */
+  gear: Rect;
 }
+
+/**
+ * The ribbon picture (ui/ribbon.png, 1600 x 190) has its painted paper band on rows 57..164 (measured), so the band's
+ * centre line is row 110.5 of 190, not the picture's middle (95). The ribbon is placed so that line sits on RIBBON_MID_Y,
+ * and every ribbon item (face, star, coin, book, map and their numbers) is centred on RIBBON_MID_Y.
+ */
+export const RIBBON_PICTURE_H = 190;
+export const RIBBON_PAPER_MID = 110.5;
+export const RIBBON_MID_Y = 96;
+/** World y of the ribbon picture's centre, so its paper band is centred on RIBBON_MID_Y. */
+export const RIBBON_Y = RIBBON_MID_Y - (RIBBON_PAPER_MID - RIBBON_PICTURE_H / 2);
 
 /** The face button: its center and tap size (top-left corner of the world). */
 export const FACE_X = 85;
-export const FACE_Y = 80;
+export const FACE_Y = RIBBON_MID_Y;
 export const FACE_SIZE = 130;
 /** The star icon sits to the right of the face button, with a gap. */
-export const STAR_TOTAL_X = FACE_X + FACE_SIZE / 2 + 20 + 34;
-export const STAR_TOTAL_Y = FACE_Y;
+export const STAR_TOTAL_X = FACE_X + FACE_SIZE / 2 + 14 + 34;
+export const STAR_TOTAL_Y = RIBBON_MID_Y;
 /** The star number is drawn this far right of the icon, and is reserved this wide (up to 5 digits). */
 export const STAR_TEXT_DX = 50;
-export const STAR_TEXT_W = 170;
+export const STAR_TEXT_W = 110;
 /** The coin counter sits right of the star number: icon radius, number offset and reserved width (up to 5 digits). */
-export const COIN_R = 30;
-export const COIN_TOTAL_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 10 + COIN_R;
-export const COIN_TOTAL_Y = FACE_Y;
+export const COIN_R = 32;
+/** The star and coin icons are drawn the same size (radius), and their numbers share one text style. */
+export const RIBBON_ICON_R = COIN_R;
+export const RIBBON_NUM_STYLE = { fontFamily: 'Arial, sans-serif', fontSize: '42px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 7 };
+export const COIN_TOTAL_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 8 + COIN_R;
+export const COIN_TOTAL_Y = RIBBON_MID_Y;
 export const COIN_TEXT_DX = 40;
 export const COIN_TEXT_W = 110;
 /** The book button sits right of the coin number. */
-export const BOOK_SIZE = 130;
-export const BOOK_X = COIN_TOTAL_X + COIN_TEXT_DX + COIN_TEXT_W + 20 + BOOK_SIZE / 2;
-export const BOOK_Y = FACE_Y;
+export const BOOK_SIZE = 110;
+export const BOOK_X = COIN_TOTAL_X + COIN_TEXT_DX + COIN_TEXT_W + 12 + BOOK_SIZE / 2;
+export const BOOK_Y = RIBBON_MID_Y;
 /** The map button sits right of the book button. */
-export const MAP_SIZE = 130;
-export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 20 + MAP_SIZE / 2;
-export const MAP_Y = FACE_Y;
+export const MAP_SIZE = 110;
+export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 12 + MAP_SIZE / 2;
+export const MAP_Y = RIBBON_MID_Y;
 /** The painted ribbon behind the face, star, book and map buttons ends here (left of the tug-of-war shelf). */
-export const RIBBON_RIGHT = MAP_X + MAP_SIZE / 2 + 30;
+export const RIBBON_RIGHT = MAP_X + MAP_SIZE / 2 + 18;
 
 // ---------------------------------------------------------------- strength tug-of-war (top right)
 
 /** The shelf the tug-of-war sits on starts just right of the ribbon and is never wider than this. */
-const TUG_LEFT = RIBBON_RIGHT + 4;
+const TUG_LEFT = RIBBON_RIGHT + 12;
 const TUG_MAX_W = 1100;
 /** Content row (the tray of the shelf picture sits low), the picture's height, and the bar's thickness. */
-export const TUG_Y = 95;
+export const TUG_Y = RIBBON_MID_Y;
 export const TUG_SHELF_H = 161;
+/**
+ * The shelf picture (ui/shelf.png, 1600 x 161) has an inner tray opening (measured on the picture): rows 51..134 (the
+ * floor and back wall, inside the rim and front lip), so its centre line is row 92.5, and columns 112..1488 (112 in
+ * from each end, inside the leafy caps and curled rim). The picture is nine-sliced with 150 px caps, so these insets
+ * stay the same number of world units at every shelf width. The shelf is placed so its tray centre sits on TUG_Y.
+ */
+export const SHELF_INNER = { left: 112, right: 112, top: 51, bottom: 134 };
+export const SHELF_TRAY_MID = 92.5;
+/** World y of the shelf picture's centre. */
+export const SHELF_Y = TUG_Y - (SHELF_TRAY_MID - TUG_SHELF_H / 2);
 export const TUG_BAR_H = 56;
 /** Inner padding from the shelf's ends so everything sits inside the wood, clear of the leafy end caps. */
-const TUG_PAD_L = 45;
-const TUG_PAD_R = 55;
+const TUG_PAD_L = 0;
+const TUG_PAD_R = 0;
 export const TUG_SWORD = 64;
-export const TUG_FIST = 44;
-export const TUG_FLAG = 32;
+export const TUG_FIST = 40;
 /** Each strength number is drawn with its left edge at `...Text.x` and is reserved this wide (up to "120k"). */
 export const TUG_TEXT_W = 88;
-const TUG_GAP = 10;
+/** Height of a strength number's box (38 px bold text plus its outline). */
+export const TUG_TEXT_H = 52;
+const TUG_GAP = 6;
+/** Space between a fist and its number. */
+const TUG_FIST_GAP = 2;
 
 export interface TugLayout {
   /** The whole shelf (painted picture), center and size. */
   shelf: Rect;
+  /** The inner tray opening of the shelf: everything on the shelf stays inside it, centred on its centre line (TUG_Y). */
+  inner: Rect;
   /** Tap target: the whole shelf, same as tapping the sword (at least 110 tall). */
   hit: Rect;
   sword: Rect;
   mineFist: Rect;
   mineText: { x: number; y: number };
-  flag: Rect;
   enemyFist: Rect;
   enemyText: { x: number; y: number };
   /** The tug bar: its center and full size. */
   bar: Rect;
 }
 
-/** Where every piece of the tug-of-war goes for a world `worldW` wide. */
-export function tugLayout(worldW: number): TugLayout {
+/**
+ * Where every piece of the tug-of-war goes for a world `worldW` wide. `mineW` and `enemyW` are the measured widths of the
+ * two numbers (each at most TUG_TEXT_W; default is the 4-character reserve, like "1.2M"). The bar fills the tray between them.
+ */
+export function tugLayout(worldW: number, mineW = TUG_TEXT_W, enemyW = TUG_TEXT_W): TugLayout {
   const left = TUG_LEFT;
-  const right = Math.min(worldW - 20, left + TUG_MAX_W);
+  const right = Math.min(worldW - 10, left + TUG_MAX_W);
   const y = TUG_Y;
+  const shelfTop = SHELF_Y - TUG_SHELF_H / 2;
+  const innerL = left + SHELF_INNER.left;
+  const innerR = right - SHELF_INNER.right;
+  const inner: Rect = { x: (innerL + innerR) / 2, y: shelfTop + (SHELF_INNER.top + SHELF_INNER.bottom) / 2, w: innerR - innerL, h: SHELF_INNER.bottom - SHELF_INNER.top };
   const rect = (x0: number, w: number, h = w): Rect => ({ x: x0 + w / 2, y, w, h });
-  let x = left + TUG_PAD_L;
+  const mw = Math.min(TUG_TEXT_W, Math.max(0, mineW));
+  const ew = Math.min(TUG_TEXT_W, Math.max(0, enemyW));
+  const x = innerL + TUG_PAD_L;
   // No sword icon on the shelf any more (James 2026-12-20): the bar gets the room. Kept as an empty rect.
   const sword = { x, y, w: 0, h: 0 };
   const mineFist = rect(x, TUG_FIST);
-  const mineText = { x: x + TUG_FIST + 4, y };
-  const mineEnd = mineText.x + TUG_TEXT_W;
-  let ex = right - TUG_PAD_R - TUG_TEXT_W;
-  const enemyText = { x: ex, y };
-  ex -= 4 + TUG_FIST;
-  const enemyFist = rect(ex, TUG_FIST);
-  ex -= 6 + TUG_FLAG;
-  const flag = rect(ex, TUG_FLAG, TUG_FLAG * 1.3);
+  const mineText = { x: x + TUG_FIST + TUG_FIST_GAP, y };
+  const mineEnd = mineText.x + mw;
+  // Enemy side, right to left: number, then his fist. (The red fist alone says "enemy"; there is no flag.)
+  const enemyText = { x: innerR - TUG_PAD_R - ew, y };
+  const enemyFist = rect(enemyText.x - TUG_FIST_GAP - TUG_FIST, TUG_FIST);
   const barL = mineEnd + TUG_GAP;
-  const barR = ex - TUG_GAP;
+  const barR = enemyFist.x - TUG_FIST / 2 - TUG_GAP;
   return {
-    shelf: { x: (left + right) / 2, y: 78, w: right - left, h: TUG_SHELF_H },
-    hit: { x: (left + right) / 2, y: 90, w: right - left, h: 140 },
+    shelf: { x: (left + right) / 2, y: SHELF_Y, w: right - left, h: TUG_SHELF_H },
+    inner,
+    hit: { x: (left + right) / 2, y: TUG_Y, w: right - left, h: 140 },
     sword,
     mineFist,
     mineText,
-    flag,
     enemyFist,
     enemyText,
     bar: { x: (barL + barR) / 2, y, w: Math.max(0, barR - barL), h: TUG_BAR_H },
@@ -411,6 +447,12 @@ const BUTTON_MIN = 110;
 export const JAR_W = 180;
 export const JAR_H = 225;
 const JAR_GAP = 30;
+/** The shop button is this big and sits this far above the jar. */
+export const SHOP_SIZE = 190;
+const SHOP_GAP = 24;
+/** The settings gear is this big and sits this far above the shop button. */
+export const GEAR_SIZE = 110;
+const GEAR_GAP = 20;
 
 /**
  * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
@@ -464,8 +506,8 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
     jar: { x: jarX, y: jarY, w: jarW, h: jarH },
     book: { x: BOOK_X, y: BOOK_Y, w: BOOK_SIZE, h: BOOK_SIZE },
     map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
-    versionX: worldW - 20,
-    versionY: WORLD_H - 16,
+    shop: { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE / 2, w: SHOP_SIZE, h: SHOP_SIZE },
+    gear: { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE - GEAR_GAP - GEAR_SIZE / 2, w: GEAR_SIZE, h: GEAR_SIZE },
   };
 }
 

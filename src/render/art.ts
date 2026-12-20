@@ -29,7 +29,7 @@ export function preloadArt(scene: Phaser.Scene): void {
 }
 
 /** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
-const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner'];
+const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall'];
 
 /** Texture key of a painted UI piece, or null when art is off or the picture is missing (callers then draw their plain shapes). */
 export function uiTexture(name: string, scene: Phaser.Scene): string | null {
@@ -62,7 +62,7 @@ export function sizeUiSlice(slice: Phaser.GameObjects.NineSlice, w: number, h: n
 /** Painted props for the board's book and map buttons (kept apart from the creature key list). */
 const EXTRA_PROPS = ['book', 'map'];
 /** Painted full-screen backgrounds, loaded as `bg:<name>`. */
-const BACKGROUNDS = ['board', 'map', 'fight'];
+const BACKGROUNDS = ['board', 'map', 'fight', 'title'];
 
 /** A painted background cover-fitted to the whole `w` x `h` world (centered, fills both ways), or null when art is off or missing. Re-call `fitBackground` on resize. */
 export function makeBackground(scene: Phaser.Scene, name: string, w: number, h: number): Phaser.GameObjects.Image | null {
