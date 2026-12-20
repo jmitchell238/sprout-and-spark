@@ -29,6 +29,8 @@ export interface MixRule {
 export interface Rules {
   maxLevel: number;
   mixes: MixRule[];
+  /** What two identical top-level creatures earn when they graduate (see `combine`). */
+  graduate: { stars: number; luckyEggs: number };
   egg: {
     levelBelowBest: number;
     minLevel: number;
@@ -52,11 +54,22 @@ export type BoardEvent =
    * a match now exists). When `cleared` is true nothing could match, so the cell was emptied and kind/level are what
    * it held before.
    */
-  | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean };
+  | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean }
+  /**
+   * Two identical top-level creatures (same kind, level == maxLevel) graduated: both cells (`from` and `to`) are now
+   * empty and the kind becomes a champion. `level` is the top level. The reward lucky eggs follow as hatch events.
+   */
+  | { type: 'graduate'; from: number; to: number; kind: string; level: number };
 
 export interface BoardResult {
   board: Board;
   events: BoardEvent[];
+  /**
+   * Lucky eggs a graduation earned that were NOT hatched: all of them when no rng was given to tapMerge/dragMerge,
+   * or the ones that did not fit into the two freed cells. Only present when above 0; the caller keeps them
+   * (the game adds them to the saved gift eggs for the next egg press).
+   */
+  pendingLucky?: number;
 }
 
 export function createBoard(cols: number, rows: number): Board {
@@ -106,8 +119,9 @@ function mixResult(rules: Rules, a: Piece, b: Piece): string | null {
   return rule ? rule.result : null;
 }
 
-function canMergeSame(rules: Rules, a: Piece, b: Piece): boolean {
-  return sameKind(a, b) && a.level + 1 <= rules.maxLevel;
+/** Two identical creatures combine at every level; at the top level they graduate instead of making a higher one. */
+function canMergeSame(_rules: Rules, a: Piece, b: Piece): boolean {
+  return sameKind(a, b);
 }
 
 /** The nearest cell (not `index`) that has the same creature. Ties go to the lower index. */
@@ -249,14 +263,46 @@ export function giftLuckyEgg(board: Board, rng: () => number, best: BestLevels, 
   return { board: { ...board, cells }, events: [{ type: 'hatch', index, kind, level, lucky: true }] };
 }
 
-/** Combine the pieces at `from` and `to`; the result lands at `to`. Returns null when they cannot combine. */
-function combine(board: Board, from: number, to: number, rules: Rules): BoardResult | null {
+/** Hatch one lucky egg into the (empty) cell `index`. */
+function hatchLuckyAt(cells: Cell[], index: number, rng: () => number, best: BestLevels, rules: Rules): BoardEvent {
+  const kind = pickElement(rules, rng);
+  const level = eggLevel(kind, best, rules, true);
+  cells[index] = { kind, level, lucky: true };
+  return { type: 'hatch', index, kind, level, lucky: true };
+}
+
+/** Optional extras for tapMerge/dragMerge: the rng and best levels needed to hatch graduation lucky eggs right away. */
+export interface GraduateHatch {
+  rng: () => number;
+  best?: BestLevels;
+}
+
+/**
+ * Combine the pieces at `from` and `to`; the result lands at `to`. Returns null when they cannot combine.
+ * Two identical creatures at the top level GRADUATE: both cells are emptied, a 'graduate' event is emitted and
+ * `rules.graduate.luckyEggs` lucky eggs hatch into the freed cells (`to` first, then `from`) when `hatch` is given;
+ * eggs that are not hatched (no `hatch`, or more eggs than freed cells) come back as `pendingLucky`.
+ */
+function combine(board: Board, from: number, to: number, rules: Rules, hatch?: GraduateHatch): BoardResult | null {
   const a = board.cells[from];
   const b = board.cells[to];
   if (!a || !b || from === to) return null;
   const events: BoardEvent[] = [];
   const cells = board.cells.slice();
   if (canMergeSame(rules, a, b)) {
+    if (a.level >= rules.maxLevel) {
+      cells[from] = null;
+      cells[to] = null;
+      events.push({ type: 'graduate', from, to, kind: a.kind, level: a.level });
+      const eggs = Math.max(0, Math.floor(rules.graduate.luckyEggs));
+      let hatched = 0;
+      if (hatch) for (const cell of [to, from]) if (hatched < eggs) {
+        events.push(hatchLuckyAt(cells, cell, hatch.rng, hatch.best ?? {}, rules));
+        hatched++;
+      }
+      const pendingLucky = eggs - hatched;
+      return pendingLucky > 0 ? { board: { ...board, cells }, events, pendingLucky } : { board: { ...board, cells }, events };
+    }
     cells[from] = null;
     cells[to] = { kind: a.kind, level: a.level + 1 };
     events.push({ type: 'merge', from, to, kind: a.kind, level: a.level + 1, chain: false });
@@ -272,19 +318,28 @@ function combine(board: Board, from: number, to: number, rules: Rules): BoardRes
 }
 
 /**
- * Tap a creature: its nearest match hops over and they become one creature a level higher at the tapped cell.
- * With no match, the nearest creature it mixes with is used. Nothing to do gives the same board.
+ * Tap a creature: its nearest match hops over and they become one creature a level higher at the tapped cell (two
+ * identical top-level creatures graduate instead, see `combine`). With no match, the nearest creature it mixes with
+ * is used. Nothing to do gives the same board. Pass `hatch` to hatch graduation lucky eggs in the same call;
+ * without it they are returned as `pendingLucky`.
  */
-export function tapMerge(board: Board, index: number, rules: Rules): BoardResult {
+export function tapMerge(board: Board, index: number, rules: Rules, hatch?: GraduateHatch): BoardResult {
   const partner = findMatch(board, index, rules) ?? findMix(board, index, rules);
   if (partner === null) return { board, events: [] };
   // The partner hops to the tapped cell, so the result lands where the child tapped.
-  return combine(board, partner, index, rules) ?? { board, events: [] };
+  return combine(board, partner, index, rules, hatch) ?? { board, events: [] };
 }
 
 /** Drag one creature onto another. Same rules as a tap, but the child picks the partner. */
-export function dragMerge(board: Board, from: number, to: number, rules: Rules): BoardResult {
-  return combine(board, from, to, rules) ?? { board, events: [] };
+export function dragMerge(board: Board, from: number, to: number, rules: Rules, hatch?: GraduateHatch): BoardResult {
+  return combine(board, from, to, rules, hatch) ?? { board, events: [] };
+}
+
+/** The creature kinds that graduated in these events (each once, in order). They become champions. */
+export function graduatedKinds(events: BoardEvent[]): string[] {
+  const out: string[] = [];
+  for (const ev of events) if (ev.type === 'graduate' && !out.includes(ev.kind)) out.push(ev.kind);
+  return out;
 }
 
 /** Raise the best levels for any element reached in these events. Hybrids are not tracked here. */
@@ -301,7 +356,7 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
 export function creaturesMade(events: BoardEvent[]): { kind: string; level: number }[] {
   const out: { kind: string; level: number }[] = [];
   for (const ev of events) {
-    if (ev.type === 'rescue' && ev.cleared) continue;
+    if (ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
     if (!out.some((c) => c.kind === ev.kind && c.level === ev.level)) out.push({ kind: ev.kind, level: ev.level });
   }
   return out;

@@ -19,6 +19,8 @@ export interface BookSlot {
   level: number;
   /** A hybrid slot counts as found when ANY level of that hybrid was made. */
   hybrid: boolean;
+  /** True when a graduation can earn this slot a champion badge: the top level of an element, or any hybrid slot. */
+  top: boolean;
   recipe: BookRecipe;
 }
 
@@ -47,6 +49,7 @@ export function bookPages(data: GameData): BookPage[] {
         kind: e.id,
         level,
         hybrid: false,
+        top: level === max,
         recipe: level === 1 ? { type: 'egg' } : { type: 'pair', left: { kind: e.id, level: level - 1 }, right: { kind: e.id, level: level - 1 } },
       };
     }),
@@ -62,6 +65,7 @@ export function bookPages(data: GameData): BookPage[] {
         kind: m.result,
         level: HYBRID_PAGE_LEVEL,
         hybrid: true,
+        top: true,
         recipe: { type: 'pair', left: { kind: m.a, level: 1 }, right: { kind: m.b, level: 1 } },
       }),
     ),
@@ -75,6 +79,12 @@ export function slotFound(slot: BookSlot, found: ReadonlySet<string>): boolean {
   const prefix = `${slot.kind}:`;
   for (const key of found) if (key.startsWith(prefix)) return true;
   return false;
+}
+
+/** True when this slot shows the gold champion badge: its kind graduated and the slot is a top slot (level 10 or a hybrid). */
+export function slotChampion(slot: BookSlot, champions: ReadonlySet<string> | readonly string[]): boolean {
+  if (!slot.top) return false;
+  return Array.isArray(champions) ? champions.includes(slot.kind) : (champions as ReadonlySet<string>).has(slot.kind);
 }
 
 export function pageProgress(page: BookPage, found: ReadonlySet<string>): { found: number; total: number } {

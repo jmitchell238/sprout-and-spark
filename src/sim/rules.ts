@@ -43,6 +43,7 @@ export function rulesFromData(data: GameData): FightRules {
   return {
     maxLevel: data.elements.maxLevel,
     mixes: data.mixes.mixes,
+    graduate: { stars: data.board.graduate.stars, luckyEggs: data.board.graduate.luckyEggs },
     egg: {
       levelBelowBest: data.eggs.levelBelowBest,
       minLevel: data.eggs.minLevel,

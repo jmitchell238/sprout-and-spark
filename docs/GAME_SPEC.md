@@ -13,7 +13,7 @@ Four elements (`data/elements.json`). Fire's first creature is called Spark and 
 | earth | Earth | green | square |
 | air | Air | lavender | diamond |
 
-Each element has levels **1..10** (starter - James to approve). Every level is its own named creature (`data/creatures.json`), drawn bigger and fancier than the one before. Level 10 is the top; two level 10s do not merge.
+Each element has levels **1..10** (starter - James to approve). Every level is its own named creature (`data/creatures.json`), drawn bigger and fancier than the one before. Level 10 is the top; two identical level 10s graduate (section 4).
 
 | Level | Fire | Water | Earth | Air |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ Each level is worth **2x** the level below (starter - James to approve): power =
 - **Drag** one creature onto another does the same, and the child picks the partner.
 - **No automatic chains** (James, 2026-12-19). A merge joins only the two creatures the child chose. If the new creature has a match, it glows and waits for the child's own tap.
 - A creature with no match and no mix partner does nothing when tapped. Creatures that can be tapped glow softly.
-- Level 10 does not merge further.
+- **Level 10s graduate** (James, 2026-12-20). Two IDENTICAL creatures at level 10 (same element, or the same hybrid) can be combined by tap or drag. There is no level 11: both leave the board together (their cells become empty) as a graduation. Reward (starter - James to approve, `data/board.json` `graduate`): **1 star** and **1 lucky egg**, which hatches in a freed cell. That kind becomes a **champion**: its level 10 slot (or hybrid slot) in the book shows a gold medal. Different kinds at level 10 still do not combine. A graduation is not a new creature (no reveal, no best level) and never chains.
 
 ## 5. Mixes
 

@@ -76,6 +76,18 @@ describe('planAnimation', () => {
     expect(steps[1]).toMatchObject({ type: 'hop', from: 7, to: 1, level: 3, mix: false, chain: true, skipTravel: false });
   });
 
+  it('turns a graduation and its lucky egg into a graduate step then a hatch', () => {
+    const events: BoardEvent[] = [
+      { type: 'graduate', from: 2, to: 0, kind: 'fire', level: 10 },
+      { type: 'hatch', index: 0, kind: 'water', level: 4, lucky: true },
+    ];
+    expect(planAnimation(events)).toEqual([
+      { type: 'graduate', from: 2, to: 0, kind: 'fire', level: 10 },
+      { type: 'hatch', index: 0, kind: 'water', level: 4, lucky: true, order: 0 },
+    ]);
+    expect(newlyFound(events, new Set())).toEqual([{ kind: 'water', level: 4, index: 0 }]);
+  });
+
   it('animates a mix as a hop with mix set', () => {
     const events: BoardEvent[] = [{ type: 'mix', from: 0, to: 5, a: 'fire', b: 'water', kind: 'steam', level: 3 }];
     expect(planAnimation(events)[0]).toMatchObject({ type: 'hop', from: 0, to: 5, kind: 'steam', mix: true, chain: false });

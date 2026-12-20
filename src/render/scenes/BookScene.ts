@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
-import { bookLayout, bookPages, pageProgress, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
+import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { creatureTexture } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
@@ -18,6 +18,7 @@ export class BookScene extends Phaser.Scene {
   private data_!: GameData;
   private saved: SaveData = defaultSave();
   private found = new Set<string>();
+  private champions = new Set<string>();
   private pages: BookPage[] = [];
   private pageIndex = 0;
   private background!: Phaser.GameObjects.Rectangle;
@@ -37,6 +38,7 @@ export class BookScene extends Phaser.Scene {
     this.data_ = this.registry.get('data') as GameData;
     this.pages = bookPages(this.data_);
     this.found = new Set(this.saved.found);
+    this.champions = new Set(this.saved.champions);
     this.pageIndex = 0;
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM);
@@ -129,6 +131,7 @@ export class BookScene extends Phaser.Scene {
     const found = slotFound(slot, this.found);
     const btn = this.button(s.art, () => this.openPopup(slot, found));
     btn.add(this.creaturePicture(slot, found, s.art.w));
+    if (found && slotChampion(slot, this.champions)) btn.add(this.championBadge(s.art.w));
     const arrow = this.add.graphics();
     arrow.fillStyle(GOLD_EDGE, 1);
     arrow.fillTriangle(s.arrow.x, s.arrow.y - s.arrow.h / 2, s.arrow.x - s.arrow.w / 2, s.arrow.y + s.arrow.h / 2, s.arrow.x + s.arrow.w / 2, s.arrow.y + s.arrow.h / 2);
@@ -145,6 +148,21 @@ export class BookScene extends Phaser.Scene {
     parts.push(this.add.circle(b, b, d / 2, SILHOUETTE).setStrokeStyle(Math.max(2, d * 0.08), 0xffffff));
     parts.push(this.add.text(b, b, String(slot.level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(d * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
     return this.add.container(0, 0, parts);
+  }
+
+  /** A gold medal (circle with a star) on two ribbon tails, in the top-right corner of a picture `size` wide. */
+  private championBadge(size: number): Phaser.GameObjects.Container {
+    const r = size * 0.15;
+    const g = this.add.graphics();
+    g.fillStyle(0xe53935, 1);
+    g.fillTriangle(-r * 0.7, r * 0.5, -r * 0.1, r * 0.5, -r * 0.9, r * 1.9);
+    g.fillTriangle(r * 0.7, r * 0.5, r * 0.1, r * 0.5, r * 0.9, r * 1.9);
+    g.lineStyle(Math.max(2, r * 0.08), INK, 1);
+    g.strokeTriangle(-r * 0.7, r * 0.5, -r * 0.1, r * 0.5, -r * 0.9, r * 1.9);
+    g.strokeTriangle(r * 0.7, r * 0.5, r * 0.1, r * 0.5, r * 0.9, r * 1.9);
+    const medal = this.add.circle(0, 0, r, GOLD).setStrokeStyle(Math.max(3, r * 0.14), GOLD_EDGE);
+    const star = this.add.star(0, 0, 5, r * 0.28, r * 0.62, 0xfffde7).setStrokeStyle(Math.max(2, r * 0.08), GOLD_EDGE);
+    return this.add.container(size / 2 - r * 0.9, -size / 2 + r * 0.9, [g, medal, star]);
   }
 
   private silhouette(kind: string, level: number, size: number): Phaser.GameObjects.GameObject {
@@ -191,7 +209,9 @@ export class BookScene extends Phaser.Scene {
     const scrim = this.add.rectangle(w / 2, WORLD_H / 2, w, WORLD_H, 0x2b1d3a, 0.85).setInteractive();
     scrim.on('pointerdown', () => this.time.delayedCall(0, () => this.closePopup()));
     const cy = 450;
-    const pic = this.add.container(w / 2, cy, [this.creaturePicture(slot, found, size)]).setScale(0.3);
+    const parts: Phaser.GameObjects.GameObject[] = [this.creaturePicture(slot, found, size)];
+    if (found && slotChampion(slot, this.champions)) parts.push(this.championBadge(size));
+    const pic = this.add.container(w / 2, cy, parts).setScale(0.3);
     const recipe = this.recipeRow(slot.recipe, w / 2, cy + size / 2 + 150, 130, 64, 14);
     this.popup.add([scrim, pic, recipe]);
     this.tweens.add({ targets: pic, scale: 1, duration: 320, ease: 'Back.Out' });

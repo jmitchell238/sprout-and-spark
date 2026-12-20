@@ -24,13 +24,14 @@ const LAST_EARLY_LEVEL = 7;
 const TARGET_MEDIAN_LONGEST_GAP = 10 * 60;
 
 /**
- * Targets that FAIL with the current data (measured 2026-12-19). They are marked it.fails, not loosened, and are
- * reported to James in docs/PACING.md. Cause: level 10 creatures never merge, so they pile up and clog the board;
- * the other elements then stall. Remove an entry here when the data or rules change and the target passes.
+ * Targets known to FAIL with the current data. None since "level 10s graduate" (James, 2026-12-20): before it, level
+ * 10 creatures never merged, piled up, and clogged the board (measured 2026-12-19: fire:9, fire:10, water:7..10,
+ * earth:9, earth:10, air:10, "every element reaches level 10" and "median longest gap" all failed). They are marked
+ * it.fails (not loosened) and reported in docs/PACING.md. Add an entry when a target fails again; remove it when it passes.
  */
-const KNOWN_FAILING = new Set(['fire:9', 'fire:10', 'water:7', 'water:8', 'water:9', 'water:10', 'earth:9', 'earth:10', 'air:10']);
-const KNOWN_FAILING_TOP = true; // "every element reaches level 10 for every seed"
-const KNOWN_FAILING_GAP = true; // "median longest gap"
+const KNOWN_FAILING = new Set<string>();
+const KNOWN_FAILING_TOP = false; // "every element reaches level 10 for every seed"
+const KNOWN_FAILING_GAP = false; // "median longest gap"
 
 const ctx = createPacingContext();
 const runs: BotRun[] = SEEDS.map((s) => runBot(s, ctx, { maxTaps: MAX_TAPS }));
@@ -84,7 +85,7 @@ function buildReport(): string {
   L.push(
     '## Finding for James',
     '',
-    'Early pacing is fast (level 4 of an element in about 8 minutes, then a level every minute or so, fight level 30 in about 19 minutes). The grind shows up later: level 10 creatures never merge, so they pile up on the board (by about 15 to 25 minutes the board is mostly level 10s and hybrid 10s). The elements still at low levels then stall, because eggs only fill the few empty cells and a stuck board is rescued one cell at a time. In most seeds only one or two elements ever reach level 10. Nothing was changed; this needs a decision (for example, a way for level 10 creatures to leave the board, or a book/trophy step for them).',
+    'Level 10s graduate (James, 2026-12-20): two identical level 10 creatures leave the board together for 1 star and 1 lucky egg, so the top of the board no longer clogs. With that rule every target passes: all four elements reach level 10 in every seed. The slowest part is the last step (level 9 to 10), and the worst seeds are much slower than the median (see the tables). Before the rule, level 10s piled up and in most seeds only one or two elements ever reached level 10.',
     '',
   );
   L.push('## How the bot plays', '');

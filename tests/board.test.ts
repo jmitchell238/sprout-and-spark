@@ -8,6 +8,7 @@ import {
   emptyCount,
   findMatch,
   giftLuckyEgg,
+  graduatedKinds,
   gridForFightLevel,
   isStuck,
   rescueBoard,
@@ -23,6 +24,7 @@ import { mulberry32 } from '../src/sim/rng';
 
 const rules: Rules = {
   maxLevel: 5,
+  graduate: { stars: 1, luckyEggs: 1 },
   mixes: [
     { a: 'fire', b: 'water', result: 'steam' },
     { a: 'fire', b: 'earth', result: 'lava' },
@@ -222,10 +224,17 @@ describe('tapMerge', () => {
     tapMerge(b, 0, rules);
     expect(JSON.stringify(b)).toBe(before);
   });
-  it('a top level creature does not merge any more', () => {
+  it('two identical top level creatures can be tapped (they graduate, see below)', () => {
     const b = make([['fire:5', 'fire:5']]);
+    expect(canTap(b, 0, rules)).toBe(true);
+    expect(findMatch(b, 0, rules)).toBe(1);
+  });
+  it('two different kinds at the top level do not combine', () => {
+    const b = make([['fire:5', 'water:5', 'steam:5', 'lava:5']]);
+    for (let i = 0; i < 4; i++) expect(canTap(b, i, rules)).toBe(false);
     expect(tapMerge(b, 0, rules).events).toEqual([]);
-    expect(canTap(b, 0, rules)).toBe(false);
+    expect(dragMerge(b, 0, 1, rules).events).toEqual([]);
+    expect(dragMerge(b, 2, 3, rules).events).toEqual([]);
   });
   it('no automatic chains: a new match stays put and waits for a tap', () => {
     const b = make([['fire:1', 'fire:1', 'fire:2', 'fire:3']]);
@@ -346,6 +355,91 @@ describe('a short play-through', () => {
 });
 
 
+describe('level 10s graduate', () => {
+  const hatch = () => ({ rng: mulberry32(7), best: { fire: 4 } });
+
+  it('a tap on an element pair empties both cells, emits graduate, and hatches a lucky egg into the freed cells', () => {
+    const b = make([['fire:5', 'air:2', 'fire:5']]);
+    const r = tapMerge(b, 0, rules, hatch());
+    expect(r.events[0]).toEqual({ type: 'graduate', from: 2, to: 0, kind: 'fire', level: 5 });
+    expect(r.events).toHaveLength(2);
+    expect(r.events[1]).toMatchObject({ type: 'hatch', index: 0, lucky: true });
+    expect(r.board.cells[2]).toBeNull();
+    expect(r.board.cells[1]).toEqual({ kind: 'air', level: 2 });
+    expect(r.board.cells[0]).toMatchObject({ lucky: true });
+    expect(r.pendingLucky).toBeUndefined();
+    expect(b.cells[0]).toEqual({ kind: 'fire', level: 5 }); // input untouched
+  });
+  it('a drag onto the partner graduates too, for a hybrid as well', () => {
+    const b = make([['steam:5', 'steam:5', '.']]);
+    const r = dragMerge(b, 0, 1, rules, hatch());
+    expect(r.events[0]).toEqual({ type: 'graduate', from: 0, to: 1, kind: 'steam', level: 5 });
+    expect(r.board.cells[0]).toBeNull();
+    expect(r.board.cells[2]).toBeNull();
+    expect(r.board.cells[1]).toMatchObject({ lucky: true });
+    expect(graduatedKinds(r.events)).toEqual(['steam']);
+  });
+  it('a hybrid pair taps and graduates', () => {
+    const r = tapMerge(make([['lava:5', 'lava:5']]), 1, rules, hatch());
+    expect(r.events[0]).toMatchObject({ type: 'graduate', kind: 'lava' });
+  });
+  it('the lucky egg hatches lucky: one level above best minus two', () => {
+    const r = tapMerge(make([['fire:5', 'fire:5']]), 0, rules, { rng: mulberry32(3), best: { fire: 5, water: 5, earth: 5, air: 5 } });
+    const egg = r.events[1] as Extract<(typeof r.events)[number], { type: 'hatch' }>;
+    expect(egg.level).toBe(4); // 5 - 2 + 1
+  });
+  it('without an rng nothing hatches and the eggs come back as pendingLucky', () => {
+    const r = tapMerge(make([['fire:5', 'fire:5']]), 0, rules);
+    expect(r.events).toHaveLength(1);
+    expect(r.board.cells).toEqual([null, null]);
+    expect(r.pendingLucky).toBe(1);
+  });
+  it('more reward eggs than freed cells: the rest are pending', () => {
+    const r = tapMerge(make([['fire:5', 'fire:5']]), 0, { ...rules, graduate: { stars: 1, luckyEggs: 3 } }, hatch());
+    expect(r.events.filter((e) => e.type === 'hatch')).toHaveLength(2);
+    expect(r.pendingLucky).toBe(1);
+  });
+  it('is deterministic for a seed', () => {
+    const b = make([['fire:5', 'fire:5']]);
+    expect(tapMerge(b, 0, rules, { rng: mulberry32(11) })).toEqual(tapMerge(b, 0, rules, { rng: mulberry32(11) }));
+    expect(tapMerge(b, 0, rules, { rng: mulberry32(11), best: {} })).toEqual(tapMerge(b, 0, rules, { rng: mulberry32(11), best: {} }));
+  });
+  it('no chain afterwards: a second top level pair waits for its own tap', () => {
+    const b = make([['fire:5', 'fire:5', 'water:5', 'water:5']]);
+    const r = tapMerge(b, 0, rules);
+    expect(graduatedKinds(r.events)).toEqual(['fire']);
+    expect(r.board.cells[2]).toEqual({ kind: 'water', level: 5 });
+    expect(r.board.cells[3]).toEqual({ kind: 'water', level: 5 });
+    expect(canTap(r.board, 2, rules)).toBe(true);
+  });
+  it('graduation does not count as a new creature or a new best', () => {
+    const r = tapMerge(make([['fire:5', 'fire:5']]), 0, rules);
+    expect(creaturesMade(r.events)).toEqual([]);
+    expect(updateBest({}, r.events, rules)).toEqual({});
+  });
+  it('graduatedKinds lists each kind once, in order', () => {
+    const ev = [
+      { type: 'graduate' as const, from: 0, to: 1, kind: 'fire', level: 5 },
+      { type: 'graduate' as const, from: 2, to: 3, kind: 'steam', level: 5 },
+      { type: 'graduate' as const, from: 4, to: 5, kind: 'fire', level: 5 },
+    ];
+    expect(graduatedKinds(ev)).toEqual(['fire', 'steam']);
+    expect(graduatedKinds([])).toEqual([]);
+  });
+  it('a full board with a top level pair is not stuck', () => {
+    const b = make([
+      ['fire:5', 'fire:5', 'water:5'],
+      ['air:4', 'earth:3', 'steam:5'],
+    ]);
+    expect(isStuck(b, rules)).toBe(false);
+    const stuck = make([
+      ['fire:5', 'water:5', 'earth:5'],
+      ['air:4', 'earth:3', 'steam:5'],
+    ]);
+    expect(isStuck(stuck, rules)).toBe(true);
+  });
+});
+
 describe('stuck board rescue', () => {
   const big: Rules = { ...rules, maxLevel: 10 };
   // Row-major 4x3: nothing matches or mixes (hybrids never mix, different levels).
@@ -395,7 +489,7 @@ describe('stuck board rescue', () => {
       ['cloud:10', 'dust:10', 'rain:10', 'earth:10'],
       ['air:10', 'fire:10', 'water:10', 'water:9'],
     ].map((r) => r));
-    b.cells[11] = { kind: 'rain', level: 10 };
+    b.cells[11] = { kind: 'ghost', level: 10 }; // every level 10 is a different kind, so no pair either
     expect(isStuck(b, big)).toBe(true);
     const r = rescueBoard(b, big);
     expect(r.events).toEqual([{ type: 'rescue', index: 0, kind: 'fire', level: 3, cleared: true }]);
@@ -415,7 +509,7 @@ describe('stuck board rescue', () => {
       make([
         ['fire:3', 'mud:10', 'lava:10', 'steam:10'],
         ['cloud:10', 'dust:10', 'rain:10', 'earth:10'],
-        ['air:10', 'fire:10', 'water:10', 'rain:10'],
+        ['air:10', 'fire:10', 'water:10', 'ghost:10'],
       ]),
       big,
     );

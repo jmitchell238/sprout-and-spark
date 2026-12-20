@@ -49,6 +49,8 @@ export const EggsFileSchema = z.object({
 });
 
 export const BoardFileSchema = z.object({
+  /** What two identical top-level creatures earn when they graduate. */
+  graduate: z.object({ stars: z.number().int().min(0), luckyEggs: z.number().int().min(0) }),
   start: z.object({ cols: z.number().int().min(2), rows: z.number().int().min(2) }),
   growth: z.array(z.object({ atFightLevel: z.number().int().min(1), cols: z.number().int().min(2), rows: z.number().int().min(2) })),
 });

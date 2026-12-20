@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { bookPages, slotFound, pageProgress, bookLayout } from '../src/render/book';
+import { bookPages, slotChampion, slotFound, pageProgress, bookLayout } from '../src/render/book';
 import { WORLD_H, type Rect } from '../src/render/feel';
 
 const data = loadGameData();
@@ -40,6 +40,20 @@ describe('found and progress', () => {
     expect(slotFound(pages[0]!.slots[2]!, found)).toBe(true);
     expect(slotFound(pages[4]!.slots[0]!, found)).toBe(true);
     expect(slotFound(pages[4]!.slots[1]!, found)).toBe(false);
+  });
+});
+
+describe('slotChampion', () => {
+  const champions = new Set(['fire', 'steam']);
+  it('only a top level element slot shows the badge, and only for a champion kind', () => {
+    expect(slotChampion(pages[0]!.slots[9]!, champions)).toBe(true); // fire 10
+    expect(slotChampion(pages[0]!.slots[8]!, champions)).toBe(false); // fire 9
+    expect(slotChampion(pages[1]!.slots[9]!, champions)).toBe(false); // water 10, not a champion
+    expect(slotChampion(pages[0]!.slots[9]!, ['fire'])).toBe(true);
+  });
+  it('a hybrid slot shows the badge once that hybrid graduated', () => {
+    expect(slotChampion(pages[4]!.slots[0]!, champions)).toBe(true); // steam
+    expect(slotChampion(pages[4]!.slots[1]!, champions)).toBe(false); // lava
   });
 });
 
