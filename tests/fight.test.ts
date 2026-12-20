@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { createBoard, resizeBoard, type Board, type Piece } from '../src/sim/board';
-import { TICK_SECONDS, creaturePower, enemyTeamFor, simulateFight, strengthMultiplier } from '../src/sim/fight';
+import { TICK_SECONDS, creaturePower, enemyStrength, enemyTeamFor, simulateFight, teamStrength, strengthMultiplier } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
 import { gridForFightLevel } from '../src/sim/board';
 import { rulesFromData, type FightRules } from '../src/sim/rules';
@@ -281,6 +281,30 @@ describe('grid growth and endless levels (real data)', () => {
         expect(e.power).toBeGreaterThan(0);
       }
       expect(t.enemies.some((e) => e.boss)).toBe(t.boss);
+    }
+  });
+});
+
+describe('strength sums', () => {
+  it('teamStrength adds every creature, champions and hybrids included, like simulateFight', () => {
+    const b = boardOf(p('fire', 3), p('water', 1), { kind: 'air', level: 10, champion: true }, p('steam', 2));
+    const champ = realRules.champion.powerMultiplier;
+    const expected = 4 + 1 + 512 * champ + 2 * realRules.hybridPowerFactor;
+    expect(teamStrength(b, realRules)).toBeCloseTo(expected);
+    // Same numbers the fight gives each player fighter: a lone creature's hit damage is its power * 0.5 s.
+    for (const piece of [p('fire', 4), { kind: 'earth', level: 10, champion: true } as Piece, p('mud', 3)]) {
+      const lone = boardOf(piece);
+      const hit = simulateFight(lone, 1, mulberry32(1), realRules).events.find((e) => e.type === 'hit' && e.side === 'player');
+      const mult = hit && hit.type === 'hit' && hit.strong ? realRules.strengthMultiplier : 1;
+      expect(hit && hit.type === 'hit' ? hit.damage / mult / TICK_SECONDS : -1).toBeCloseTo(teamStrength(lone, realRules));
+    }
+    expect(teamStrength(createBoard(4, 3), realRules)).toBe(0);
+  });
+  it('enemyStrength is the sum of the enemy team power, including bosses and endless levels', () => {
+    for (const level of [1, 2, 5, 10, 20, realRules.fight.levels.length, realRules.fight.levels.length + 7]) {
+      const sum = enemyTeamFor(level, realRules).enemies.reduce((s, e) => s + e.power, 0);
+      expect(enemyStrength(level, realRules)).toBeCloseTo(sum);
+      expect(enemyStrength(level, realRules)).toBeGreaterThan(0);
     }
   });
 });

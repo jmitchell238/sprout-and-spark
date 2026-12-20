@@ -246,14 +246,8 @@ export interface BoardLayout {
   sword: Rect;
   /** The painted straw nest under the egg: center and drawn width (height follows the picture's shape). */
   nest: Rect;
-  /** Center of the enemy row at the top. */
-  enemyX: number;
-  enemyY: number;
-  /** Distance between enemy centers and the radius each is drawn at (they shrink when there are many). */
-  enemySpacing: number;
-  enemyRadius: number;
-  /** The small sword marker just left of the enemy row. */
-  enemyMarker: Rect;
+  /** The strength tug-of-war shelf at the top, right of the ribbon. */
+  tug: TugLayout;
   /** The player's face button, top-left: center and tap size (at least 110). */
   face: Rect;
   /** Center of the star total icon (just right of the face button); the number sits to its right. */
@@ -272,7 +266,6 @@ export interface BoardLayout {
   versionY: number;
 }
 
-export const ENEMY_ROW_Y = 95;
 /** The face button: its center and tap size (top-left corner of the world). */
 export const FACE_X = 85;
 export const FACE_Y = 80;
@@ -283,12 +276,6 @@ export const STAR_TOTAL_Y = FACE_Y;
 /** The star number is drawn this far right of the icon, and is reserved this wide (up to 5 digits). */
 export const STAR_TEXT_DX = 50;
 export const STAR_TEXT_W = 170;
-/** Enemy preview row: base radius and spacing (1.6x the old 32 / 110), the boss radius, the sword marker size. */
-export const ENEMY_BASE_R = 51;
-export const ENEMY_BASE_SPACING = 176;
-export const ENEMY_BOSS_R = 72;
-export const ENEMY_MARKER = 84;
-const ENEMY_MARKER_GAP = 24;
 /** The coin counter sits right of the star number: icon radius, number offset and reserved width (up to 5 digits). */
 export const COIN_R = 30;
 export const COIN_TOTAL_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 10 + COIN_R;
@@ -303,10 +290,99 @@ export const BOOK_Y = FACE_Y;
 export const MAP_SIZE = 130;
 export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 20 + MAP_SIZE / 2;
 export const MAP_Y = FACE_Y;
-/** Leftmost x the enemy group may start at: just right of the map button. */
-export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 55;
-/** The painted ribbon behind the face, star, book and map buttons ends here (left of the egg shelf). */
+/** The painted ribbon behind the face, star, book and map buttons ends here (left of the tug-of-war shelf). */
 export const RIBBON_RIGHT = MAP_X + MAP_SIZE / 2 + 30;
+
+// ---------------------------------------------------------------- strength tug-of-war (top right)
+
+/** The shelf the tug-of-war sits on starts just right of the ribbon and is never wider than this. */
+const TUG_LEFT = RIBBON_RIGHT + 4;
+const TUG_MAX_W = 1100;
+/** Content row (the tray of the shelf picture sits low), the picture's height, and the bar's thickness. */
+export const TUG_Y = 95;
+export const TUG_SHELF_H = 161;
+export const TUG_BAR_H = 56;
+/** Inner padding from the shelf's ends so everything sits inside the wood, clear of the leafy end caps. */
+const TUG_PAD_L = 45;
+const TUG_PAD_R = 55;
+export const TUG_SWORD = 64;
+export const TUG_FIST = 44;
+export const TUG_FLAG = 32;
+/** Each strength number is drawn with its left edge at `...Text.x` and is reserved this wide (up to "120k"). */
+export const TUG_TEXT_W = 88;
+const TUG_GAP = 10;
+
+export interface TugLayout {
+  /** The whole shelf (painted picture), center and size. */
+  shelf: Rect;
+  /** Tap target: the whole shelf, same as tapping the sword (at least 110 tall). */
+  hit: Rect;
+  sword: Rect;
+  mineFist: Rect;
+  mineText: { x: number; y: number };
+  flag: Rect;
+  enemyFist: Rect;
+  enemyText: { x: number; y: number };
+  /** The tug bar: its center and full size. */
+  bar: Rect;
+}
+
+/** Where every piece of the tug-of-war goes for a world `worldW` wide. */
+export function tugLayout(worldW: number): TugLayout {
+  const left = TUG_LEFT;
+  const right = Math.min(worldW - 20, left + TUG_MAX_W);
+  const y = TUG_Y;
+  const rect = (x0: number, w: number, h = w): Rect => ({ x: x0 + w / 2, y, w, h });
+  let x = left + TUG_PAD_L;
+  // No sword icon on the shelf any more (James 2026-12-20): the bar gets the room. Kept as an empty rect.
+  const sword = { x, y, w: 0, h: 0 };
+  const mineFist = rect(x, TUG_FIST);
+  const mineText = { x: x + TUG_FIST + 4, y };
+  const mineEnd = mineText.x + TUG_TEXT_W;
+  let ex = right - TUG_PAD_R - TUG_TEXT_W;
+  const enemyText = { x: ex, y };
+  ex -= 4 + TUG_FIST;
+  const enemyFist = rect(ex, TUG_FIST);
+  ex -= 6 + TUG_FLAG;
+  const flag = rect(ex, TUG_FLAG, TUG_FLAG * 1.3);
+  const barL = mineEnd + TUG_GAP;
+  const barR = ex - TUG_GAP;
+  return {
+    shelf: { x: (left + right) / 2, y: 78, w: right - left, h: TUG_SHELF_H },
+    hit: { x: (left + right) / 2, y: 90, w: right - left, h: 140 },
+    sword,
+    mineFist,
+    mineText,
+    flag,
+    enemyFist,
+    enemyText,
+    bar: { x: (barL + barR) / 2, y, w: Math.max(0, barR - barL), h: TUG_BAR_H },
+  };
+}
+
+/** Short, kid-readable number: whole below 1000, then 1.2k, 12k, 120k, 1.2M ... (at most 3 digits before the letter). */
+export function shortNumber(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  if (n < 1000) return String(Math.floor(n));
+  const suffixes = ['k', 'M', 'B', 'T'];
+  let v = n / 1000;
+  let i = 0;
+  while (v >= 1000 && i < suffixes.length - 1) {
+    v /= 1000;
+    i++;
+  }
+  // Cut (never round up) so 999,999 reads 999k, not 1000k.
+  const text = v < 10 ? String(Math.floor(v * 10) / 10) : String(Math.floor(v));
+  return text + suffixes[i];
+}
+
+/** Share of the tug bar that is the player's colour: mine / (mine + theirs), kept in 0.08..0.92 so both colours always show. */
+export function tugShare(mine: number, theirs: number): number {
+  const m = Number.isFinite(mine) && mine > 0 ? mine : 0;
+  const t = Number.isFinite(theirs) && theirs > 0 ? theirs : 0;
+  const share = m + t > 0 ? m / (m + t) : 0.5;
+  return Math.min(0.92, Math.max(0.08, share));
+}
 /** Top of the grid area. The wooden frame (FRAME_PAD) hangs above the grid, so it starts below the top bar ribbon. */
 export const BOARD_GRID_TOP = 215;
 /** How far the painted wooden frame reaches out around the grid (world units). */
@@ -339,10 +415,10 @@ const JAR_GAP = 30;
 /**
  * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
  * (up to 300). The grid and the right column are centered across and down; the column holds the sword button above
- * the egg button, centered on the grid. The enemy row is at the top, the star total top-left, the version tag in the
+ * the egg button, centered on the grid. The tug-of-war is at the top, the star total top-left, the version tag in the
  * bottom-right corner.
  */
-export function boardLayout(worldW: number, cols: number, rows: number, enemyCount = 3, boss = false): BoardLayout & { eggScale: number } {
+export function boardLayout(worldW: number, cols: number, rows: number): BoardLayout & { eggScale: number } {
   const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
   const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN - JAR_W - JAR_GAP) / (cols + EGG_W_CELLS + GAP_CELLS));
   const cell = Math.max(1, Math.min(BOARD_CELL_MAX, Math.floor(availH / rows), byWidth));
@@ -373,25 +449,13 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
   const jarX = colX + colW / 2 + jarGap + jarW / 2;
   const nestBottom = colTop + nestCenterRel + (NEST_ART_H / 2) * nestS;
   const jarY = Math.max(top + jarH / 2, Math.min(top + gridH, nestBottom) - jarH / 2);
-  // Enemy row: marker + row, centered over the board, kept right of the star number and inside the world.
-  const n = Math.max(1, enemyCount);
-  const availRow = worldW - 60 - ENEMY_LEFT_MIN - ENEMY_MARKER - ENEMY_MARKER_GAP;
-  const enemySpacing = Math.min(boss ? ENEMY_BASE_SPACING + 24 : ENEMY_BASE_SPACING, availRow / n);
-  const enemyRadius = Math.min(boss ? ENEMY_BOSS_R : ENEMY_BASE_R, enemySpacing * 0.46);
-  const groupW = ENEMY_MARKER + ENEMY_MARKER_GAP + n * enemySpacing;
-  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 60 - groupW, left + totalW / 2 - groupW / 2));
-  const enemyX = groupLeft + ENEMY_MARKER + ENEMY_MARKER_GAP + (n * enemySpacing) / 2;
   return {
     grid,
     sword: { x: colX, y: colTop + swordH / 2, w: colW, h: swordH },
     egg: { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH },
     nest: { x: colX, y: colTop + nestCenterRel, w: nestW, h: Math.round(nestW * NEST_ART_H / NEST_ART_W) },
     eggScale: eggH / EGG_ART_H,
-    enemyX,
-    enemyY: ENEMY_ROW_Y,
-    enemySpacing,
-    enemyRadius,
-    enemyMarker: { x: groupLeft + ENEMY_MARKER / 2, y: ENEMY_ROW_Y, w: ENEMY_MARKER, h: ENEMY_MARKER },
+    tug: tugLayout(worldW),
     face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
@@ -702,6 +766,77 @@ export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { playe
   for (const d of looseDowns) steps.push({ atMs: introMs + usedSlots * attackMs, event: d });
   steps.sort((a, b) => a.atMs - b.atMs);
   return { steps, introMs, attackMs, totalMs };
+}
+
+// ---------------------------------------------------------------- fight projectiles
+
+export type ProjectileShape = 'fireball' | 'waterball' | 'rock' | 'gust' | 'puff' | 'lava' | 'bolt' | 'mud' | 'cloud' | 'dust' | 'star';
+export type TrailKind = 'ember' | 'drop' | 'leaf' | 'streak' | 'smoke' | 'spark' | 'rain' | 'dust' | 'star';
+
+export interface ProjectileStyle {
+  shape: ProjectileShape;
+  /** Main color of the projectile. */
+  color: number;
+  /** Second color (core, highlight or leaf). */
+  accent: number;
+  /** What the little trail and impact bits look like. */
+  trail: TrailKind;
+  /** Color of the impact burst. */
+  burst: number;
+}
+
+const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
+  fire: { shape: 'fireball', color: 0xff7043, accent: 0xffeb3b, trail: 'ember', burst: 0xff9800 },
+  water: { shape: 'waterball', color: 0x42a5f5, accent: 0xe1f5fe, trail: 'drop', burst: 0x4fc3f7 },
+  earth: { shape: 'rock', color: 0x8d6e63, accent: 0x66bb6a, trail: 'leaf', burst: 0x8d6e63 },
+  air: { shape: 'gust', color: 0xe3f2fd, accent: 0x90caf9, trail: 'streak', burst: 0xb3e5fc },
+  steam: { shape: 'puff', color: 0xeceff1, accent: 0xb0bec5, trail: 'smoke', burst: 0xcfd8dc },
+  lava: { shape: 'lava', color: 0xff5722, accent: 0xffc107, trail: 'ember', burst: 0xff5722 },
+  lightning: { shape: 'bolt', color: 0xffeb3b, accent: 0xffffff, trail: 'spark', burst: 0xffee58 },
+  mud: { shape: 'mud', color: 0x6d4c41, accent: 0x4e342e, trail: 'dust', burst: 0x795548 },
+  rain_cloud: { shape: 'cloud', color: 0x90a4ae, accent: 0x4fc3f7, trail: 'rain', burst: 0x4fc3f7 },
+  dust_bunny: { shape: 'dust', color: 0xd7b98e, accent: 0xa1887f, trail: 'dust', burst: 0xd7b98e },
+};
+
+const STAR_STYLE: ProjectileStyle = { shape: 'star', color: 0xffffff, accent: 0xfff59d, trail: 'star', burst: 0xfff59d };
+
+/**
+ * What a creature kind shoots. Elements and mixes have their own look; an unknown kind uses the style of the first
+ * parent of its recipe when `parents` is given (and that is known), else a white star.
+ */
+export function projectileStyle(kind: string, parents?: readonly string[] | null): ProjectileStyle {
+  const own = PROJECTILE_STYLES[kind];
+  if (own) return own;
+  for (const p of parents ?? []) {
+    const base = PROJECTILE_STYLES[p];
+    if (base) return base;
+  }
+  return STAR_STYLE;
+}
+
+/** Fight projectiles, their trail bits and their impact bursts are drawn this many times bigger than the base sizes. */
+export const PROJECTILE_SCALE = 1.5;
+/** Smallest projectile diameter in world units (44 * PROJECTILE_SCALE). */
+export const PROJECTILE_MIN_D = 44 * PROJECTILE_SCALE;
+
+/** Diameter of a projectile shot by a fighter of picture `radius` (champions 1.5x, bosses 1.4x on top). Never below PROJECTILE_MIN_D. */
+export function projectileSize(radius: number, champion = false, boss = false): number {
+  return Math.max(44, radius * 1.05) * PROJECTILE_SCALE * (champion ? 1.5 : 1) * (boss ? 1.4 : 1);
+}
+
+/** Every attack: a short wind-up hop, then the projectile flies, then it lands (impact). */
+export const ATTACK_WINDUP_MS = 120;
+export const PROJECTILE_FLIGHT_MIN_MS = 250;
+export const PROJECTILE_FLIGHT_MAX_MS = 400;
+export const BOLT_FLASH_MS = 150;
+/** The latest any impact can land after its attack starts. */
+export const ATTACK_IMPACT_MAX_MS = ATTACK_WINDUP_MS + PROJECTILE_FLIGHT_MAX_MS;
+
+/** Wind-up, flight and impact times (ms from the start of the attack) for a shot over `dist` world units. */
+export function attackTiming(dist: number, instant = false): { windupMs: number; flightMs: number; impactMs: number } {
+  const d = Number.isFinite(dist) ? Math.max(0, dist) : 0;
+  const flightMs = instant ? BOLT_FLASH_MS : Math.round(Math.min(PROJECTILE_FLIGHT_MAX_MS, Math.max(PROJECTILE_FLIGHT_MIN_MS, d * 0.4)));
+  return { windupMs: ATTACK_WINDUP_MS, flightMs, impactMs: ATTACK_WINDUP_MS + flightMs };
 }
 
 // ---------------------------------------------------------------- level look (size and power)

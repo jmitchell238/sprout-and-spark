@@ -26,7 +26,7 @@ import {
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
-import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
+import { enemyStrength, enemyTeamFor, simulateFight, teamStrength } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
@@ -59,6 +59,13 @@ import {
   levelScale,
   FRAME_PAD,
   RIBBON_RIGHT,
+  TUG_FIST,
+  TUG_FLAG,
+  TUG_TEXT_W,
+  shortNumber,
+  tugShare,
+  type Rect,
+  type TugLayout,
 } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
@@ -70,8 +77,6 @@ const FRAME_SCALE = 0.6;
 const BAR_CAP = 150;
 const RIBBON_H = 190;
 const SHELF_H = 161;
-/** Extra shelf width past the "xN" count so the count sits inside the wood, left of the right end cap. */
-const SHELF_CAP_PAD = 20;
 /** Top bar band: the ribbon is centered on the button row; the shelf sits a little higher because its tray is lower in its picture. */
 const RIBBON_Y = 80;
 const SHELF_Y = 78;
@@ -148,11 +153,46 @@ function pieceKey(p: Piece): string {
   return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}:${p.champion ? 1 : 0}`;
 }
 
-/** The enemies the top row shows: the boss (if any) first, then up to 5 others; the rest are only counted. */
-function previewEnemies(team: EnemyTeam): EnemyTeam['enemies'] {
-  const boss = team.enemies.filter((e) => e.boss);
-  const rest = team.enemies.filter((e) => !e.boss);
-  return [...boss, ...rest.slice(0, 5)];
+/** Tug-of-war colours: his side green, the enemy's red. */
+const TUG_GREEN = 0x66bb6a;
+const TUG_GREEN_DARK = 0x2e7d32;
+const TUG_RED = 0xe53935;
+const TUG_RED_DARK = 0xb71c1c;
+const TUG_INK = 0x4e342e;
+const TUG_SLIDE_MS = 300;
+const TUG_POP_MS = 110;
+
+/** A chunky little fist (about `size` across), drawn in code: a rounded palm, four knuckle bumps and a thumb. */
+function makeFist(scene: Phaser.Scene, fill: number, edge: number, size: number): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  const k = size / 44;
+  g.fillStyle(fill).lineStyle(Math.max(2, 3 * k), edge);
+  g.fillRoundedRect(-16 * k, -8 * k, 32 * k, 28 * k, 8 * k);
+  g.strokeRoundedRect(-16 * k, -8 * k, 32 * k, 28 * k, 8 * k);
+  for (let i = 0; i < 4; i++) {
+    g.fillCircle((-12 + i * 8) * k, -9 * k, 7.5 * k);
+    g.strokeCircle((-12 + i * 8) * k, -9 * k, 7.5 * k);
+  }
+  g.fillRoundedRect(-17 * k, -10 * k, 34 * k, 10 * k, 5 * k); // cover the seams between the bumps
+  g.fillEllipse(-18 * k, 10 * k, 12 * k, 18 * k);
+  g.strokeEllipse(-18 * k, 10 * k, 12 * k, 18 * k);
+  g.lineStyle(Math.max(2, 2 * k), edge, 0.8);
+  for (let i = 0; i < 3; i++) g.lineBetween((-8 + i * 8) * k, -14 * k, (-8 + i * 8) * k, -2 * k);
+  return scene.add.container(0, 0, [g]);
+}
+
+/** A small red camp flag on a pole. */
+function makeCampFlag(scene: Phaser.Scene, size: number): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  const k = size / 32;
+  g.fillStyle(0x6d4c41).lineStyle(Math.max(2, 2 * k), TUG_INK);
+  g.fillRect(-10 * k, -20 * k, 4 * k, 40 * k);
+  g.strokeRect(-10 * k, -20 * k, 4 * k, 40 * k);
+  g.fillStyle(TUG_RED).lineStyle(Math.max(2, 2.5 * k), TUG_RED_DARK);
+  g.fillTriangle(-6 * k, -20 * k, 16 * k, -11 * k, -6 * k, -2 * k);
+  g.strokeTriangle(-6 * k, -20 * k, 16 * k, -11 * k, -6 * k, -2 * k);
+  g.fillStyle(0x6d4c41).fillCircle(-8 * k, -22 * k, 4 * k);
+  return scene.add.container(0, 0, [g]);
 }
 
 /**
@@ -192,7 +232,20 @@ export class BoardScene extends Phaser.Scene {
   private shelf: Phaser.GameObjects.NineSlice | null = null;
   private faceRing: Phaser.GameObjects.Image | null = null;
   private eggNest: Phaser.GameObjects.Image | null = null;
-  private enemyLayer!: Phaser.GameObjects.Container;
+  private tugLayer!: Phaser.GameObjects.Container;
+  private tugBar!: Phaser.GameObjects.Graphics;
+  private tugSword!: Phaser.GameObjects.Container;
+  private tugMineFist!: Phaser.GameObjects.Container;
+  private tugEnemyFist!: Phaser.GameObjects.Container;
+  private tugFlag!: Phaser.GameObjects.Container;
+  private tugMineText!: Phaser.GameObjects.Text;
+  private tugEnemyText!: Phaser.GameObjects.Text;
+  private tugHit!: Phaser.GameObjects.Zone;
+  private tugRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  /** The share the bar is drawing right now (it slides to the target) and the strength it last showed; null until first shown. */
+  private tugShown: { v: number } | null = null;
+  private tugMine: number | null = null;
+  private tugTween: Phaser.Tweens.Tween | null = null;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Container;
@@ -271,7 +324,21 @@ export class BoardScene extends Phaser.Scene {
     this.ribbon = makeUiSlice(this, 'ribbon', 400, RIBBON_H, { x: BAR_CAP, y: 0 });
     this.shelf = makeUiSlice(this, 'shelf', 400, SHELF_H, { x: BAR_CAP, y: 0 });
     this.frame = makeUiSlice(this, 'frame', 600, 600, { x: FRAME_MARGIN, y: FRAME_MARGIN }, FRAME_SCALE);
-    this.enemyLayer = this.add.container(0, 0);
+    this.tugLayer = this.add.container(0, 0);
+    this.tugBar = this.add.graphics();
+    this.tugSword = makeSwordArt(this);
+    this.tugMineFist = makeFist(this, TUG_GREEN, TUG_GREEN_DARK, TUG_FIST);
+    this.tugEnemyFist = makeFist(this, TUG_RED, TUG_RED_DARK, TUG_FIST);
+    this.tugFlag = makeCampFlag(this, TUG_FLAG);
+    const tugStyle = { fontFamily: 'Arial, sans-serif', fontSize: '38px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 7 };
+    this.tugMineText = this.add.text(0, 0, '', tugStyle).setOrigin(0, 0.5);
+    this.tugEnemyText = this.add.text(0, 0, '', tugStyle).setOrigin(0, 0.5);
+    this.tugHit = this.add.zone(0, 0, 10, 10);
+    this.tugHit.on('pointerdown', () => this.onSword());
+    this.tugLayer.add([this.tugBar, this.tugSword, this.tugMineFist, this.tugMineText, this.tugFlag, this.tugEnemyFist, this.tugEnemyText, this.tugHit]);
+    this.tugShown = null;
+    this.tugMine = null;
+    this.tugTween = null;
     this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
     this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
     this.coinIcon = this.add.container(0, 0, [makeCoin(this, COIN_R)]);
@@ -336,10 +403,7 @@ export class BoardScene extends Phaser.Scene {
   /** Background, title, version tag and egg button for the current world width. */
   private placeFixtures(): void {
     const w = this.scale.width;
-    const enemyTeam = enemyTeamFor(this.saved.fightLevel, this.rules);
-    const shown = previewEnemies(enemyTeam);
-    // One extra slot after the faces holds the "xN" count.
-    const l = boardLayout(w, this.board.cols, this.board.rows, shown.length + 1, shown.some((e) => e.boss));
+    const l = boardLayout(w, this.board.cols, this.board.rows);
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
@@ -349,10 +413,8 @@ export class BoardScene extends Phaser.Scene {
       sizeUiSlice(this.ribbon, right, RIBBON_H, 1);
     }
     if (this.shelf) {
-      const left = l.enemyMarker.x - l.enemyMarker.w / 2 - 40;
-      const right = Math.min(w, l.enemyX + (l.enemySpacing * (shown.length + 1)) / 2 + 40 + SHELF_CAP_PAD);
-      this.shelf.setPosition((left + right) / 2, SHELF_Y);
-      sizeUiSlice(this.shelf, right - left, SHELF_H, 1);
+      this.shelf.setPosition(l.tug.shelf.x, SHELF_Y);
+      sizeUiSlice(this.shelf, l.tug.shelf.w, SHELF_H, 1);
     }
     this.faceButton.setPosition(l.face.x, l.face.y);
     if (this.faceRing) {
@@ -388,7 +450,7 @@ export class BoardScene extends Phaser.Scene {
     this.swordButton.removeInteractive();
     this.swordButton.setSize(l.sword.w, l.sword.h);
     this.swordButton.setInteractive({ useHandCursor: true });
-    this.drawEnemies(enemyTeam, l);
+    this.placeTug(l.tug);
     this.versionText.setPosition(l.versionX, l.versionY);
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
@@ -405,21 +467,71 @@ export class BoardScene extends Phaser.Scene {
     this.reconcile();
   }
 
-  /** The next fight's enemy team at the top, with a small sword marker just left of it; a boss is bigger and crowned. */
-  private drawEnemies(team: EnemyTeam, l: ReturnType<typeof boardLayout>): void {
-    this.enemyLayer.removeAll(true);
-    const marker = makeSwordArt(this).setPosition(l.enemyMarker.x, l.enemyMarker.y).setScale(l.enemyMarker.w / SWORD_ART);
-    this.enemyLayer.add(marker);
-    const shown = previewEnemies(team);
-    const slots = shown.length + 1;
-    shown.forEach((e, i) => {
-      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, l.enemyRadius, { boss: e.boss });
-      dot.setPosition(l.enemyX + (i - (slots - 1) / 2) * l.enemySpacing, l.enemyY);
-      this.enemyLayer.add(dot);
-    });
-    // Cream fill with a dark outline so it reads on the wooden shelf; it sits well left of the shelf's end cap (see shelf right edge).
-    const count = this.add.text(l.enemyX + (shown.length - (slots - 1) / 2) * l.enemySpacing, l.enemyY, `x${team.enemies.length}`, { fontFamily: 'Arial, sans-serif', fontSize: '52px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 8 }).setOrigin(0.5);
-    this.enemyLayer.add(count);
+  /** Put every piece of the strength tug-of-war where the layout says, then draw it at the share it is showing now. */
+  private placeTug(t: TugLayout): void {
+    this.tugRect = t.bar;
+    this.tugSword.setPosition(t.sword.x, t.sword.y).setScale(t.sword.w / SWORD_ART).setVisible(t.sword.w > 0);
+    this.tugMineFist.setPosition(t.mineFist.x, t.mineFist.y);
+    this.tugEnemyFist.setPosition(t.enemyFist.x, t.enemyFist.y);
+    this.tugFlag.setPosition(t.flag.x, t.flag.y);
+    this.tugMineText.setPosition(t.mineText.x, t.mineText.y);
+    this.tugEnemyText.setPosition(t.enemyText.x, t.enemyText.y);
+    this.tugHit.setPosition(t.hit.x, t.hit.y).setSize(t.hit.w, t.hit.h);
+    this.tugHit.removeInteractive();
+    this.tugHit.setInteractive({ useHandCursor: true });
+    this.updateTug();
+  }
+
+  /**
+   * Show his total strength against the next enemy team's. Called whenever the board or the fight level changes. The
+   * boundary slides to the new share, and his fist pops when his number goes up.
+   */
+  private updateTug(): void {
+    const mine = teamStrength(this.board, this.rules);
+    const theirs = enemyStrength(this.saved.fightLevel, this.rules);
+    this.setTugText(this.tugMineText, shortNumber(mine));
+    this.setTugText(this.tugEnemyText, shortNumber(theirs));
+    const target = tugShare(mine, theirs);
+    if (!this.tugShown) {
+      this.tugShown = { v: target };
+    } else if (this.tugShown.v !== target) {
+      this.tugTween?.remove();
+      this.tugTween = this.tweens.add({ targets: this.tugShown, v: target, duration: TUG_SLIDE_MS, ease: 'Sine.InOut', onUpdate: () => this.drawTug(), onComplete: () => (this.tugTween = null) });
+    }
+    if (this.tugMine !== null && mine > this.tugMine) {
+      this.tweens.killTweensOf(this.tugMineFist);
+      this.tugMineFist.setScale(1);
+      this.tweens.add({ targets: this.tugMineFist, scale: 1.4, duration: TUG_POP_MS, yoyo: true, ease: 'Quad.Out', onComplete: () => this.tugMineFist.setScale(1) });
+    }
+    this.tugMine = mine;
+    this.drawTug();
+  }
+
+  /** Cream numbers, shrunk if needed so even "120M" stays inside its reserved width. */
+  private setTugText(text: Phaser.GameObjects.Text, value: string): void {
+    text.setText(value).setScale(1);
+    if (text.width > TUG_TEXT_W) text.setScale(TUG_TEXT_W / text.width);
+  }
+
+  /** The chunky tug bar: red all the way, green from the left up to the boundary, a knot at the boundary. */
+  private drawTug(): void {
+    const g = this.tugBar;
+    const r = this.tugRect;
+    const share = this.tugShown?.v ?? 0.5;
+    const left = r.x - r.w / 2;
+    const top = r.y - r.h / 2;
+    const radius = r.h / 2;
+    const edge = left + r.w * share;
+    g.clear();
+    g.fillStyle(TUG_RED).fillRoundedRect(left, top, r.w, r.h, radius);
+    g.fillStyle(TUG_GREEN).fillRoundedRect(left, top, Math.max(radius * 2, edge - left), r.h, radius);
+    // The green must not spill past the red when the boundary is near an end: redraw the red end over it.
+    g.fillStyle(TUG_RED).fillRoundedRect(edge, top, Math.max(0, left + r.w - edge), r.h, { tl: 0, bl: 0, tr: radius, br: radius });
+    g.fillStyle(0xffffff, 0.28).fillRoundedRect(left + 8, top + 6, r.w - 16, r.h * 0.22, r.h * 0.11);
+    g.lineStyle(6, TUG_INK).strokeRoundedRect(left, top, r.w, r.h, radius);
+    g.fillStyle(0xfff3d6).fillCircle(edge, r.y, r.h * 0.46);
+    g.lineStyle(5, TUG_INK).strokeCircle(edge, r.y, r.h * 0.46);
+    g.fillStyle(0x8d6e63).fillCircle(edge, r.y, r.h * 0.2);
   }
 
   /** The current player's face, top-left. Tapping it goes back to the picker (to switch player or add one). */
@@ -653,6 +765,7 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     this.board = result.board;
+    this.updateTug();
     this.saved = { ...this.saved, coins: this.saved.coins + ev.coins };
     this.updateEggButton();
     this.persist();
@@ -977,6 +1090,7 @@ export class BoardScene extends Phaser.Scene {
       const moved = moveTo(this.board, d.from, target);
       if (moved.events.length > 0) {
         this.board = moved.board;
+        this.updateTug();
         this.persist();
         this.slideTo(d.from, target);
         return;
@@ -1067,6 +1181,7 @@ export class BoardScene extends Phaser.Scene {
   private apply(board: Board, events: BoardEvent[], draggedFrom: number | null): void {
     // Pictures show the old board here (settled), except a dragged piece that has already been placed.
     this.board = board;
+    this.updateTug();
     this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
     const champions = championKinds(events);

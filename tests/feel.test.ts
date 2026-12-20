@@ -6,7 +6,7 @@ import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
+import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, projectileStyle, attackTiming, ATTACK_IMPACT_MAX_MS, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, PROJECTILE_SCALE, PROJECTILE_MIN_D, projectileSize, shortNumber, tugShare, tugLayout, RIBBON_RIGHT, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -207,10 +207,9 @@ describe('boardLayout', () => {
         expect(g.top + g.cell * rows).toBeLessThanOrEqual(WORLD_H);
         expect(l.versionX).toBeLessThanOrEqual(w);
         expect(g.top).toBeGreaterThanOrEqual(170);
-        // enemy row and star total stay above the grid and inside the world
-        expect(l.enemyX).toBeGreaterThan(0);
-        expect(l.enemyX).toBeLessThan(w);
-        expect(l.enemyY).toBeLessThan(g.top);
+        // the tug-of-war and star total stay above the grid and inside the world
+        expect(l.tug.shelf.x + l.tug.shelf.w / 2).toBeLessThanOrEqual(w);
+        expect(l.tug.bar.y + l.tug.bar.h / 2).toBeLessThan(g.top);
         expect(l.starX).toBeGreaterThan(0);
         expect(l.starY).toBeLessThan(g.top);
       });
@@ -223,24 +222,22 @@ describe('boardLayout book button', () => {
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (const w of [1600, 1727, 2200, 2597, 2800]) {
     for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
-      for (const [enemies, boss] of [[3, false], [5, false], [1, true]] as [number, boolean][]) {
-        it(`is clear of everything at ${cols}x${rows}, width ${w}, ${enemies} enemies${boss ? ' (boss)' : ''}`, () => {
-          const l = boardLayout(w, cols, rows, enemies, boss);
+      {
+        it(`is clear of everything at ${cols}x${rows}, width ${w}`, () => {
+          const l = boardLayout(w, cols, rows);
           const g = l.grid;
           expect(l.book.w).toBeGreaterThanOrEqual(110);
           expect(l.book.h).toBeGreaterThanOrEqual(110);
           expect(l.book.x + l.book.w / 2).toBeLessThanOrEqual(w);
           const star: Rect = { x: l.starX - 34 + (34 + STAR_TEXT_DX + STAR_TEXT_W) / 2, y: l.starY, w: 34 + STAR_TEXT_DX + STAR_TEXT_W, h: 68 };
           const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
-          const enemyW = enemies * l.enemySpacing;
-          const enemyRow: Rect = { x: l.enemyX, y: l.enemyY, w: enemyW, h: l.enemyRadius * 2 };
-          for (const r of [l.face, star, l.enemyMarker, enemyRow, gridRect, l.sword, l.egg]) expect(overlap(l.book, r)).toBe(false);
+          for (const r of [l.face, star, l.tug.hit, gridRect, l.sword, l.egg]) expect(overlap(l.book, r)).toBe(false);
           // the map button: big enough, inside the world, and clear of everything including the book
           expect(l.map.w).toBeGreaterThanOrEqual(110);
           expect(l.map.h).toBeGreaterThanOrEqual(110);
           expect(l.map.x + l.map.w / 2).toBeLessThanOrEqual(w);
           expect(l.map.y - l.map.h / 2).toBeGreaterThanOrEqual(0);
-          for (const r of [l.face, star, l.book, l.enemyMarker, enemyRow, gridRect, l.sword, l.egg]) expect(overlap(l.map, r)).toBe(false);
+          for (const r of [l.face, star, l.book, l.tug.hit, gridRect, l.sword, l.egg]) expect(overlap(l.map, r)).toBe(false);
         });
       }
     }
@@ -353,9 +350,7 @@ describe('boardLayout face button', () => {
         const starLeft = l.starX - 34;
         const starRight = l.starX + STAR_TEXT_DX + STAR_TEXT_W;
         const star: Rect = { x: (starLeft + starRight) / 2, y: l.starY, w: starRight - starLeft, h: 70 };
-        // enemy row: up to 6 enemies, 110 apart, boss radius 50
-        const enemyW = 6 * 110;
-        const enemies: Rect = { x: l.enemyX, y: l.enemyY, w: enemyW, h: 110 };
+        const enemies: Rect = l.tug.hit;
         const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
         expect(overlap(l.face, star)).toBe(false);
         expect(overlap(l.face, enemies)).toBe(false);
@@ -370,35 +365,89 @@ describe('boardLayout face button', () => {
   }
 });
 
-describe('boardLayout enemy row', () => {
+describe('boardLayout tug-of-war', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (let w = 1600; w <= 2800; w += 200) {
     for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
-      for (const [count, boss] of [[1, false], [3, false], [6, false], [12, false], [1, true], [3, true], [7, true], [7, false]] as [number, boolean][]) {
-        it(`${count}${boss ? ' boss' : ''} enemies at ${w}, ${cols}x${rows}`, () => {
-          const l = boardLayout(w, cols, rows, count, boss);
-          const g = l.grid;
-          const row: Rect = { x: l.enemyX, y: l.enemyY, w: count * l.enemySpacing, h: l.enemyRadius * 2 };
-          const starRect: Rect = { x: l.starX + 90, y: l.starY, w: 34 * 2 + 50 + 170, h: 68 };
-          const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
-          for (const r of [row, l.enemyMarker]) {
-            expect(r.x - r.w / 2).toBeGreaterThanOrEqual(0);
-            expect(r.x + r.w / 2).toBeLessThanOrEqual(w);
-            expect(overlap(r, l.face)).toBe(false);
-            expect(overlap(r, starRect)).toBe(false);
-            expect(overlap(r, gridRect)).toBe(false);
-            expect(overlap(r, l.sword)).toBe(false);
-            expect(overlap(r, l.egg)).toBe(false);
-          }
-          expect(overlap(row, l.enemyMarker)).toBe(false);
-          expect(l.enemyMarker.w).toBe(ENEMY_MARKER);
-          expect(l.enemyRadius).toBeLessThanOrEqual(ENEMY_BOSS_R);
-          expect(l.enemyRadius).toBeGreaterThan(count <= 7 ? 30 : w < 1800 ? 17 : 24); // the real row never shows more than 7 slots; 12 is a stress case
-        });
-      }
+      it(`fits and is clear of the ribbon, grid and column at ${w}, ${cols}x${rows}`, () => {
+        const l = boardLayout(w, cols, rows);
+        const t = l.tug;
+        const g = l.grid;
+        const gridRect: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols, h: g.cell * rows };
+        const starRect: Rect = { x: l.starX + 90, y: l.starY, w: 34 * 2 + 50 + 170, h: 68 };
+        // the whole bar is the tap target: at least 110 tall, inside the world, right of the ribbon
+        expect(t.hit.h).toBeGreaterThanOrEqual(110);
+        expect(t.hit.x - t.hit.w / 2).toBeGreaterThanOrEqual(RIBBON_RIGHT);
+        expect(t.hit.x + t.hit.w / 2).toBeLessThanOrEqual(w);
+        expect(t.shelf.x - t.shelf.w / 2).toBeGreaterThanOrEqual(RIBBON_RIGHT);
+        expect(t.bar.h).toBeGreaterThanOrEqual(40);
+        expect(t.bar.w).toBeGreaterThanOrEqual(110);
+        for (const r of [l.face, l.book, l.map, starRect, gridRect, l.sword, l.egg, l.jar]) expect(overlap(t.hit, r)).toBe(false);
+        // pieces run left to right without touching, all inside the shelf
+        const left = (r: Rect): number => r.x - r.w / 2;
+        const right = (r: Rect): number => r.x + r.w / 2;
+        expect(right(t.sword)).toBeLessThanOrEqual(left(t.mineFist));
+        expect(t.mineText.x).toBeGreaterThanOrEqual(right(t.mineFist));
+        expect(t.mineText.x + 88).toBeLessThanOrEqual(left(t.bar));
+        expect(right(t.bar)).toBeLessThanOrEqual(left(t.flag));
+        expect(right(t.flag)).toBeLessThanOrEqual(left(t.enemyFist));
+        expect(right(t.enemyFist)).toBeLessThanOrEqual(t.enemyText.x);
+        expect(t.enemyText.x + 88).toBeLessThanOrEqual(right(t.shelf));
+        expect(left(t.sword)).toBeGreaterThanOrEqual(left(t.shelf));
+      });
     }
   }
+  it('is the same shape at 1600 and 2597 but wider on the wide world', () => {
+    expect(tugLayout(2597).bar.w).toBeGreaterThan(tugLayout(1600).bar.w);
+  });
+});
+
+describe('shortNumber', () => {
+  it('shows whole numbers below 1000', () => {
+    expect(shortNumber(0)).toBe('0');
+    expect(shortNumber(7)).toBe('7');
+    expect(shortNumber(999)).toBe('999');
+    expect(shortNumber(12.9)).toBe('12');
+  });
+  it('uses k, M, B with at most 3 digits before the letter', () => {
+    expect(shortNumber(1000)).toBe('1k');
+    expect(shortNumber(1234)).toBe('1.2k');
+    expect(shortNumber(12345)).toBe('12k');
+    expect(shortNumber(123456)).toBe('123k');
+    expect(shortNumber(999999)).toBe('999k');
+    expect(shortNumber(1_200_000)).toBe('1.2M');
+    expect(shortNumber(12_000_000)).toBe('12M');
+    expect(shortNumber(120_000_000)).toBe('120M');
+    expect(shortNumber(1_500_000_000)).toBe('1.5B');
+  });
+  it('treats bad numbers as 0', () => {
+    expect(shortNumber(NaN)).toBe('0');
+    expect(shortNumber(-5)).toBe('0');
+  });
+});
+
+describe('tugShare', () => {
+  it('is mine over the total', () => {
+    expect(tugShare(1, 1)).toBe(0.5);
+    expect(tugShare(30, 10)).toBeCloseTo(0.75);
+  });
+  it('always leaves both colours showing', () => {
+    expect(tugShare(0, 100)).toBe(0.08);
+    expect(tugShare(1e9, 1)).toBe(0.92);
+    expect(tugShare(0, 0)).toBe(0.5);
+  });
+});
+
+describe('projectile size', () => {
+  it('is 1.5x bigger, never below 66 world units', () => {
+    expect(PROJECTILE_SCALE).toBe(1.5);
+    expect(PROJECTILE_MIN_D).toBe(66);
+    expect(projectileSize(1)).toBe(66);
+    expect(projectileSize(100)).toBeCloseTo(105 * 1.5);
+    expect(projectileSize(1, true)).toBeCloseTo(99);
+    expect(projectileSize(1, false, true)).toBeCloseTo(66 * 1.4);
+  });
 });
 
 describe('fightTimeline', () => {
@@ -724,4 +773,23 @@ describe('fighter slot stack', () => {
       }
     }
   }
+});
+
+describe('projectileStyle', () => {
+  const data = loadGameData();
+  it('every element and every mix has its own style (not the star fallback)', () => {
+    for (const e of data.elements.elements) expect(projectileStyle(e.id).shape, e.id).not.toBe('star');
+    for (const m of data.mixes.mixes) expect(projectileStyle(m.result).shape, m.result).not.toBe('star');
+  });
+  it('an unknown kind uses its recipe parent, else a white star', () => {
+    expect(projectileStyle('mystery', ['water', 'earth'])).toBe(projectileStyle('water'));
+    expect(projectileStyle('mystery').shape).toBe('star');
+  });
+  it('attack timing: flight 250-400 ms, impact after a 120 ms wind-up', () => {
+    expect(attackTiming(0).flightMs).toBe(250);
+    expect(attackTiming(5000).flightMs).toBe(400);
+    expect(attackTiming(700).impactMs).toBe(120 + 280);
+    expect(attackTiming(5000, true).flightMs).toBeLessThan(250);
+    expect(attackTiming(5000).impactMs).toBeLessThanOrEqual(ATTACK_IMPACT_MAX_MS);
+  });
 });

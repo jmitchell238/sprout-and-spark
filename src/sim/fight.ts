@@ -75,6 +75,25 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
   };
 }
 
+/** Power of one creature on the board, champion multiplier included. This is exactly what simulateFight gives a player fighter. */
+function pieceFightPower(cell: { kind: string; level: number; champion?: boolean }, rules: FightRules): number {
+  return creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
+}
+
+/** The player's whole team strength: the sum of every creature's fight power on the board. */
+export function teamStrength(board: Board, rules: FightRules): number {
+  let sum = 0;
+  for (const cell of board.cells) if (cell) sum += pieceFightPower(cell, rules);
+  return sum;
+}
+
+/** The enemy team's whole strength for a fight level: the sum of its fighters' power. */
+export function enemyStrength(fightLevel: number, rules: FightRules): number {
+  let sum = 0;
+  for (const e of enemyTeamFor(fightLevel, rules).enemies) sum += e.power;
+  return sum;
+}
+
 interface Fighter {
   kind: string;
   power: number;
@@ -87,7 +106,7 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
   const players: Fighter[] = [];
   for (const cell of board.cells) {
     if (cell) {
-      const power = creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
+      const power = pieceFightPower(cell, rules);
       players.push({ kind: cell.kind, power, hp: power * seconds });
     }
   }

@@ -6,8 +6,9 @@ import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type 
 import type { FightRules } from '../../sim/rules';
 import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
 import { fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
-import { fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots } from '../feel';
+import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
+import { makeBit, makeBolt, makeProjectile } from '../projectiles';
 
 export interface FightSceneData {
   /** The player's creatures in board cell order (this is the sim's team order). */
@@ -34,7 +35,7 @@ const RED = 0xe53935;
 interface Fighter {
   side: FightSide;
   kind: string;
-  /** Sits at the creature's center; lunges move it. Holds the tip-over holder and the heart bar. */
+  /** Sits at the creature's center; the wind-up hop moves it. Holds the tip-over holder and the heart bar. */
   container: Phaser.GameObjects.Container;
   /** Pivots at the creature's feet (so it tips over there) and shakes when hit. */
   holder: Phaser.GameObjects.Container;
@@ -50,7 +51,7 @@ interface Fighter {
   boss: boolean;
   level: number;
   champion: boolean;
-  /** Bumped on every lunge so only the latest one snaps the fighter home. */
+  /** Bumped on every wind-up so only the latest one snaps the fighter home. */
   lunge: number;
   maxHp: number;
   hp: number;
@@ -87,6 +88,8 @@ export class FightScene extends Phaser.Scene {
   private stars = 0;
   /** Bumped when the fight is skipped, so late callbacks do nothing. */
   private generation = 0;
+  /** Projectiles in flight (destroyed when they land, or all at once on skip). */
+  private flying = new Set<Phaser.GameObjects.GameObject>();
 
   constructor() {
     super('Fight');
@@ -105,6 +108,7 @@ export class FightScene extends Phaser.Scene {
     this.players = [];
     this.enemies = [];
     this.generation++;
+    this.flying.clear();
     this.background = this.add.rectangle(0, 0, 10, 10, 0x9ccc65).setInteractive(); // also swallows taps meant for the board
     this.paintedBg = makeBackground(this, 'fight', this.scale.width, WORLD_HEIGHT);
     this.standLayer = this.add.container(0, 0);
@@ -296,7 +300,9 @@ export class FightScene extends Phaser.Scene {
     const gen = this.generation;
     this.playIntro();
     for (const step of timeline.steps) {
-      this.time.delayedCall(step.atMs, () => {
+      // A knockout waits until the shot that causes it has landed.
+      const wait = step.event.type === 'down' ? Math.max(0, ATTACK_IMPACT_MAX_MS + 40 - Math.round(timeline.attackMs * 0.6)) : 0;
+      this.time.delayedCall(step.atMs + wait, () => {
         if (gen !== this.generation || this.mode !== 'fight') return;
         if (step.event.type === 'hit') this.playHit(step.event, timeline.attackMs);
         else this.playDown(step.event);
@@ -340,19 +346,22 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
-  /** The attacker lunges most of the way to its target and back; the target shakes, flashes and loses health, with a big burst between them. */
+  /**
+   * The attacker hops back a little (wind-up, ~120 ms, it never leaves its stand), then shoots its element at the
+   * target. When the shot lands the target shakes, flashes and loses health, with a burst.
+   */
   private playHit(ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
     const attacker = this.team(ev.side)[ev.from];
     const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];
     if (!attacker || !target) return;
-    const dx = target.homeX - attacker.homeX;
-    const dy = target.homeY - attacker.homeY;
-    const dist = Math.max(1, Math.hypot(dx, dy));
-    const frac = Math.max(0, 1 - ((attacker.radius + target.radius) * 0.8) / dist);
-    const leg = attackMs * 0.35;
+    const dist = Math.hypot(target.homeX - attacker.homeX, target.homeY - attacker.homeY);
+    const hybrid = this.data_.creatures.hybrids.find((h) => h.id === attacker.kind);
+    const style = projectileStyle(attacker.kind, hybrid?.parents);
+    const timing = attackTiming(dist, style.shape === 'bolt');
     const gen = this.generation;
     if (!attacker.down) {
       const id = ++attacker.lunge;
+      const back = attacker.side === 'player' ? -1 : 1; // toward its own side
       const home = (): void => {
         if (attacker.lunge === id && attacker.container.scene) attacker.container.setPosition(attacker.homeX, attacker.homeY);
       };
@@ -361,37 +370,111 @@ export class FightScene extends Phaser.Scene {
       this.fighterLayer.bringToTop(attacker.container);
       this.tweens.add({
         targets: attacker.container,
-        x: attacker.homeX + dx * frac,
-        y: attacker.homeY + dy * frac,
-        duration: leg,
-        ease: 'Sine.InOut',
-        onComplete: () => {
-          if (attacker.lunge !== id) return;
-          this.tweens.add({ targets: attacker.container, x: attacker.homeX, y: attacker.homeY, duration: leg, ease: 'Sine.InOut', onComplete: home });
-        },
+        x: attacker.homeX + back * attacker.size * 0.1,
+        y: attacker.homeY - attacker.size * 0.08,
+        duration: timing.windupMs / 2,
+        yoyo: true,
+        ease: 'Sine.Out',
+        onComplete: home,
       });
-      // Safety net: whatever the tweens did, it is back on its stand when the attack is over.
-      this.time.delayedCall(leg * 2 + 60, () => {
+      this.time.delayedCall(timing.windupMs + 60, () => {
         if (gen !== this.generation || attacker.lunge !== id) return;
         this.tweens.killTweensOf(attacker.container);
         home();
       });
     }
-    this.time.delayedCall(leg, () => {
+    this.time.delayedCall(timing.windupMs, () => {
       if (gen !== this.generation) return;
-      target.hp -= ev.damage;
-      this.updateBar(target);
+      this.shoot(attacker, target, style, timing.flightMs, gen, () => this.impact(attacker, target, style, ev, attackMs));
+    });
+  }
+
+  /** Fly a projectile (or flash a bolt) from attacker to target, destroy it on landing, then call `landed`. */
+  private shoot(attacker: Fighter, target: Fighter, style: ProjectileStyle, flightMs: number, gen: number, landed: () => void): void {
+    const x1 = attacker.homeX;
+    const y1 = attacker.homeY;
+    const x2 = target.homeX;
+    const y2 = target.homeY;
+    const big = projectileSize(attacker.radius, attacker.champion, attacker.boss);
+    const track = { t: 0 };
+    if (style.shape === 'bolt') {
+      const bolt = makeBolt(this, style, x1, y1, x2, y2, big * 0.45);
+      this.fxLayer.add(bolt);
+      this.flying.add(bolt);
+      this.tweens.add({
+        targets: track,
+        t: 1,
+        duration: flightMs,
+        onUpdate: () => bolt.setAlpha(track.t < 0.7 ? 1 : 1 - (track.t - 0.7) / 0.3),
+        onComplete: () => {
+          this.flying.delete(bolt);
+          bolt.destroy();
+          if (gen === this.generation) landed();
+        },
+      });
+      return;
+    }
+    const proj = makeProjectile(this, style, big);
+    const obj = proj.obj;
+    if (attacker.champion) obj.addAt(this.add.circle(0, 0, big * 0.95, GOLD, 0.4), 0);
+    obj.setPosition(x1, y1);
+    this.fxLayer.add(obj);
+    this.flying.add(obj);
+    const arc = Math.min(90, Math.hypot(x2 - x1, y2 - y1) * 0.14);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    if (proj.faces) obj.setRotation(ang);
+    let lastTrail = -1;
+    const steps = Math.max(1, Math.round(flightMs / 35));
+    this.tweens.add({
+      targets: track,
+      t: 1,
+      duration: flightMs,
+      ease: 'Sine.In',
+      onUpdate: () => {
+        if (!obj.scene) return;
+        const t = track.t;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * arc;
+        obj.setPosition(x, y);
+        if (proj.spin) obj.rotation += proj.spin * 0.016;
+        const k = Math.floor(t * steps);
+        if (k !== lastTrail) {
+          lastTrail = k;
+          const bit = makeBit(this, style, x - Math.cos(ang) * big * 0.4, y - Math.sin(ang) * big * 0.4, big * 0.28, k);
+          const drift = style.trail === 'rain' ? [0, big * 0.9] : [Phaser.Math.Between(-12, 12) - Math.cos(ang) * 14, Phaser.Math.Between(-12, 12) - Math.sin(ang) * 14];
+          this.fly(bit, drift[0]!, drift[1]!, 260, { scale: 0.3 });
+        }
+      },
+      onComplete: () => {
+        this.flying.delete(obj);
+        obj.destroy();
+        if (gen === this.generation) landed();
+      },
+    });
+  }
+
+  /** The shot has landed: health drops, the target shakes and flashes, and an element-coloured burst goes off. */
+  private impact(attacker: Fighter, target: Fighter, style: ProjectileStyle, ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
+    target.hp -= ev.damage;
+    this.updateBar(target);
+    if (!target.down) {
       this.tweens.killTweensOf(target.holder);
       target.holder.setX(0);
       this.tweens.add({ targets: target.holder, x: target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
       this.flashPicture(target.pic);
-      // The burst sits between the two (a little toward the target).
-      const bx = attacker.container.x + (target.homeX - attacker.container.x) * 0.8;
-      const by = attacker.container.y + (target.homeY - attacker.container.y) * 0.8;
-      this.burst(bx, by, target.radius, colorForKind(this.data_, attacker.kind), ev.strong);
-      if (ev.strong) this.strongEffect(attacker.kind, target.container.x, target.container.y, target.radius);
-      else this.puff(target.container.x, target.container.y, target.radius);
-    });
+    }
+    const x = target.homeX;
+    const y = target.homeY;
+    this.burst(x, y, target.radius * PROJECTILE_SCALE, style.burst, ev.strong);
+    const n = ev.strong ? 12 : 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.2;
+      const reach = target.radius * PROJECTILE_SCALE * (ev.strong ? 1.9 : 1.4);
+      const bit = makeBit(this, style, x, y, target.radius * 0.3 * PROJECTILE_SCALE, i);
+      this.fly(bit, Math.cos(a) * reach, Math.sin(a) * reach + target.radius * 0.3, 420, { scale: 0.4 });
+    }
+    if (ev.strong) this.strongEffect(attacker.kind, x, y, target.radius);
+    else this.puff(x, y, target.radius);
   }
 
   private playDown(ev: Extract<FightEvent, { type: 'down' }>): void {
@@ -500,6 +583,8 @@ export class FightScene extends Phaser.Scene {
       this.generation++; // late fight callbacks do nothing
       this.time.removeAllEvents();
       this.tweens.killAll();
+      for (const o of this.flying) o.destroy();
+      this.flying.clear();
       this.fxLayer.removeAll(true);
       this.jumpToEnd();
       this.showResult();
