@@ -166,6 +166,51 @@ export function chainSquashBoost(chainIndex: number): number {
   return 0.03 * Math.min(Math.max(chainIndex, 0), 5);
 }
 
+// ---------------------------------------------------------------- creature reveal
+
+export interface FoundCreature {
+  kind: string;
+  level: number;
+  /** The board cell where it first showed up (the reveal grows out of there). */
+  index: number;
+}
+
+/** Most creatures one reveal shows side by side. */
+export const REVEAL_MAX = 6;
+/** The whole reveal never lasts longer than this, and a tap skips it. */
+export const REVEAL_MS = 1500;
+export const REVEAL_GROW_MS = 450;
+export const REVEAL_BOUNCE_MS = 450;
+export const REVEAL_SHRINK_MS = 350;
+
+/**
+ * The creatures an action made that the player has never made before, in event order, each once. A rescue that only
+ * cleared a cell made nothing. `found` holds "kind:level" keys and is not changed.
+ */
+export function newlyFound(events: BoardEvent[], found: ReadonlySet<string>): FoundCreature[] {
+  const out: FoundCreature[] = [];
+  const seen = new Set<string>();
+  for (const ev of events) {
+    if (ev.type === 'rescue' && ev.cleared) continue;
+    const key = `${ev.kind}:${ev.level}`;
+    if (found.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    const index = ev.type === 'hatch' || ev.type === 'rescue' ? ev.index : ev.to;
+    out.push({ kind: ev.kind, level: ev.level, index });
+  }
+  return out;
+}
+
+/** Centers and picture size for `count` creatures shown in one row in the middle of the screen (at most REVEAL_MAX). */
+export function revealLayout(count: number, worldW: number, worldH: number): { size: number; points: { x: number; y: number }[] } {
+  const n = Math.max(0, Math.min(count, REVEAL_MAX));
+  if (n === 0) return { size: 0, points: [] };
+  const size = Math.floor(Math.min(520, worldH * 0.5, (worldW * 0.9) / (n * 1.1)));
+  const spacing = size * 1.1;
+  const points = Array.from({ length: n }, (_, i) => ({ x: worldW / 2 + (i - (n - 1) / 2) * spacing, y: worldH / 2 }));
+  return { size, points };
+}
+
 // ---------------------------------------------------------------- wide-screen layout
 
 export const WORLD_H = 1200;

@@ -35,6 +35,13 @@ import {
   exceedsDragThreshold,
   hatchTimings,
   hybridParents,
+  newlyFound,
+  revealLayout,
+  REVEAL_BOUNCE_MS,
+  REVEAL_GROW_MS,
+  REVEAL_MS,
+  REVEAL_SHRINK_MS,
+  type FoundCreature,
   HOP_MIX_MS,
   LAND_POP_MS,
   planAnimation,
@@ -149,6 +156,10 @@ export class BoardScene extends Phaser.Scene {
   private swordPulse: Phaser.Tweens.Tween | null = null;
   private versionText!: Phaser.GameObjects.Text;
   private fxLayer!: Phaser.GameObjects.Container;
+  /** The reveal overlay: a scrim and the big new creatures, on top of everything. Empty when no reveal is showing. */
+  private revealLayer!: Phaser.GameObjects.Container;
+  /** Creatures this action found for the first time; shown once the board animation has landed. */
+  private pendingReveal: FoundCreature[] = [];
   private views = new Map<number, PieceView>();
   private drag: DragState | null = null;
   /** True while a merge, hatch or snap-back animation is still running. */
@@ -190,6 +201,8 @@ export class BoardScene extends Phaser.Scene {
     this.pieceLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
+    this.revealLayer = this.add.container(0, 0).setDepth(1000);
+    this.pendingReveal = [];
     this.makeEggButton();
     this.makeSwordButton();
     this.makeFaceButton();
@@ -541,6 +554,8 @@ export class BoardScene extends Phaser.Scene {
     this.drag = null;
     this.tweens.killAll();
     this.fxLayer.removeAll(true);
+    this.pendingReveal = [];
+    this.revealLayer.removeAll(true); // tweens are already killed, so nothing is left running on these
     this.eggButton.setAngle(0).setScale(1);
     this.eggState = null; // killAll stopped the button's bob too
     for (const index of [...this.views.keys()]) this.destroyView(index);
@@ -671,6 +686,7 @@ export class BoardScene extends Phaser.Scene {
     this.board = board;
     this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
+    this.pendingReveal = newlyFound(events, this.found);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
     this.persist();
     const steps = planAnimation(events, draggedFrom);
@@ -770,14 +786,14 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Gold stars and diamonds burst out of a lucky egg. Simple shapes, destroyed when they fade. */
-  private sparkleBurst(x: number, y: number, c: number): void {
+  private sparkleBurst(x: number, y: number, c: number, layer: Phaser.GameObjects.Container = this.fxLayer): void {
     for (let n = 0; n < SPARKLE_COUNT; n++) {
       const a = (n / SPARKLE_COUNT) * Math.PI * 2 + 0.3;
       const dist = c * (0.42 + 0.12 * (n % 3));
       const color = n % 2 === 0 ? 0xffd600 : 0xfffde7;
       const s = n % 2 === 0 ? this.add.star(x, y, 4, c * 0.03, c * 0.1, color) : this.add.rectangle(x, y, c * 0.09, c * 0.09, color).setAngle(45);
       s.setStrokeStyle(2, 0xff8f00);
-      this.fxLayer.add(s);
+      layer.add(s);
       this.tweens.add({
         targets: s,
         x: x + Math.cos(a) * dist,
@@ -884,6 +900,86 @@ export class BoardScene extends Phaser.Scene {
   private finish(): void {
     this.busy = false;
     this.reconcile();
+    if (this.pendingReveal.length > 0) {
+      const found = this.pendingReveal;
+      this.pendingReveal = [];
+      this.playReveal(found);
+    }
+  }
+
+  /**
+   * The first-time reveal: a soft scrim, the new creatures grow from their cells to the middle of the screen (side by
+   * side, at most six), sparkle, bounce, then shrink back and fade. About 1.3 s in all, never more than REVEAL_MS.
+   * `busy` stays true so a new action settles (and removes) it; a tap on the scrim ends it and is used up by that.
+   */
+  private playReveal(found: FoundCreature[]): void {
+    const w = this.scale.width;
+    const shown = found.slice(0, 6);
+    const { size, points } = revealLayout(shown.length, w, WORLD_HEIGHT);
+    if (shown.length === 0 || size <= 0) return;
+    this.busy = true;
+    const gen = ++this.generation;
+    const layer = this.revealLayer;
+    const scrim = this.add.rectangle(w / 2, WORLD_HEIGHT / 2, w, WORLD_HEIGHT, 0x2b1d3a, 1).setAlpha(0).setInteractive();
+    scrim.on('pointerdown', () => this.endReveal(gen));
+    layer.add(scrim);
+    this.tweens.add({ targets: scrim, alpha: 0.6, duration: 200, ease: 'Sine.Out' });
+    this.tweens.add({ targets: scrim, alpha: 0, duration: REVEAL_SHRINK_MS, delay: REVEAL_GROW_MS + REVEAL_BOUNCE_MS });
+    shown.forEach((f, n) => {
+      const from = cellCenter(this.layout, f.index);
+      const to = points[n]!;
+      const art = makeCreatureArt(this, this.data_, f.kind, f.level, size / 1.95, { labelPx: Math.round(size * 0.3) });
+      const startScale = Math.min(1, this.layout.cell / size);
+      const pic = this.add.container(from.x, from.y, [art]).setScale(startScale);
+      layer.add(pic);
+      const last = n === shown.length - 1;
+      this.tweens.add({
+        targets: pic,
+        x: to.x,
+        y: to.y,
+        scale: 1,
+        duration: REVEAL_GROW_MS,
+        ease: 'Back.Out',
+        onComplete: () => {
+          if (gen !== this.generation) return;
+          this.sparkleBurst(to.x, to.y, size, layer);
+          this.tweens.add({
+            targets: pic,
+            scaleX: 1.08,
+            scaleY: 0.94,
+            duration: REVEAL_BOUNCE_MS / 4,
+            yoyo: true,
+            repeat: 1,
+            ease: 'Sine.InOut',
+            onComplete: () => {
+              if (gen !== this.generation) return;
+              this.tweens.add({
+                targets: pic,
+                x: from.x,
+                y: from.y,
+                scale: startScale,
+                alpha: 0,
+                duration: REVEAL_SHRINK_MS,
+                ease: 'Sine.In',
+                onComplete: last ? () => this.endReveal(gen) : undefined,
+              });
+            },
+          });
+        },
+      });
+    });
+    // Safety net: whatever happens, the reveal is gone (and input free) by REVEAL_MS.
+    this.time.delayedCall(REVEAL_MS, () => this.endReveal(gen));
+  }
+
+  /** Remove the reveal now (finished, skipped or timed out). Does nothing when it belongs to an older action. */
+  private endReveal(gen: number): void {
+    if (gen !== this.generation) return;
+    this.generation++;
+    for (const child of [...this.revealLayer.list]) this.tweens.killTweensOf(child);
+    this.tweens.killTweensOf(this.revealLayer);
+    this.revealLayer.removeAll(true);
+    this.busy = false;
   }
 
   /** A gentle sideways shake for a creature that cannot merge. */

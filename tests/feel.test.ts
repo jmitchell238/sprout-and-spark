@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, type Rect } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -433,4 +433,71 @@ describe('fighter spacing', () => {
       }
     }
   }
+});
+
+describe('newlyFound', () => {
+  const hatch = (index: number, kind: string, level: number): BoardEvent => ({ type: 'hatch', index, kind, level, lucky: false });
+
+  it('collapses duplicates within one action', () => {
+    const r = newlyFound([hatch(0, 'fire', 1), hatch(1, 'fire', 1), hatch(2, 'fire', 1)], new Set());
+    expect(r).toEqual([{ kind: 'fire', level: 1, index: 0 }]);
+  });
+
+  it('leaves out creatures already found', () => {
+    const r = newlyFound([hatch(0, 'fire', 1), hatch(1, 'water', 1)], new Set(['fire:1']));
+    expect(r).toEqual([{ kind: 'water', level: 1, index: 1 }]);
+  });
+
+  it('follows event order and uses the landing cell for merges and mixes', () => {
+    const events: BoardEvent[] = [
+      { type: 'merge', from: 3, to: 4, kind: 'fire', level: 2, chain: false },
+      { type: 'mix', from: 5, to: 6, a: 'fire', b: 'water', kind: 'steam', level: 2 },
+      { type: 'merge', from: 4, to: 7, kind: 'fire', level: 3, chain: true },
+    ];
+    expect(newlyFound(events, new Set())).toEqual([
+      { kind: 'fire', level: 2, index: 4 },
+      { kind: 'steam', level: 2, index: 6 },
+      { kind: 'fire', level: 3, index: 7 },
+    ]);
+  });
+
+  it('ignores a rescue that only cleared a cell, but counts one that changed a creature', () => {
+    const cleared: BoardEvent = { type: 'rescue', index: 2, kind: 'air', level: 4, cleared: true };
+    const changed: BoardEvent = { type: 'rescue', index: 2, kind: 'air', level: 4, cleared: false };
+    expect(newlyFound([cleared], new Set())).toEqual([]);
+    expect(newlyFound([changed], new Set())).toEqual([{ kind: 'air', level: 4, index: 2 }]);
+  });
+
+  it('does not change the found set', () => {
+    const found = new Set<string>();
+    newlyFound([hatch(0, 'fire', 1)], found);
+    expect(found.size).toBe(0);
+  });
+});
+
+describe('revealLayout and timing', () => {
+  it('centers one creature', () => {
+    const r = revealLayout(1, 1600, 1200);
+    expect(r.points).toEqual([{ x: 800, y: 600 }]);
+    expect(r.size).toBeGreaterThan(300);
+  });
+
+  it('puts several in a centered row that fits the screen, capped at 6', () => {
+    const r = revealLayout(9, 1600, 1200);
+    expect(r.points).toHaveLength(REVEAL_MAX);
+    const first = r.points[0]!.x - r.size / 2;
+    const last = r.points[REVEAL_MAX - 1]!.x + r.size / 2;
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(last).toBeLessThanOrEqual(1600);
+    expect(first + last).toBeCloseTo(1600, 0);
+  });
+
+  it('shrinks as more are shown and handles zero', () => {
+    expect(revealLayout(6, 1600, 1200).size).toBeLessThan(revealLayout(2, 1600, 1200).size);
+    expect(revealLayout(0, 1600, 1200).points).toEqual([]);
+  });
+
+  it('fits in the time limit', () => {
+    expect(REVEAL_GROW_MS + REVEAL_BOUNCE_MS + REVEAL_SHRINK_MS).toBeLessThanOrEqual(REVEAL_MS);
+  });
 });
