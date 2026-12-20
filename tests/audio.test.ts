@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AudioBus } from '../src/audio/audio';
 import { TRACKS, eventsAt, loopSeconds, midiToFreq, parseNotes, stepSeconds, stepTime, trackForScene } from '../src/audio/music';
+import { chooseSource, clipRate, clipUrl, musicClip, parseManifest, sfxClip } from '../src/audio/clips';
 import { CUE_GAP, cueLength, cueVoices, mergeFreq, mergeMidi, shootBend, type Cue } from '../src/audio/sfx';
 
 const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page'];
@@ -84,5 +85,41 @@ describe('audio bus in Node', () => {
     expect(bus.track).toBe('battle');
     expect(bus.playing).toBeNull();
     bus.setSettings({ sound: false, music: false });
+  });
+});
+
+describe('recorded clips', () => {
+  const manifest = parseManifest({
+    sfx: { tap: { file: 'sfx/tap.mp3', gain: 0.8 }, bad: { gain: 1 }, loud: { file: 'sfx/loud.mp3', gain: 9 } },
+    music: { meadow: { file: 'music/meadow.mp3' } },
+  });
+  it('looks clips up and ignores bad entries', () => {
+    expect(sfxClip(manifest, 'tap')).toEqual({ file: 'sfx/tap.mp3', gain: 0.8 });
+    expect(sfxClip(manifest, 'merge')).toBeNull();
+    expect(musicClip(manifest, 'meadow')?.gain).toBe(1);
+    expect(musicClip(manifest, 'battle')).toBeNull();
+    expect(manifest.sfx['bad']).toBeUndefined();
+    expect(manifest.sfx['loud']?.gain).toBe(1);
+    expect(parseManifest(null)).toEqual({ sfx: {}, music: {} });
+    expect(parseManifest('x')).toEqual({ sfx: {}, music: {} });
+  });
+  it('raises merge speed from 1.0 to 1.6 with the level', () => {
+    expect(clipRate('merge', 1)).toBeCloseTo(1);
+    expect(clipRate('merge', 10)).toBeCloseTo(1.6);
+    for (let level = 1; level < 10; level++) expect(clipRate('mix', level + 1)).toBeGreaterThan(clipRate('mix', level));
+    expect(clipRate('merge', 99)).toBeCloseTo(1.6);
+    expect(clipRate('tap', 7)).toBe(1);
+    expect(clipRate('shoot', 0.7)).toBeCloseTo(0.7);
+    expect(clipRate('shoot', 0)).toBe(1);
+  });
+  it('falls back to the synth unless the clip is loaded', () => {
+    const entry = { file: 'sfx/tap.mp3', gain: 1 };
+    expect(chooseSource(entry, true)).toBe('clip');
+    expect(chooseSource(entry, false)).toBe('synth');
+    expect(chooseSource(null, true)).toBe('synth');
+  });
+  it('builds urls under the base path', () => {
+    expect(clipUrl('/sprout-and-spark/', 'sfx/tap.mp3')).toBe('/sprout-and-spark/audio/sfx/tap.mp3');
+    expect(clipUrl('/x', 'manifest.json')).toBe('/x/audio/manifest.json');
   });
 });

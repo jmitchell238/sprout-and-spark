@@ -25,4 +25,8 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 
 ## Sound and music
 
-All sound effects and music are synthesized in the browser by original code in `src/audio/` (WebAudio oscillators and hand-written note data). There are no audio files, no samples and no borrowed melodies.
+Sound effects are generated with ElevenLabs from our own prompts (`data/sounds.json`, `tools/make-sound.mjs`), original, and used under the account's terms. The synthesized fallbacks in `src/audio/` are original code (WebAudio oscillators and hand-written note data); the music is still this synthesized code (ElevenLabs Music needs a paid plan). There are no samples or borrowed melodies.
+
+| Asset | Files | Source | Date |
+|---|---|---|---|
+| Sound effects (16 cues) | `public/audio/sfx/*.mp3` | ElevenLabs Sound Effects, generated original, used under the account's terms | 2026-12-20 |

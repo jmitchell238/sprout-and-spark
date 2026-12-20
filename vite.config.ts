@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,json,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,json,webmanifest,woff2,mp3}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Only Vite's own hashed code files may skip the version check (same fix as Leafguard).
         dontCacheBustURLsMatching: /-[A-Za-z0-9_-]{8}\.(?:js|css)$/,

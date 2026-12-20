@@ -1,0 +1,25 @@
+{
+  "style": "soft, warm, cute, high-quality, gentle children's game sound, never loud, harsh or scary",
+  "sfx": [
+    { "id": "tap", "prompt": "a soft tiny wooden marimba tick, a single gentle pluck, cute", "duration": 0.5, "gain": 0.8 },
+    { "id": "drop", "prompt": "a soft round bubbly plop, a small toy set down on a cushion, cute", "duration": 0.6, "gain": 0.9 },
+    { "id": "merge", "prompt": "a warm happy glockenspiel chime with a tiny sparkle, a single bright rounded note, magical and cute", "duration": 1.2, "gain": 0.8 },
+    { "id": "mix", "prompt": "a sparkly magical two-tone chime with a soft bubbly swirl, whimsical, gentle", "duration": 1.5, "gain": 0.8 },
+    { "id": "champion", "prompt": "a short joyful little fanfare of glockenspiel and soft bells, triumphant but gentle, celebration for kids", "duration": 3, "gain": 0.8 },
+    { "id": "hatch", "prompt": "a soft egg shell crack followed by a round happy pop and a tiny sparkle, cute", "duration": 1.2, "gain": 0.9 },
+    { "id": "lucky", "prompt": "a shimmering golden sparkle, rising tinkling bells, magical and gentle", "duration": 1.5, "gain": 0.8 },
+    { "id": "sell", "prompt": "a few soft coins tumbling into a small wooden pot, gentle clinks", "duration": 1, "gain": 0.8 },
+    { "id": "buy", "prompt": "a soft bright coin clink and a happy little ding, cute shop sound", "duration": 0.8, "gain": 0.8 },
+    { "id": "nope", "prompt": "a soft low gentle boop, two friendly muted notes going down, not a harsh buzzer, kind", "duration": 0.7, "gain": 0.9 },
+    { "id": "shoot", "prompt": "a small soft magical whoosh, a gentle airy swoosh of a spell flying, cute", "duration": 0.6, "gain": 0.7 },
+    { "id": "hit", "prompt": "a soft round thump like a pillow bonk, cartoon gentle impact, cute", "duration": 0.5, "gain": 0.9 },
+    { "id": "win", "prompt": "a happy cheerful victory jingle with glockenspiel, marimba and soft bells, bouncy and warm for kids", "duration": 3, "gain": 0.8 },
+    { "id": "lose", "prompt": "a gentle warm descending three-note chime ending on a kind held note, comforting not sad", "duration": 2, "gain": 0.8 },
+    { "id": "button", "prompt": "a soft friendly wooden button click with a tiny rising chirp, cute", "duration": 0.5, "gain": 0.8 },
+    { "id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.8 }
+  ],
+  "music": [
+    { "id": "meadow", "prompt": "Gentle cozy instrumental children's adventure music: warm acoustic guitar, soft marimba and glockenspiel, light strings, calm and sunny, relaxed 92 bpm, seamless loop, no vocals, no drums build-up, not intense", "lengthMs": 75000, "gain": 1 },
+    { "id": "battle", "prompt": "Playful bouncy upbeat cartoon adventure instrumental: pizzicato strings, marimba, glockenspiel, light hand percussion, cheerful and energetic but friendly, around 112 bpm, seamless loop, no vocals, not intense or scary", "lengthMs": 75000, "gain": 1 }
+  ]
+}

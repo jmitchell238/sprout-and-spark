@@ -1,6 +1,7 @@
-/** Sound and music made in the browser. Nothing plays until the first tap (iPad rule). No audio files. */
+/** Sound and music. Recorded clips (public/audio) play when they are loaded; the synth cues and tunes are the fallback. Nothing plays until the first tap (iPad rule). */
 import { eventsAt, midiToFreq, stepSeconds, trackForScene, TRACKS, type NoteEvent, type Track, type TrackId } from './music';
 import { CUE_GAP, playCue, type Cue } from './sfx';
+import { chooseSource, clipRate, clipUrl, EMPTY_MANIFEST, musicClip, parseManifest, sfxClip, type ClipManifest } from './clips';
 
 export type { Cue } from './sfx';
 export type { TrackId } from './music';
@@ -16,6 +17,8 @@ const FADE = 0.8;
 interface Running {
   id: TrackId;
   track: Track;
+  /** Set when a recorded loop is playing instead of the synth tune. */
+  source?: AudioBufferSourceNode;
   gain: GainNode;
   step: number;
   next: number;
@@ -31,6 +34,9 @@ export class AudioBus {
   private readonly lastPlayed = new Map<Cue, number>();
   private soundOn = true;
   private musicOn = true;
+  private manifest: ClipManifest = EMPTY_MANIFEST;
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly loading = new Set<string>();
   unlocked = false;
 
   /** The track the game asked for (it sounds only while Music is on and the first tap has happened). */
@@ -70,6 +76,7 @@ export class AudioBus {
       this.fxGain.connect(this.ctx.destination);
       this.unlocked = true;
       this.syncMusic();
+      void this.loadManifest();
     } catch {
       this.ctx = null;
       this.unlocked = false;
@@ -112,6 +119,23 @@ export class AudioBus {
         if (ctx.currentTime - last < gap) return;
         this.lastPlayed.set(cue, ctx.currentTime);
       }
+      const entry = sfxClip(this.manifest, cue);
+      const buffer = this.buffers.get(`sfx:${cue}`);
+      if (entry && chooseSource(entry, !!buffer) === 'clip' && buffer) {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buffer;
+        src.playbackRate.value = clipRate(cue, arg);
+        gain.gain.value = entry.gain;
+        src.connect(gain);
+        gain.connect(this.fxGain);
+        src.onended = () => {
+          src.disconnect();
+          gain.disconnect();
+        };
+        src.start();
+        return;
+      }
       playCue(ctx, this.fxGain, cue, arg);
     } catch {
       // A refused sound must not stop the game.
@@ -132,12 +156,14 @@ export class AudioBus {
   private retire(run: Running, immediate: boolean): void {
     clearInterval(run.timer);
     this.running = null;
+    const source = run.source;
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
     run.gain.gain.cancelScheduledValues(now);
     if (immediate) {
       run.gain.gain.setValueAtTime(0, now);
+      stopSource(source);
       run.gain.disconnect();
       return;
     }
@@ -146,6 +172,7 @@ export class AudioBus {
     setTimeout(
       () => {
         try {
+          stopSource(source);
           run.gain.disconnect();
         } catch {
           // already gone
@@ -167,9 +194,95 @@ export class AudioBus {
     gain.gain.linearRampToValueAtTime(1, begin + FADE);
     gain.connect(out);
     const run: Running = { id, track, gain, step: 0, next: begin, timer: 0 as unknown as Running['timer'] };
-    run.timer = setInterval(() => this.pump(run), TIMER_MS);
     this.running = run;
+    const entry = musicClip(this.manifest, id);
+    const buffer = this.buffers.get(`music:${id}`);
+    if (entry && chooseSource(entry, !!buffer) === 'clip' && buffer) {
+      this.startLoop(run, buffer, entry.gain);
+      return;
+    }
+    run.timer = setInterval(() => this.pump(run), TIMER_MS);
     this.pump(run);
+    // The recording may still be loading: take it over when it arrives.
+    if (entry) void this.fetchBuffer(`music:${id}`, entry.file).then(() => this.swapToLoop(run));
+  }
+
+  private startLoop(run: Running, buffer: AudioBuffer, level: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const source = ctx.createBufferSource();
+    const trim = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    trim.gain.value = level;
+    source.connect(trim);
+    trim.connect(run.gain);
+    run.source = source;
+    source.start();
+  }
+
+  /** The synth tune was started while the recording loaded; switch over once it is ready. */
+  private swapToLoop(run: Running): void {
+    if (this.running !== run || run.source) return;
+    const buffer = this.buffers.get(`music:${run.id}`);
+    const entry = musicClip(this.manifest, run.id);
+    if (!buffer || !entry) return;
+    clearInterval(run.timer);
+    // Fade the synth voices out by replacing the gain bus and fading the loop in.
+    const ctx = this.ctx;
+    const out = this.musicGain;
+    if (!ctx || !out) return;
+    const old = run.gain;
+    const now = ctx.currentTime;
+    old.gain.cancelScheduledValues(now);
+    old.gain.setValueAtTime(old.gain.value, now);
+    old.gain.linearRampToValueAtTime(0, now + FADE);
+    setTimeout(() => {
+      try {
+        old.disconnect();
+      } catch {
+        // already gone
+      }
+    }, (FADE + 0.3) * 1000);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + FADE);
+    gain.connect(out);
+    run.gain = gain;
+    this.startLoop(run, buffer, entry.gain);
+  }
+
+  /** Fetch manifest.json after the first tap. A missing or broken one leaves the synth in charge. */
+  private async loadManifest(): Promise<void> {
+    try {
+      const res = await fetch(clipUrl(baseUrl(), 'manifest.json'));
+      if (!res.ok) return;
+      this.manifest = parseManifest(await res.json());
+    } catch {
+      return;
+    }
+    for (const [id, entry] of Object.entries(this.manifest.sfx)) if (entry) void this.fetchBuffer(`sfx:${id}`, entry.file);
+    const want = this.musicOn ? this.wanted : null;
+    if (want) {
+      const entry = musicClip(this.manifest, want);
+      if (entry) void this.fetchBuffer(`music:${want}`, entry.file).then(() => this.running && this.swapToLoop(this.running));
+    }
+  }
+
+  private async fetchBuffer(key: string, file: string): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx || this.buffers.has(key) || this.loading.has(key)) return;
+    this.loading.add(key);
+    try {
+      const res = await fetch(clipUrl(baseUrl(), file));
+      if (!res.ok) return;
+      const data = await res.arrayBuffer();
+      this.buffers.set(key, await ctx.decodeAudioData(data));
+    } catch {
+      // A missing or undecodable clip: the synth keeps playing.
+    } finally {
+      this.loading.delete(key);
+    }
   }
 
   /** Schedule every step that starts in the next quarter second. */
@@ -216,6 +329,19 @@ export class AudioBus {
     osc.start(at);
     osc.stop(at + dur + 0.02);
   }
+}
+
+function stopSource(source: AudioBufferSourceNode | undefined): void {
+  try {
+    source?.stop();
+    source?.disconnect();
+  } catch {
+    // already stopped
+  }
+}
+
+function baseUrl(): string {
+  return (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 }
 
 function isHidden(): boolean {

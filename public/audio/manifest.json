@@ -1,0 +1,85 @@
+{
+  "sfx": {
+    "tap": {
+      "file": "sfx/tap.mp3",
+      "gain": 0.8,
+      "bytes": 8820
+    },
+    "drop": {
+      "file": "sfx/drop.mp3",
+      "gain": 0.9,
+      "bytes": 10492
+    },
+    "merge": {
+      "file": "sfx/merge.mp3",
+      "gain": 0.8,
+      "bytes": 20105
+    },
+    "mix": {
+      "file": "sfx/mix.mp3",
+      "gain": 0.8,
+      "bytes": 24702
+    },
+    "champion": {
+      "file": "sfx/champion.mp3",
+      "gain": 0.8,
+      "bytes": 48944
+    },
+    "hatch": {
+      "file": "sfx/hatch.mp3",
+      "gain": 0.9,
+      "bytes": 20105
+    },
+    "lucky": {
+      "file": "sfx/lucky.mp3",
+      "gain": 0.8,
+      "bytes": 24702
+    },
+    "sell": {
+      "file": "sfx/sell.mp3",
+      "gain": 0.8,
+      "bytes": 17179
+    },
+    "buy": {
+      "file": "sfx/buy.mp3",
+      "gain": 0.8,
+      "bytes": 13835
+    },
+    "nope": {
+      "file": "sfx/nope.mp3",
+      "gain": 0.9,
+      "bytes": 12163
+    },
+    "shoot": {
+      "file": "sfx/shoot.mp3",
+      "gain": 0.7,
+      "bytes": 10492
+    },
+    "hit": {
+      "file": "sfx/hit.mp3",
+      "gain": 0.9,
+      "bytes": 8820
+    },
+    "win": {
+      "file": "sfx/win.mp3",
+      "gain": 0.8,
+      "bytes": 48944
+    },
+    "lose": {
+      "file": "sfx/lose.mp3",
+      "gain": 0.8,
+      "bytes": 33061
+    },
+    "button": {
+      "file": "sfx/button.mp3",
+      "gain": 0.8,
+      "bytes": 8820
+    },
+    "page": {
+      "file": "sfx/page.mp3",
+      "gain": 0.8,
+      "bytes": 13835
+    }
+  },
+  "music": {}
+}
