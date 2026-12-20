@@ -9,6 +9,8 @@ import { fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
 import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeProjectile } from '../projectiles';
+import { audioBus } from '../../audio/audio';
+import { shootBend } from '../../audio/sfx';
 
 export interface FightSceneData {
   /** The player's creatures in board cell order (this is the sim's team order). */
@@ -101,6 +103,7 @@ export class FightScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
+    audioBus.enterScene('Fight');
     this.data_ = this.registry.get('data') as GameData;
     this.mode = 'fight';
     this.introDone = false;
@@ -121,7 +124,10 @@ export class FightScene extends Phaser.Scene {
     this.starText = this.add.text(0, 0, String(this.stars), { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#ffffff', fontStyle: 'bold', stroke: '#5d4037', strokeThickness: 8 }).setOrigin(0, 0.5);
     this.skip = this.buildSkip();
     this.skip.setInteractive({ useHandCursor: true });
-    this.skip.on('pointerdown', () => this.onSkip());
+    this.skip.on('pointerdown', () => {
+      audioBus.play('button');
+      this.onSkip();
+    });
     this.buildFighters();
     this.layout();
     this.schedule();
@@ -359,6 +365,7 @@ export class FightScene extends Phaser.Scene {
     const style = projectileStyle(attacker.kind, hybrid?.parents);
     const timing = attackTiming(dist, style.shape === 'bolt');
     const gen = this.generation;
+    const shotBend = shootBend(attacker.kind);
     if (!attacker.down) {
       const id = ++attacker.lunge;
       const back = attacker.side === 'player' ? -1 : 1; // toward its own side
@@ -385,6 +392,7 @@ export class FightScene extends Phaser.Scene {
     }
     this.time.delayedCall(timing.windupMs, () => {
       if (gen !== this.generation) return;
+      audioBus.play('shoot', shotBend);
       this.shoot(attacker, target, style, timing.flightMs, gen, () => this.impact(attacker, target, style, ev, attackMs));
     });
   }
@@ -455,6 +463,7 @@ export class FightScene extends Phaser.Scene {
 
   /** The shot has landed: health drops, the target shakes and flashes, and an element-coloured burst goes off. */
   private impact(attacker: Fighter, target: Fighter, style: ProjectileStyle, ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
+    audioBus.play('hit');
     target.hp -= ev.damage;
     this.updateBar(target);
     if (!target.down) {
@@ -622,6 +631,7 @@ export class FightScene extends Phaser.Scene {
     this.mode = 'result';
     const gen = this.generation;
     const win = this.fightData.fight.result === 'win';
+    audioBus.play(win ? 'win' : 'lose');
     if (win) {
       // Fighters take a step back so the stars are the main thing on screen.
       this.tweens.add({ targets: this.fighterLayer, alpha: 0.35, duration: 250 });
@@ -712,6 +722,7 @@ export class FightScene extends Phaser.Scene {
     this.generation++;
     const result = this.fightData.fight.result;
     const board = this.scene.get('Board');
+    audioBus.setTrack('meadow');
     this.scene.stop();
     this.scene.resume('Board');
     board.events.emit('fight-done', result);

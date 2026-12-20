@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import { makeUiImage } from './art';
 import { INK } from './draw';
 import type { Rect } from './feel';
+import { audioBus } from '../audio/audio';
 
 export const CREAM = 0xfff3d6;
 export const WOOD_HOLE = 0x8d5a3b;
@@ -148,7 +149,10 @@ export function makeIconButton(scene: Phaser.Scene, rect: Rect, icon: IconDraw, 
   box.setInteractive({ useHandCursor: true });
   box.on('pointerdown', () => {
     scene.tweens.add({ targets: box, scale: 1.1, duration: 80, yoyo: true });
-    scene.time.delayedCall(90, onTap);
+    scene.time.delayedCall(90, () => {
+      audioBus.play('button');
+      onTap();
+    });
   });
   return box;
 }

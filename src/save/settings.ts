@@ -1,4 +1,5 @@
 import { storageKey } from './keys';
+import { audioBus } from '../audio/audio';
 
 /** Device settings for the grown-up and the kids' sound switches. Kept apart from every player's save. */
 export interface Settings {
@@ -73,6 +74,6 @@ export function settingsNow(): Settings {
 export function toggleSetting(name: SettingName): Settings {
   current = toggled(settingsNow(), name);
   storeSettings(browserStorage(), current);
-  // TODO(sound bead): tell the audio layer (src/audio) that sound or music was switched here.
+  audioBus.setSettings(current);
   return current;
 }

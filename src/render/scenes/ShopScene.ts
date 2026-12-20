@@ -12,6 +12,7 @@ import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, hasCreatureArt
 import { WORLD_H } from '../feel';
 import { shopLayout, SHOP_BG_H, SHOP_BG_W, type ShopLayout } from '../shop';
 import type { ShopBuyData } from './BoardScene';
+import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
 const WOOD_EDGE = 0x8d5a3b;
@@ -61,6 +62,7 @@ export class ShopScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
+    audioBus.enterScene('Shop');
     this.data_ = this.registry.get('data') as GameData;
     this.rules = rulesFromData(this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
@@ -342,19 +344,23 @@ export class ShopScene extends Phaser.Scene {
   private onCard(item: ShopItem, card: Phaser.GameObjects.Container): void {
     if (this.busy || this.leaving) return;
     if (this.full) {
+      audioBus.play('nope');
       this.shake(card);
       return;
     }
     if (this.saved.coins < item.price) {
+      audioBus.play('nope');
       this.shake(card);
       return;
     }
     const result = buy(this.board, this.saved.coins, item, this.rng, this.saved.best, this.rules);
     if (result.refused) {
+      audioBus.play('nope');
       this.shake(card);
       return;
     }
     this.busy = true;
+    audioBus.play('buy');
     const foundBefore = [...this.saved.found];
     const found = new Set(foundBefore);
     for (const made of creaturesMade(result.events)) found.add(`${made.kind}:${made.level}`);
@@ -418,6 +424,7 @@ export class ShopScene extends Phaser.Scene {
   private async goBack(): Promise<void> {
     if (this.leaving || this.busy) return;
     this.leaving = true;
+    audioBus.play('button');
     this.scene.start('Board', { save: this.saved });
   }
 }

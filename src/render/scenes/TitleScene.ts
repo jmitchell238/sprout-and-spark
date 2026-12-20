@@ -11,6 +11,7 @@ import { WORLD_H } from '../feel';
 import { startPlayer } from '../play';
 import { pickLayout, titleLayout, FACE_BTN, PICK_BTN } from '../title';
 import { drawCross, drawGear, drawHouse, drawPlay, makeIconButton } from '../ui';
+import { audioBus } from '../../audio/audio';
 
 /** Same ring proportions as the board's face button. */
 const RING_PER_FACE = 1.22;
@@ -54,6 +55,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     setSafe(true);
+    audioBus.enterScene('Title');
     this.data_ = this.registry.get('data') as GameData;
     this.store = this.registry.get('saveStore') as SaveStore;
     this.locked = false;
@@ -148,6 +150,7 @@ export class TitleScene extends Phaser.Scene {
     box.setInteractive({ useHandCursor: true });
     box.on('pointerdown', () => {
       if (this.locked) return;
+      audioBus.play('button');
       this.tweens.add({ targets: box, scale: 1.12, duration: 80, yoyo: true });
       this.time.delayedCall(90, onTap);
     });
@@ -164,7 +167,9 @@ export class TitleScene extends Phaser.Scene {
     box.setSize(r.w, r.h);
     box.setInteractive({ useHandCursor: true });
     box.on('pointerdown', () => {
-      if (!this.locked) this.time.delayedCall(0, onTap);
+      if (this.locked) return;
+      audioBus.play('button');
+      this.time.delayedCall(0, onTap);
     });
     return box;
   }

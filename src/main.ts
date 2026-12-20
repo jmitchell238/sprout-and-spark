@@ -11,6 +11,8 @@ import { DebugScene } from './render/scenes/DebugScene';
 import { gameSave } from './save/device';
 import { startUpdates } from './platform/update';
 import { fitScale, watchScreenShape } from './render/scale';
+import { installAudio } from './audio/audio';
+import { settingsNow } from './save/settings';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -21,6 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, ShopScene, SettingsScene, DebugScene],
 };
 
+installAudio(settingsNow());
 const game = new Phaser.Game(config);
 watchScreenShape(game);
 // Dev server only: lets browser checks find where things are on screen. Not in the build.

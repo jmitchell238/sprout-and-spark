@@ -6,6 +6,7 @@ import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type Book
 import { creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
+import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
 const SILHOUETTE = 0x3e2723;
@@ -43,6 +44,7 @@ export class BookScene extends Phaser.Scene {
     this.found = new Set(this.saved.found);
     this.champions = new Set(this.saved.champions);
     this.pageIndex = 0;
+    audioBus.enterScene('Book');
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM);
     this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_H);
@@ -107,6 +109,7 @@ export class BookScene extends Phaser.Scene {
   private async goBack(): Promise<void> {
     if (this.leaving) return;
     this.leaving = true;
+    audioBus.play('button');
     this.scene.start('Board', { save: this.saved });
   }
 
@@ -123,6 +126,7 @@ export class BookScene extends Phaser.Scene {
 
   private setPage(i: number): void {
     if (i === this.pageIndex) return;
+    audioBus.play('page');
     this.pageIndex = i;
     this.render();
   }

@@ -9,6 +9,7 @@ import { makeBackground, fitBackground } from '../art';
 import { FACE_ART, GOLD, GOLD_EDGE, INK, makeCreatureArt, makeFaceArt, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 import { MAP_TAP_SLOP, clampScroll, mapNodes, mapScrollFor, mapWorldWidth, type MapNode } from '../map';
+import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
 const BACK = { x: 85, y: 80, w: 130, h: 130 };
@@ -42,6 +43,7 @@ export class MapScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
+    audioBus.enterScene('Map');
     this.data_ = this.registry.get('data') as GameData;
     this.rules = rulesFromData(this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
@@ -234,6 +236,7 @@ export class MapScene extends Phaser.Scene {
 
   private tapNode(node: MapNode): void {
     const view = this.nodeViews.get(node.level);
+    audioBus.play('button');
     if (node.state === 'current') {
       this.leaving = true;
       if (view) this.tweens.add({ targets: view, scale: 1.15, duration: 90, yoyo: true });
@@ -250,6 +253,7 @@ export class MapScene extends Phaser.Scene {
   private async goBack(): Promise<void> {
     if (this.leaving) return;
     this.leaving = true;
+    audioBus.play('button');
     this.scene.start('Board', { save: this.saved });
   }
 }

@@ -7,6 +7,7 @@ import { fitBackground, makeBackground, makeUiSlice } from '../art';
 import { WORLD_H } from '../feel';
 import { settingsLayout } from '../settings';
 import { CREAM, drawCross, drawFaces, drawNote, drawSlashBadge, drawSpeaker, drawTickBadge, makeIconButton, type IconDraw } from '../ui';
+import { audioBus } from '../../audio/audio';
 
 const FRAME_MARGIN = 120;
 const FRAME_SCALE = 0.6;
@@ -42,6 +43,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
+    audioBus.enterScene('Settings');
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
     this.paintedBg = makeBackground(this, this.from === 'Board' ? 'board' : 'title', this.scale.width, WORLD_H);

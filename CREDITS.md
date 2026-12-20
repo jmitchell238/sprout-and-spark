@@ -22,3 +22,7 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Coin pot and market stall | `ui/pot.png`, `ui/stall.png` | `art/gen/ui_shop.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-20 |
 | Title screen meadow | `bg/title.jpg` | `art/gen/bg_title.png` | Generated with an AI image model (Figma image generator), original; resized to 1600 px wide JPEG | 2026-12-20 |
 | Shop stall | `bg/shop.jpg` | `art/gen/bg_shop.png` | Generated with an AI image model (Figma generate_image, gpt-image-2.5-flare), original; resized to 1600x900 JPEG | 2026-12-20 |
+
+## Sound and music
+
+All sound effects and music are synthesized in the browser by original code in `src/audio/` (WebAudio oscillators and hand-written note data). There are no audio files, no samples and no borrowed melodies.

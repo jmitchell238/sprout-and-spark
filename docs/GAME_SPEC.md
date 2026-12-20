@@ -129,11 +129,19 @@ Boot always shows the **title screen** (`TitleScene`); there is no separate play
 
 ### Settings
 
-A wordless wooden panel (opened from the title gear or the board gear). Three big round buttons: **faces** (switch player: goes to the title screen), **speaker** (sound on/off) and **note** (music on/off), each with a green tick (on) or a red slash (off). X closes it (back to where it was opened). The switches are stored on the device under their own key (`src/save/settings.ts`), apart from every player's save. There is no sound yet; a TODO in `toggleSetting` is where the sound bead hooks in.
+A wordless wooden panel (opened from the title gear or the board gear). Three big round buttons: **faces** (switch player: goes to the title screen), **speaker** (sound on/off) and **note** (music on/off), each with a green tick (on) or a red slash (off). X closes it (back to where it was opened). The switches are stored on the device under their own key (`src/save/settings.ts`), apart from every player's save. `toggleSetting` tells the audio layer at once (see Sound).
 
 ### Grown-up debug menu
 
 Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
+
+## 10c. Sound
+
+All sound and music is made in the browser with WebAudio (`src/audio/`): no audio files, no outside melodies. Nothing plays until the first tap (iPad rule); the audio context is resumed when the page comes back to the front and sleeps while it is hidden. The **sound** switch mutes the effects; the **music** switch stops or starts the music at once. Both are read from the stored settings at start.
+
+- **Music.** Two original soft music-box tunes of 16 bars: `meadow` (slow, sunny) for Title, Board, Shop, Book, Map and Settings, and a bouncier `battle` for the fight. A change of tune crossfades; moving between scenes that share a tune does not restart it.
+- **Cues** (short and soft): tap/pick-up, drop, merge (pitch rises with the result level 1 to 10), mix (sparkly two-tone), champion fanfare, egg hatch (crack and pop), lucky sparkle, buy (coin clink), sell (coins into the pot), not-enough/full/no-match (soft low boop), fight shot (light whoosh, bent per element), hit (soft thump), fight win (happy jingle), fight lose (gentle descending), menu button, book page turn.
+- The pure parts (notes to frequency, merge pitch per level, step timing, the scene to tune map) are tested in `tests/audio.test.ts`.
 
 ## 11. Kid rules
 

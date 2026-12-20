@@ -73,6 +73,7 @@ import {
 } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { drawGear, makeDisc } from '../ui';
+import { audioBus } from '../../audio/audio';
 
 const EGG_R = 150;
 /** Wooden frame picture: untouched border (picture pixels, plank plus leafy corner block) and the scale it is drawn at. The plank is about 80 px thick in the picture. */
@@ -381,6 +382,7 @@ export class BoardScene extends Phaser.Scene {
       // Same path as tapping the sword; a beat later so the board is on screen first.
       this.time.delayedCall(250, () => this.onSword());
     }
+    audioBus.enterScene('Board');
     this.events.once('shutdown', () => {
       this.swordPulse = null;
       this.scale.off('resize', this.onResize, this);
@@ -553,7 +555,10 @@ export class BoardScene extends Phaser.Scene {
     this.faceButton = this.add.container(0, 0, this.faceRing ? [this.faceRing, this.faceScaler] : [this.faceScaler]);
     this.faceButton.setSize(FACE_ART, FACE_ART);
     this.faceButton.setInteractive({ useHandCursor: true });
-    this.faceButton.on('pointerdown', () => void this.onFace());
+    this.faceButton.on('pointerdown', () => {
+      audioBus.play('button');
+      void this.onFace();
+    });
   }
 
   /** Face tap: settle the pictures, write the save, then show the title screen (which holds every player's face and the "+"). */
@@ -575,7 +580,10 @@ export class BoardScene extends Phaser.Scene {
     this.gearButton = this.add.container(0, 0, [makeDisc(this, r), g]);
     this.gearButton.setSize(r, r);
     this.gearButton.setInteractive({ useHandCursor: true });
-    this.gearButton.on('pointerdown', () => void this.onGear());
+    this.gearButton.on('pointerdown', () => {
+      audioBus.play('button');
+      void this.onGear();
+    });
   }
 
   /** Gear tap: settle the pictures, write the save, then open settings (its X comes back here with the same save). */
@@ -596,7 +604,10 @@ export class BoardScene extends Phaser.Scene {
     this.bookButton = this.add.container(0, 0, [this.bookScaler]);
     this.bookButton.setSize(BOOK_ART, BOOK_ART);
     this.bookButton.setInteractive({ useHandCursor: true });
-    this.bookButton.on('pointerdown', () => void this.onBook());
+    this.bookButton.on('pointerdown', () => {
+      audioBus.play('button');
+      void this.onBook();
+    });
   }
 
   /** Book tap: settle the pictures, write the save, then open the book with what this player has found. */
@@ -617,7 +628,10 @@ export class BoardScene extends Phaser.Scene {
     this.mapButton = this.add.container(0, 0, [this.mapScaler]);
     this.mapButton.setSize(MAP_ART, MAP_ART);
     this.mapButton.setInteractive({ useHandCursor: true });
-    this.mapButton.on('pointerdown', () => void this.onMap());
+    this.mapButton.on('pointerdown', () => {
+      audioBus.play('button');
+      void this.onMap();
+    });
   }
 
   /** Map tap: settle the pictures, write the save, then open the level map with this player's progress. */
@@ -638,7 +652,10 @@ export class BoardScene extends Phaser.Scene {
     this.shopButton = this.add.container(0, 0, [this.shopScaler]);
     this.shopButton.setSize(SHOP_ART, SHOP_ART);
     this.shopButton.setInteractive({ useHandCursor: true });
-    this.shopButton.on('pointerdown', () => void this.onShop());
+    this.shopButton.on('pointerdown', () => {
+      audioBus.play('button');
+      void this.onShop();
+    });
   }
 
   /** Shop tap: settle the pictures, write the save, then open the shop with this player's coins and collection. */
@@ -725,6 +742,7 @@ export class BoardScene extends Phaser.Scene {
   /** Sword tap: fight the next enemy team with the creatures on the board. The board itself is never changed by a fight. */
   private onSword(): void {
     if (this.drag) return;
+    audioBus.play('button');
     this.settle();
     this.tweens.killTweensOf(this.swordButton);
     this.swordPulse = null;
@@ -858,6 +876,7 @@ export class BoardScene extends Phaser.Scene {
     const land = (): void => {
       if (gen !== this.generation) return;
       this.destroyView(from);
+      audioBus.play('sell');
       this.tweens.add({ targets: this.jarButton, scaleX: 1.15, scaleY: 0.9, duration: 90, yoyo: true });
       this.flyCoins(jar.x, jar.y - jar.h * 0.2, ev.coins, () => this.gate(gen));
     };
@@ -1108,6 +1127,7 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     if (emptyCount(this.board) === 0) {
+      audioBus.play('nope');
       this.tweens.add({ targets: this.eggButton, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.eggButton.setAngle(0) });
       return;
     }
@@ -1123,6 +1143,7 @@ export class BoardScene extends Phaser.Scene {
     if (this.drag) return; // only one finger drags at a time
     this.settle();
     if (!this.board.cells[index]) return; // empty cell: nothing
+    audioBus.play('tap');
     const center = cellCenter(this.layout, index);
     this.drag = {
       pointerId: pointer.id,
@@ -1212,6 +1233,7 @@ export class BoardScene extends Phaser.Scene {
     }
     const { x, y } = cellCenter(this.layout, to);
     this.busy = true;
+    audioBus.play('drop');
     const gen = ++this.generation;
     this.tweens.add({
       targets: view.container,
@@ -1251,6 +1273,7 @@ export class BoardScene extends Phaser.Scene {
     if (!piece) return;
     const result = tapMerge(this.board, index, this.rules);
     if (result.events.length === 0) {
+      audioBus.play('nope');
       this.shake(index);
       return;
     }
@@ -1318,6 +1341,7 @@ export class BoardScene extends Phaser.Scene {
     });
     const crown = (): void => {
       if (!alive()) return;
+      audioBus.play('champion');
       pair.forEach((pic) => pic.destroy());
       this.sparkleBurst(target.x, target.y, cell * 1.4, layer);
       const burst = this.add.star(target.x, target.y, 12, radius * 0.8, radius * 2, 0xffd600, 0.45);
@@ -1375,6 +1399,8 @@ export class BoardScene extends Phaser.Scene {
     const pop = (): void => {
       if (!alive()) return;
       egg.destroy();
+      audioBus.play('hatch');
+      if (lucky) audioBus.play('lucky');
       if (!eggPic) this.shellHalves(x, y, c, fill, edge, t.pop);
       else if (!lucky) this.sparkleBurst(x, y, c * 0.6);
       this.destroyView(step.index);
@@ -1465,9 +1491,9 @@ export class BoardScene extends Phaser.Scene {
     const hopper = this.views.get(step.from);
     const last = i === hops.length - 1;
     const duration = durations[i]!;
-    // Sound hook: pitch could rise with `i` here (separate bead).
     const land = (): void => {
       if (gen !== this.generation) return;
+      audioBus.play(step.mix ? 'mix' : 'merge', step.level);
       this.destroyView(step.from);
       this.destroyView(step.to);
       const view = this.makeView(step.to, { kind: step.kind, level: step.level });
