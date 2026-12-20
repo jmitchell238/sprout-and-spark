@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setSafe } from '../../platform/update';
 import type { Creature, GameData } from '../../data/schema';
 import {
   canTap,
@@ -177,7 +178,15 @@ export class BoardScene extends Phaser.Scene {
   private views = new Map<number, PieceView>();
   private drag: DragState | null = null;
   /** True while a merge, hatch or snap-back animation is still running. */
-  private busy = false;
+  private busyNow = false;
+  /** Busy also tells the update check: a waiting new version is only switched on while the board is idle. */
+  private get busy(): boolean {
+    return this.busyNow;
+  }
+  private set busy(value: boolean) {
+    this.busyNow = value;
+    setSafe(!value);
+  }
   /** Bumped whenever running animations are thrown away, so their late callbacks do nothing. */
   private generation = 0;
 
@@ -432,6 +441,7 @@ export class BoardScene extends Phaser.Scene {
   /** The fight scene is gone and the board is running again: hand out the reward and save. */
   private onFightDone(result: 'win' | 'tooWeak'): void {
     this.settle();
+    setSafe(!this.busy); // the fight scene marked it unsafe
     if (result === 'win') {
       this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: this.saved.fightLevel + 1 };
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { Piece } from '../../sim/board';
 import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
@@ -75,6 +76,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   create(): void {
+    setSafe(false);
     this.data_ = this.registry.get('data') as GameData;
     this.mode = 'fight';
     this.introDone = false;

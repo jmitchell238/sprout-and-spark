@@ -6,6 +6,7 @@ import { FightScene } from './render/scenes/FightScene';
 import { BootScene } from './render/scenes/BootScene';
 import { PickerScene } from './render/scenes/PickerScene';
 import { gameSave } from './save/device';
+import { startUpdates } from './platform/update';
 import { fitScale, watchScreenShape } from './render/scale';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -30,3 +31,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushSave();
 });
 window.addEventListener('pagehide', flushSave);
+
+// Pick up new versions by themselves (switched on only at a safe moment, see src/platform/update.ts).
+startUpdates();

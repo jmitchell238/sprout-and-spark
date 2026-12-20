@@ -18,6 +18,8 @@ export default defineConfig({
   },
   plugins: [
     VitePWA({
+      // 'prompt' stops the plugin from reloading on its own: src/platform/update.ts calls registerSW, learns of a waiting
+      // version through onNeedRefresh, and only switches it on (flush the save, then reload) when a scene says it is safe.
       registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon-180.png'],
       manifest: {

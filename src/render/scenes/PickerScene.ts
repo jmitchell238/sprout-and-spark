@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { Player, PlayerFace } from '../../save/profiles';
 import { MAX_PLAYERS, PLAYER_FACES, canAddPlayer } from '../../save/profiles';
@@ -45,6 +46,7 @@ export class PickerScene extends Phaser.Scene {
   }
 
   create(): void {
+    setSafe(true);
     this.data_ = this.registry.get('data') as GameData;
     this.store = this.registry.get('saveStore') as SaveStore;
     this.locked = false;

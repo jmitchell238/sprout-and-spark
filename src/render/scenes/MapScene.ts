@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
@@ -38,6 +39,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
+    setSafe(false);
     this.data_ = this.registry.get('data') as GameData;
     this.rules = rulesFromData(this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;

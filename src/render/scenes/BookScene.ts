@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
 import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
@@ -35,6 +36,7 @@ export class BookScene extends Phaser.Scene {
   }
 
   create(): void {
+    setSafe(false);
     this.data_ = this.registry.get('data') as GameData;
     this.pages = bookPages(this.data_);
     this.found = new Set(this.saved.found);
