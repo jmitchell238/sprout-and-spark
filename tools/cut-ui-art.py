@@ -1,0 +1,103 @@
+"""Cuts the painted UI sheets in art/gen/ into public/assets/ui/*.png (transparent).
+
+The sheets come back flat on white. White touching the border is keyed out; for the frame and the gold ring
+the enclosed white middle is flooded out too (seeded at the piece centre).
+  ui_frame.png  -> frame.png  (square wooden tray, used as a nine-slice)
+  ui_props2.png -> tile.png, button.png, nest.png, ring.png  (one row of four)
+  ui_bars.png   -> ribbon.png, shelf.png  (two rows)
+"""
+import os
+from collections import deque
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GEN = os.path.join(ROOT, 'art', 'gen')
+OUT = os.path.join(ROOT, 'public', 'assets', 'ui')
+
+
+def white_mask(a):
+    return (a.min(axis=2) > 226) | ((a.min(axis=2) > 205) & (a.max(axis=2) - a.min(axis=2) < 20))
+
+
+def flood(near, seeds):
+    h, w = near.shape
+    bg = np.zeros_like(near)
+    q = deque(seeds)
+    while q:
+        y, x = q.popleft()
+        if 0 <= y < h and 0 <= x < w and near[y, x] and not bg[y, x]:
+            bg[y, x] = True
+            q.extend([(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)])
+    return bg
+
+
+def key(im, centres=()):
+    a = np.asarray(im.convert('RGB')).astype(int)
+    near = white_mask(a)
+    h, w = near.shape
+    seeds = [(0, x) for x in range(w)] + [(h - 1, x) for x in range(w)] + [(y, 0) for y in range(h)] + [(y, w - 1) for y in range(h)]
+    seeds += [(int(cy), int(cx)) for cx, cy in centres]
+    bg = flood(near, seeds)
+    alpha = Image.fromarray(np.where(bg, 0, 255).astype('uint8'), 'L').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.0))
+    out = im.convert('RGBA')
+    out.putalpha(alpha)
+    return out
+
+
+def runs(occ, min_len=8):
+    out, s = [], None
+    for i, o in enumerate(list(occ) + [False]):
+        if o and s is None:
+            s = i
+        if not o and s is not None:
+            if i - s > min_len:
+                out.append((s, i))
+            s = None
+    return out
+
+
+def trim(im):
+    return im.crop(im.getchannel('A').point(lambda v: 255 if v > 30 else 0).getbbox())
+
+
+def save(im, name, max_side):
+    k = min(1.0, max_side / max(im.size))
+    if k < 1:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    path = os.path.join(OUT, name)
+    im.save(path, optimize=True)
+    print(name, im.size, os.path.getsize(path) // 1024, 'KB')
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    frame = Image.open(os.path.join(GEN, 'ui_frame.png'))
+    save(trim(key(frame, [(frame.width / 2, frame.height / 2)])), 'frame.png', 512)
+
+    props = Image.open(os.path.join(GEN, 'ui_props2.png'))
+    first = np.asarray(key(props).getchannel('A'))
+    cols = runs((first > 30).any(axis=0))
+    names = ['tile.png', 'button.png', 'nest.png', 'ring.png']
+    if len(cols) != 4:
+        print('WARN props columns', cols)
+    for (x0, x1), name in zip(cols, names):
+        piece = props.crop((x0 - 4, 0, x1 + 4, props.height))
+        centre = [(piece.width / 2, piece.height / 2)] if name == 'ring.png' else []
+        save(trim(key(piece, centre)), name, 384)
+
+    bars = Image.open(os.path.join(GEN, 'ui_bars.png'))
+    alpha = np.asarray(key(bars).getchannel('A'))
+    rows = runs((alpha > 30).any(axis=1))
+    if len(rows) != 2:
+        print('WARN bar rows', rows)
+    for (y0, y1), name in zip(rows, ['ribbon.png', 'shelf.png']):
+        save(trim(key(bars.crop((0, y0 - 4, bars.width, y1 + 4)))), name, 1600)
+
+    Image.open(os.path.join(GEN, 'bg_board2.png')).convert('RGB').resize((1600, 900), Image.LANCZOS).save(os.path.join(ROOT, 'public', 'assets', 'bg', 'board.jpg'), quality=82)
+    print('bg/board.jpg replaced')
+
+
+if __name__ == '__main__':
+    main()

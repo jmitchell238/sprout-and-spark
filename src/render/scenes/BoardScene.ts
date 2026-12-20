@@ -27,7 +27,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { makeBackground, fitBackground } from '../art';
+import { makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
@@ -54,10 +54,28 @@ import {
   type HatchTiming,
   type GridLayout,
   levelScale,
+  FRAME_PAD,
+  RIBBON_RIGHT,
 } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
 const EGG_R = 150;
+/** Wooden frame picture: untouched border (picture pixels, plank plus leafy corner block) and the scale it is drawn at. The plank is about 80 px thick in the picture. */
+const FRAME_MARGIN = 120;
+const FRAME_SCALE = 0.6;
+/** Ribbon and shelf pictures: the rounded, leafy end caps (picture pixels) stay unstretched; the middle stretches. */
+const BAR_CAP = 150;
+const RIBBON_H = 190;
+const SHELF_H = 161;
+/** Extra shelf width past the "xN" count so the count sits inside the wood, left of the right end cap. */
+const SHELF_CAP_PAD = 20;
+/** Top bar band: the ribbon is centered on the button row; the shelf sits a little higher because its tray is lower in its picture. */
+const RIBBON_Y = 80;
+const SHELF_Y = 78;
+/** The gold ring picture is this many times the face button size; its hollow is 72% of its width. */
+const RING_PER_FACE = 1.22;
+const RING_HOLLOW = 0.72;
+const BUTTON_DISC = 1.04; // disc picture across, as a share of SWORD_ART
 /** Stars for a won fight. Starter - James to approve. */
 const STARS_PER_WIN = 1;
 
@@ -159,6 +177,12 @@ export class BoardScene extends Phaser.Scene {
   private layout!: GridLayout;
   private background!: Phaser.GameObjects.Rectangle;
   private paintedBg: Phaser.GameObjects.Image | null = null;
+  /** Painted UI pieces; each is null when its picture is missing (the plain drawing shows instead). */
+  private frame: Phaser.GameObjects.NineSlice | null = null;
+  private ribbon: Phaser.GameObjects.NineSlice | null = null;
+  private shelf: Phaser.GameObjects.NineSlice | null = null;
+  private faceRing: Phaser.GameObjects.Image | null = null;
+  private eggNest: Phaser.GameObjects.Image | null = null;
   private enemyLayer!: Phaser.GameObjects.Container;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
@@ -223,11 +247,14 @@ export class BoardScene extends Phaser.Scene {
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
     this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_HEIGHT);
+    this.ribbon = makeUiSlice(this, 'ribbon', 400, RIBBON_H, { x: BAR_CAP, y: 0 });
+    this.shelf = makeUiSlice(this, 'shelf', 400, SHELF_H, { x: BAR_CAP, y: 0 });
+    this.frame = makeUiSlice(this, 'frame', 600, 600, { x: FRAME_MARGIN, y: FRAME_MARGIN }, FRAME_SCALE);
     this.enemyLayer = this.add.container(0, 0);
     this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
     this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
     this.versionText = this.add
-      .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '28px', color: '#8d6e63' })
+      .text(0, 0, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '24px', color: '#ffffff', stroke: '#3e2723', strokeThickness: 5 })
       .setOrigin(1, 1);
     this.slotLayer = this.add.container(0, 0);
     this.pieceLayer = this.add.container(0, 0);
@@ -235,6 +262,12 @@ export class BoardScene extends Phaser.Scene {
     this.hitLayer = this.add.container(0, 0);
     this.revealLayer = this.add.container(0, 0).setDepth(1000);
     this.pendingReveal = [];
+    this.eggNest = makeUiImage(this, 'nest', 384, 372);
+    if (this.eggNest) {
+      // The nest sits behind the egg button but is tappable too, so a tap on the straw presses the egg.
+      this.eggNest.setInteractive({ useHandCursor: true });
+      this.eggNest.on('pointerdown', () => this.onEgg());
+    }
     this.makeEggButton();
     this.makeSwordButton();
     this.makeFaceButton();
@@ -285,8 +318,25 @@ export class BoardScene extends Phaser.Scene {
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
+    if (this.ribbon) {
+      const right = RIBBON_RIGHT;
+      this.ribbon.setPosition(right / 2, RIBBON_Y);
+      sizeUiSlice(this.ribbon, right, RIBBON_H, 1);
+    }
+    if (this.shelf) {
+      const left = l.enemyMarker.x - l.enemyMarker.w / 2 - 40;
+      const right = Math.min(w, l.enemyX + (l.enemySpacing * (shown.length + 1)) / 2 + 40 + SHELF_CAP_PAD);
+      this.shelf.setPosition((left + right) / 2, SHELF_Y);
+      sizeUiSlice(this.shelf, right - left, SHELF_H, 1);
+    }
     this.faceButton.setPosition(l.face.x, l.face.y);
-    this.faceScaler.setScale(l.face.w / FACE_ART);
+    if (this.faceRing) {
+      const d = l.face.w * RING_PER_FACE;
+      this.faceRing.setDisplaySize(d, d);
+      this.faceScaler.setScale((d * RING_HOLLOW) / FACE_ART);
+    } else {
+      this.faceScaler.setScale(l.face.w / FACE_ART);
+    }
     this.faceButton.removeInteractive();
     this.faceButton.setSize(l.face.w, l.face.h);
     this.faceButton.setInteractive({ useHandCursor: true });
@@ -303,6 +353,7 @@ export class BoardScene extends Phaser.Scene {
     this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
     this.swordButton.setPosition(l.sword.x, l.sword.y);
     this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
+    if (this.eggNest) this.eggNest.setPosition(l.nest.x, l.nest.y).setDisplaySize(l.nest.w, l.nest.h);
     this.swordButton.removeInteractive();
     this.swordButton.setSize(l.sword.w, l.sword.h);
     this.swordButton.setInteractive({ useHandCursor: true });
@@ -335,7 +386,8 @@ export class BoardScene extends Phaser.Scene {
       dot.setPosition(l.enemyX + (i - (slots - 1) / 2) * l.enemySpacing, l.enemyY);
       this.enemyLayer.add(dot);
     });
-    const count = this.add.text(l.enemyX + (shown.length - (slots - 1) / 2) * l.enemySpacing, l.enemyY, `x${team.enemies.length}`, { fontFamily: 'Arial, sans-serif', fontSize: '52px', fontStyle: 'bold', color: '#5d4037' }).setOrigin(0.5);
+    // Cream fill with a dark outline so it reads on the wooden shelf; it sits well left of the shelf's end cap (see shelf right edge).
+    const count = this.add.text(l.enemyX + (shown.length - (slots - 1) / 2) * l.enemySpacing, l.enemyY, `x${team.enemies.length}`, { fontFamily: 'Arial, sans-serif', fontSize: '52px', fontStyle: 'bold', color: '#fff3d6', stroke: '#4e342e', strokeThickness: 8 }).setOrigin(0.5);
     this.enemyLayer.add(count);
   }
 
@@ -344,7 +396,8 @@ export class BoardScene extends Phaser.Scene {
     const player = this.store?.currentPlayer() ?? null;
     const art = player ? makeFaceArt(this, this.data_, player.face, parseInt(player.color.slice(1), 16)) : this.add.container(0, 0);
     this.faceScaler = this.add.container(0, 0, [art]);
-    this.faceButton = this.add.container(0, 0, [this.faceScaler]);
+    this.faceRing = makeUiImage(this, 'ring', 384, 383);
+    this.faceButton = this.add.container(0, 0, this.faceRing ? [this.faceRing, this.faceScaler] : [this.faceScaler]);
     this.faceButton.setSize(FACE_ART, FACE_ART);
     this.faceButton.setInteractive({ useHandCursor: true });
     this.faceButton.on('pointerdown', () => void this.onFace());
@@ -404,7 +457,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private makeSwordButton(): void {
-    const badge = this.add.circle(0, 0, SWORD_ART * 0.46, 0xffe0b2, 0.8);
+    const badge = makeUiImage(this, 'button', SWORD_ART * BUTTON_DISC, SWORD_ART * BUTTON_DISC * (384 / 379)) ?? this.add.circle(0, 0, SWORD_ART * 0.46, 0xffe0b2, 0.8);
     this.swordArt = makeSwordArt(this);
     this.swordScaler = this.add.container(0, 0, [badge, this.swordArt]);
     this.swordButton = this.add.container(0, 0, [this.swordScaler]);
@@ -543,9 +596,23 @@ export class BoardScene extends Phaser.Scene {
     const { cols, rows, cells } = this.board;
     this.layout = boardLayout(this.scale.width, cols, rows).grid;
     const size = this.layout.cell;
+    if (this.frame) {
+      const gw = size * cols;
+      const gh = size * rows;
+      this.frame.setPosition(this.layout.left + gw / 2, this.layout.top + gh / 2);
+      sizeUiSlice(this.frame, gw + 2 * FRAME_PAD, gh + 2 * FRAME_PAD, FRAME_SCALE);
+    }
+    if (uiTexture('tile', this)) {
+      // A dark grass backing shows between the rounded tiles.
+      const gw = size * cols;
+      const gh = size * rows;
+      this.slotLayer.add(this.add.rectangle(this.layout.left + gw / 2, this.layout.top + gh / 2, gw + 8, gh + 8, 0x3f6b22));
+    }
     for (let i = 0; i < cells.length; i++) {
       const { x, y } = cellCenter(this.layout, i);
-      this.slotLayer.add(this.add.rectangle(x, y, size - 12, size - 12, 0xffe0b2).setStrokeStyle(4, 0xffcc80));
+      const tile = makeUiImage(this, 'tile', size - 6, size - 6);
+      if (tile) this.slotLayer.add(tile.setPosition(x, y));
+      else this.slotLayer.add(this.add.rectangle(x, y, size - 12, size - 12, 0xffe0b2).setStrokeStyle(4, 0xffcc80));
       const hit = this.add.rectangle(x, y, size, size, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(i, p));
       this.hitLayer.add(hit);
@@ -595,22 +662,28 @@ export class BoardScene extends Phaser.Scene {
     if (mode === 'none') return;
     const r = radius + 12;
     const glow = this.add.container(0, 0);
+    // On the painted grass tiles a solid pale disc looks washed out: elements get only a ring, hybrids a fainter two-tone disc.
+    const painted = uiTexture('tile', this) !== null;
+    const aLow = painted && colors ? 0.2 : GLOW_ALPHA_LOW;
+    const aHigh = painted && colors ? 0.35 : GLOW_ALPHA_HIGH;
     if (colors) {
       glow.add(this.add.arc(0, 0, r, -90, 90, false, colors[0], 1));
       glow.add(this.add.arc(0, 0, r, 90, 270, false, colors[1], 1));
+    } else if (painted) {
+      glow.add(this.add.circle(0, 0, r - 4, 0xffffff, 0).setStrokeStyle(8, 0xffffff, 1));
     } else {
       glow.add(this.add.circle(0, 0, r, 0xffffff, 1));
     }
     view.container.addAt(glow, 0);
     view.glow = glow;
     if (mode === 'still') {
-      glow.setAlpha(GLOW_ALPHA_LOW * 0.7);
+      glow.setAlpha(aLow * 0.7);
       return;
     }
-    glow.setAlpha(GLOW_ALPHA_LOW);
+    glow.setAlpha(aLow);
     this.tweens.add({
       targets: glow,
-      alpha: GLOW_ALPHA_HIGH,
+      alpha: aHigh,
       scale: { from: GLOW_SCALE_LOW, to: GLOW_SCALE_HIGH },
       duration: GLOW_PULSE_MS,
       yoyo: true,

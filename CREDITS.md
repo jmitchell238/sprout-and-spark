@@ -1,6 +1,6 @@
 # Art credits
 
-All painted art is original to this game. Cut from the sheets by `tools/cut-creature-art.py` (and the mix creature stages by `tools/cut-stage-art.py`) into `public/assets/creatures/`.
+All painted art is original to this game. Cut from the sheets by `tools/cut-creature-art.py` (the mix creature stages by `tools/cut-stage-art.py`, the board-screen pieces by `tools/cut-ui-art.py`) into `public/assets/creatures/`.
 
 | Set | Files | Source | Made with | Date |
 | --- | --- | --- | --- | --- |
@@ -13,3 +13,7 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Egg, lucky egg, sword | `egg`, `egg_lucky`, `sword` | `art/gen/props_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
 | Book and map buttons | `book`, `map` | `art/gen/ui_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
 | Backgrounds | `bg/board.jpg`, `bg/map.jpg` | `art/gen/bg_board.png`, `art/gen/bg_map.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
+| Board frame and grass tile | `ui/frame.png`, `ui/tile.png` | `art/gen/ui_frame.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-19 |
+| Buttons, nest and portrait ring | `ui/button.png`, `ui/nest.png`, `ui/ring.png` | `art/gen/ui_props2.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-19 |
+| Top bar ribbon and egg shelf | `ui/ribbon.png`, `ui/shelf.png` | `art/gen/ui_bars.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-19 |
+| Richer board meadow | `bg/board.jpg` | `art/gen/bg_board2.png` | Generated with an AI image model (Figma image generator), original (replaces the first board background) | 2026-12-19 |

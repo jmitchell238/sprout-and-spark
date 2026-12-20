@@ -24,6 +24,39 @@ export function preloadArt(scene: Phaser.Scene): void {
   for (const key of [...allArtKeys(), ...EXTRA_PROPS]) scene.load.image(PREFIX + key, `${base}${key}.png`);
   const bg = `${import.meta.env.BASE_URL}assets/bg/`;
   for (const name of BACKGROUNDS) scene.load.image(`bg:${name}`, `${bg}${name}.jpg`);
+  const ui = `${import.meta.env.BASE_URL}assets/ui/`;
+  for (const name of UI_PIECES) scene.load.image(`ui:${name}`, `${ui}${name}.png`);
+}
+
+/** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
+const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf'];
+
+/** Texture key of a painted UI piece, or null when art is off or the picture is missing (callers then draw their plain shapes). */
+export function uiTexture(name: string, scene: Phaser.Scene): string | null {
+  const key = `ui:${name}`;
+  return ART_ENABLED && scene.textures.exists(key) ? key : null;
+}
+
+/** A painted UI piece as a plain image at the given size, or null when there is no art. */
+export function makeUiImage(scene: Phaser.Scene, name: string, w: number, h: number): Phaser.GameObjects.Image | null {
+  const key = uiTexture(name, scene);
+  return key ? scene.add.image(0, 0, key).setDisplaySize(w, h) : null;
+}
+
+/**
+ * A painted UI piece stretched to `w` x `h` world units by nine-slice, so its corners keep their shape. `margins` are the
+ * untouched border widths in the picture's own pixels; the whole piece is drawn at `scale`. Null when there is no art.
+ */
+export function makeUiSlice(scene: Phaser.Scene, name: string, w: number, h: number, margins: { x: number; y: number }, scale = 1): Phaser.GameObjects.NineSlice | null {
+  const key = uiTexture(name, scene);
+  if (!key) return null;
+  const slice = scene.add.nineslice(0, 0, key, undefined, w / scale, h / scale, margins.x, margins.x, margins.y, margins.y);
+  return slice.setScale(scale);
+}
+
+/** Resize an existing nine-slice to `w` x `h` world units (same scale it was made with). */
+export function sizeUiSlice(slice: Phaser.GameObjects.NineSlice, w: number, h: number, scale: number): void {
+  slice.setSize(w / scale, h / scale);
 }
 
 /** Painted props for the board's book and map buttons (kept apart from the creature key list). */

@@ -258,7 +258,8 @@ describe('boardLayout size', () => {
     expect(boardLayout(2597, 4, 3).grid.cell).toBe(300);
     expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(260);
     expect(boardLayout(1600, 5, 5).grid.cell).toBeGreaterThanOrEqual(110);
-    expect(boardLayout(2597, 4, 3).egg.h).toBe(450);
+    // The egg shares the right column with the sword and its nest, so it is shorter than the old 450.
+    expect(boardLayout(2597, 4, 3).egg.h).toBe(377);
   });
 });
 
@@ -269,6 +270,8 @@ describe('boardLayout bottom margin', () => {
         const l = boardLayout(w, cols, rows);
         expect(l.grid.top + l.grid.cell * rows).toBeLessThanOrEqual(WORLD_H - 80);
         expect(l.egg.y + l.egg.h / 2).toBeLessThanOrEqual(WORLD_H - 80);
+        expect(l.nest.y + l.nest.h / 2).toBeLessThanOrEqual(WORLD_H - 80);
+        expect(l.nest.y - l.nest.h / 2).toBeGreaterThan(l.sword.y + l.sword.h / 2 - 1);
         expect(l.grid.top).toBeGreaterThanOrEqual(170);
       }
     }

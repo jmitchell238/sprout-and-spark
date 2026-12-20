@@ -244,6 +244,8 @@ export interface BoardLayout {
   egg: Rect;
   /** Sword button: center and tap size. It sits above the egg in the right column. */
   sword: Rect;
+  /** The painted straw nest under the egg: center and drawn width (height follows the picture's shape). */
+  nest: Rect;
   /** Center of the enemy row at the top. */
   enemyX: number;
   enemyY: number;
@@ -291,8 +293,13 @@ export const MAP_SIZE = 130;
 export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 20 + MAP_SIZE / 2;
 export const MAP_Y = FACE_Y;
 /** Leftmost x the enemy group may start at: just right of the map button. */
-export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 40;
-export const BOARD_GRID_TOP = 170;
+export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 80;
+/** The painted ribbon behind the face, star, book and map buttons ends here (left of the egg shelf). */
+export const RIBBON_RIGHT = MAP_X + MAP_SIZE / 2 + 30;
+/** Top of the grid area. The wooden frame (FRAME_PAD) hangs above the grid, so it starts below the top bar ribbon. */
+export const BOARD_GRID_TOP = 215;
+/** How far the painted wooden frame reaches out around the grid (world units). */
+export const FRAME_PAD = 44;
 /** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
 export const BOARD_BOTTOM = 1120;
 export const BOARD_CELL_MAX = 300;
@@ -302,6 +309,13 @@ export const EGG_ART_H = 300;
 const BOARD_MARGIN = 60;
 const EGG_W_CELLS = 1.2;
 const EGG_H_CELLS = 1.5;
+/** The nest hangs below the egg: egg height times this is the egg plus its nest. */
+const EGG_WITH_NEST = 1.55;
+/** Nest picture (384 x 372) drawn this wide relative to the egg's height; its straw bowl centers 110 down, the egg dips 8% of its height into it. */
+const NEST_W_PER_EGG_H = 0.92;
+const NEST_ART_W = 384;
+const NEST_ART_H = 372;
+const NEST_BOWL_Y = 110;
 const SWORD_H_CELLS = 0.9;
 const GAP_CELLS = 0.3;
 const COLUMN_GAP_CELLS = 0.15;
@@ -324,26 +338,31 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
   const gapV = Math.round(cell * COLUMN_GAP_CELLS);
   const swordH = Math.max(BUTTON_MIN, Math.round(cell * SWORD_H_CELLS));
   // The egg keeps its shape; if the column would be taller than the grid it shrinks, but never below 110.
-  const eggH = Math.max(BUTTON_MIN, Math.min(Math.round(cell * EGG_H_CELLS), gridH - swordH - gapV));
+  const eggH = Math.max(BUTTON_MIN, Math.min(Math.round(cell * EGG_H_CELLS), Math.floor((gridH - swordH - gapV) / EGG_WITH_NEST)));
   const eggW = Math.max(BUTTON_MIN, Math.round((eggH * EGG_ART_W) / EGG_ART_H));
   const left = Math.round((worldW - (gridW + gap + colW)) / 2);
   const top = Math.round(BOARD_GRID_TOP + (availH - gridH) / 2);
   const grid: GridLayout = { cols, rows, cell, left, top };
   const colX = left + gridW + gap + colW / 2;
-  const colH = swordH + gapV + eggH;
+  const nestW = Math.round(eggH * NEST_W_PER_EGG_H);
+  const nestS = nestW / NEST_ART_W;
+  const eggBottomRel = swordH + gapV + eggH;
+  const nestCenterRel = eggBottomRel - 0.08 * eggH + (NEST_ART_H / 2 - NEST_BOWL_Y) * nestS;
+  const colH = Math.max(eggBottomRel, nestCenterRel + (NEST_ART_H / 2) * nestS);
   const colTop = top + (gridH - colH) / 2;
   // Enemy row: marker + row, centered over the board, kept right of the star number and inside the world.
   const n = Math.max(1, enemyCount);
-  const availRow = worldW - 20 - ENEMY_LEFT_MIN - ENEMY_MARKER - ENEMY_MARKER_GAP;
+  const availRow = worldW - 60 - ENEMY_LEFT_MIN - ENEMY_MARKER - ENEMY_MARKER_GAP;
   const enemySpacing = Math.min(boss ? ENEMY_BASE_SPACING + 24 : ENEMY_BASE_SPACING, availRow / n);
   const enemyRadius = Math.min(boss ? ENEMY_BOSS_R : ENEMY_BASE_R, enemySpacing * 0.46);
   const groupW = ENEMY_MARKER + ENEMY_MARKER_GAP + n * enemySpacing;
-  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 20 - groupW, left + (gridW + gap + colW) / 2 - groupW / 2));
+  const groupLeft = Math.max(ENEMY_LEFT_MIN, Math.min(worldW - 60 - groupW, left + (gridW + gap + colW) / 2 - groupW / 2));
   const enemyX = groupLeft + ENEMY_MARKER + ENEMY_MARKER_GAP + (n * enemySpacing) / 2;
   return {
     grid,
     sword: { x: colX, y: colTop + swordH / 2, w: colW, h: swordH },
     egg: { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH },
+    nest: { x: colX, y: colTop + nestCenterRel, w: nestW, h: Math.round(nestW * NEST_ART_H / NEST_ART_W) },
     eggScale: eggH / EGG_ART_H,
     enemyX,
     enemyY: ENEMY_ROW_Y,
