@@ -17,3 +17,5 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Buttons, nest and portrait ring | `ui/button.png`, `ui/nest.png`, `ui/ring.png` | `art/gen/ui_props2.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-19 |
 | Top bar ribbon and egg shelf | `ui/ribbon.png`, `ui/shelf.png` | `art/gen/ui_bars.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-19 |
 | Richer board meadow | `bg/board.jpg` | `art/gen/bg_board2.png` | Generated with an AI image model (Figma image generator), original (replaces the first board background) | 2026-12-19 |
+| Fight battlefield | `bg/fight.jpg` | `art/gen/bg_fight.png` | Generated with an AI image model (Figma image generator), original | 2026-12-20 |
+| Fight stands and banner | `ui/stand.png`, `ui/stand_enemy.png`, `ui/banner.png` | `art/gen/ui_fight.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-20 |

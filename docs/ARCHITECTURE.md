@@ -48,7 +48,7 @@ sprout-and-spark/
 `src/sim/board.ts` holds the merge board. Everything is a function from a board to `{ board, events }`; boards are never changed in place.
 
 - `createBoard(cols, rows)`, `resizeBoard`, `gridForFightLevel`
-- `spawnEggs(board, rng, best, rules)` fills every empty cell. `eggLevel` is the hatch rule.
+- `spawnEggs(board, rng, best, rules)` hatches one creature in the first empty cell. `eggLevel` is the hatch rule.
 - `tapMerge(board, index, rules)` finds the nearest match (or mix) and merges. No automatic chains. `dragMerge(board, from, to, rules)`.
 - `canTap` says whether a cell would do something (for the soft glow).
 - `updateBest(best, events, rules)` and `creaturesMade(events)` feed progress and the book.

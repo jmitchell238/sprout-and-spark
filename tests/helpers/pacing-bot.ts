@@ -145,8 +145,8 @@ export function runBot(seed: number, ctx = createPacingContext(), opts: BotOptio
   };
 
   const pressEgg = () => {
-    const empties = emptyCount(board);
-    const force = Math.min(pendingLucky, empties);
+    // One egg tap hatches ONE creature (James, 2026-12-20); a saved lucky egg is used only when something hatches.
+    const force = pendingLucky > 0 && emptyCount(board) > 0 ? 1 : 0;
     const r = spawnEggs(board, rng, best, rules, force);
     pendingLucky -= force;
     apply(r);

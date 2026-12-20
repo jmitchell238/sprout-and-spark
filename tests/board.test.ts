@@ -97,17 +97,25 @@ describe('eggs', () => {
     expect(eggLevel('fire', { fire: 99 }, rules, true)).toBe(5);
     expect(eggLevel('fire', {}, rules, true)).toBe(2);
   });
-  it('fills every empty cell and leaves creatures alone', () => {
+  it('hatches ONE creature in the first empty cell and leaves the rest alone', () => {
     const b = make([
       ['fire:3', '.', '.'],
       ['.', '.', 'air:2'],
     ]);
     const r = spawnEggs(b, mulberry32(1), {}, rules);
-    expect(emptyCount(r.board)).toBe(0);
+    expect(emptyCount(r.board)).toBe(3);
     expect(r.board.cells[0]).toEqual({ kind: 'fire', level: 3 });
+    expect(r.board.cells[1]).not.toBeNull();
+    expect(r.board.cells[2]).toBeNull();
     expect(r.board.cells[5]).toEqual({ kind: 'air', level: 2 });
-    expect(r.events).toHaveLength(4);
-    expect(r.events.every((e) => e.type === 'hatch')).toBe(true);
+    expect(r.events).toHaveLength(1);
+    expect(r.events[0]).toMatchObject({ type: 'hatch', index: 1 });
+  });
+  it('a full board comes back unchanged with no events', () => {
+    const full = make([['fire:1', 'air:2']]);
+    const r = spawnEggs(full, mulberry32(1), {}, rules);
+    expect(r.board).toBe(full);
+    expect(r.events).toEqual([]);
   });
   it('is deterministic for a seed and does not change the input board', () => {
     const b = createBoard(4, 3);
@@ -122,7 +130,7 @@ describe('eggs', () => {
     const rng = mulberry32(7);
     let lucky = 0;
     let total = 0;
-    for (let n = 0; n < 200; n++) {
+    for (let n = 0; n < 1000; n++) {
       const r = spawnEggs(createBoard(5, 5), rng, { fire: 6, water: 6, earth: 6, air: 6 }, rules);
       for (const e of r.events) {
         if (e.type !== 'hatch') continue;
@@ -135,14 +143,21 @@ describe('eggs', () => {
     expect(lucky / total).toBeLessThan(0.23);
   });
   it('marks lucky pieces and uses every element', () => {
-    const r = spawnEggs(createBoard(5, 5), mulberry32(3), {}, rules);
-    expect(new Set(r.board.cells.map((c) => c!.kind)).size).toBe(4);
-    for (const e of r.events) if (e.type === 'hatch') expect(r.board.cells[e.index]!.lucky === true).toBe(e.lucky);
+    const rng = mulberry32(3);
+    let board = createBoard(5, 5);
+    for (let n = 0; n < 25; n++) {
+      const r = spawnEggs(board, rng, {}, rules);
+      for (const e of r.events) if (e.type === 'hatch') expect(r.board.cells[e.index]!.lucky === true).toBe(e.lucky);
+      board = r.board;
+    }
+    expect(new Set(board.cells.map((c) => c!.kind)).size).toBe(4);
   });
   it('ignores elements with zero weight', () => {
     const only: Rules = { ...rules, egg: { ...rules.egg, elements: [{ id: 'fire', weight: 0 }, { id: 'air', weight: 3 }] } };
-    const r = spawnEggs(createBoard(5, 5), mulberry32(5), {}, only);
-    expect(r.board.cells.every((c) => c!.kind === 'air')).toBe(true);
+    const rng = mulberry32(5);
+    let board = createBoard(5, 5);
+    for (let n = 0; n < 25; n++) board = spawnEggs(board, rng, {}, only).board;
+    expect(board.cells.every((c) => c!.kind === 'air')).toBe(true);
   });
   it('throws if nothing can hatch', () => {
     const none: Rules = { ...rules, egg: { ...rules.egg, elements: [{ id: 'fire', weight: 0 }] } };
@@ -155,19 +170,19 @@ describe('forceLucky and giftLuckyEgg', () => {
     const b = createBoard(4, 3);
     expect(spawnEggs(b, mulberry32(9), {}, rules, 0)).toEqual(spawnEggs(b, mulberry32(9), {}, rules));
   });
-  it('forceLucky makes the first N hatches lucky and uses the same rng draws', () => {
+  it('forceLucky makes the single hatch lucky and uses the same rng draws', () => {
     const b = createBoard(4, 3);
-    const plain = spawnEggs(b, mulberry32(9), { fire: 5, water: 5, earth: 5, air: 5 }, rules);
-    const forced = spawnEggs(b, mulberry32(9), { fire: 5, water: 5, earth: 5, air: 5 }, rules, 3);
-    const lucky = forced.events.map((e) => e.type === 'hatch' && e.lucky);
-    expect(lucky.slice(0, 3)).toEqual([true, true, true]);
-    forced.board.cells.forEach((c, i) => expect(c!.kind).toBe(plain.board.cells[i]!.kind));
-    // after the forced ones, hatches match the unforced run
-    plain.events.slice(3).forEach((e, i) => expect(forced.events[i + 3]).toEqual(e));
+    const best = { fire: 5, water: 5, earth: 5, air: 5 };
+    const plain = spawnEggs(b, mulberry32(9), best, rules);
+    const forced = spawnEggs(b, mulberry32(9), best, rules, 3);
+    expect(forced.events).toHaveLength(1);
+    expect(forced.events[0]).toMatchObject({ type: 'hatch', index: 0, lucky: true });
+    expect(forced.board.cells[0]!.kind).toBe(plain.board.cells[0]!.kind);
+    expect(forced.board.cells[0]!.lucky).toBe(true);
   });
-  it('forceLucky bigger than the empty cells just makes all of them lucky', () => {
-    const r = spawnEggs(createBoard(2, 2), mulberry32(1), {}, rules, 99);
-    expect(r.board.cells.every((c) => c!.lucky === true)).toBe(true);
+  it('forceLucky on a full board hatches nothing', () => {
+    const full = make([['fire:1', 'air:2']]);
+    expect(spawnEggs(full, mulberry32(1), {}, rules, 5).events).toEqual([]);
   });
   it('gift egg hatches one lucky egg in the first empty cell', () => {
     const b = make([
@@ -183,7 +198,7 @@ describe('forceLucky and giftLuckyEgg', () => {
     expect(b.cells[1]).toBeNull();
   });
   it('gift egg on a full board changes nothing', () => {
-    const full = spawnEggs(createBoard(2, 2), mulberry32(1), {}, rules).board;
+    const full = make([['fire:1', 'air:2']]);
     const r = giftLuckyEgg(full, mulberry32(2), {}, rules);
     expect(r.board).toBe(full);
     expect(r.events).toEqual([]);

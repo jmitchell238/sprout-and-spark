@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "best": {
+  "fire": 6,
+  "water": 5,
+  "earth": 4,
+  "air": 3
+ },
+ "found": [
+  "fire:1",
+  "fire:2",
+  "fire:3",
+  "fire:4",
+  "fire:5",
+  "fire:6",
+  "water:1",
+  "water:2",
+  "water:3",
+  "water:4",
+  "water:5",
+  "earth:1",
+  "earth:2",
+  "earth:3",
+  "earth:4",
+  "air:1",
+  "air:2",
+  "air:3",
+  "steam:1",
+  "steam:2",
+  "mud:1"
+ ],
+ "fightLevel": 9,
+ "stars": 10,
+ "luckyEggs": 1,
+ "board": {
+  "cols": 4,
+  "rows": 4,
+  "cells": [
+   {
+    "kind": "fire",
+    "level": 5
+   },
+   {
+    "kind": "water",
+    "level": 4
+   },
+   null,
+   {
+    "kind": "earth",
+    "level": 3
+   },
+   {
+    "kind": "air",
+    "level": 3,
+    "lucky": true
+   },
+   null,
+   {
+    "kind": "steam",
+    "level": 2
+   },
+   {
+    "kind": "fire",
+    "level": 6
+   },
+   {
+    "kind": "water",
+    "level": 2
+   },
+   {
+    "kind": "earth",
+    "level": 2
+   },
+   null,
+   null,
+   {
+    "kind": "fire",
+    "level": 1
+   },
+   {
+    "kind": "air",
+    "level": 1
+   },
+   {
+    "kind": "mud",
+    "level": 1
+   },
+   null
+  ]
+ }
+}

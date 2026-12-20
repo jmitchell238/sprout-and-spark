@@ -46,7 +46,10 @@ function readCell(value: unknown): Cell | undefined {
   return piece;
 }
 
-/** A stored board, or null when it is missing or does not make sense (the scene then starts a fresh one). */
+/**
+ * A stored board, or null when it is missing or its cols/rows/cells length do not make sense (the scene then starts a
+ * fresh one). A single unreadable cell only becomes an empty cell.
+ */
 export function readBoard(value: unknown): Board | null {
   if (!isRecord(value)) return null;
   const cols = wholeNumber(value.cols, 1, MAX_SIDE);
@@ -55,8 +58,7 @@ export function readBoard(value: unknown): Board | null {
   const cells: Cell[] = [];
   for (const raw of value.cells as unknown[]) {
     const cell = readCell(raw);
-    if (cell === undefined) return null;
-    cells.push(cell);
+    cells.push(cell === undefined ? null : cell); // one unreadable cell becomes empty; the rest of the board is kept
   }
   return { cols, rows, cells };
 }

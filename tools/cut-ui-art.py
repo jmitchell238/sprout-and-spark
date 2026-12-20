@@ -5,6 +5,8 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_frame.png  -> frame.png  (square wooden tray, used as a nine-slice)
   ui_props2.png -> tile.png, button.png, nest.png, ring.png  (one row of four)
   ui_bars.png   -> ribbon.png, shelf.png  (two rows)
+  ui_fight.png  -> stand.png, stand_enemy.png, banner.png  (one row of three)
+  bg_fight.png  -> bg/fight.jpg
 """
 import os
 from collections import deque
@@ -97,6 +99,15 @@ def main():
 
     Image.open(os.path.join(GEN, 'bg_board2.png')).convert('RGB').resize((1600, 900), Image.LANCZOS).save(os.path.join(ROOT, 'public', 'assets', 'bg', 'board.jpg'), quality=82)
     print('bg/board.jpg replaced')
+
+    fight = Image.open(os.path.join(GEN, 'ui_fight.png'))
+    cols = runs((np.asarray(key(fight).getchannel('A')) > 30).any(axis=0))
+    if len(cols) != 3:
+        print('WARN fight columns', cols)
+    for (x0, x1), name, side in zip(cols, ['stand.png', 'stand_enemy.png', 'banner.png'], [384, 384, 1200]):
+        save(trim(key(fight.crop((x0 - 4, 0, x1 + 4, fight.height)))), name, side)
+    Image.open(os.path.join(GEN, 'bg_fight.png')).convert('RGB').resize((1600, 900), Image.LANCZOS).save(os.path.join(ROOT, 'public', 'assets', 'bg', 'fight.jpg'), quality=82)
+    print('bg/fight.jpg written')
 
 
 if __name__ == '__main__':

@@ -86,9 +86,24 @@ describe('migrate and default', () => {
     expect(migrateSave('x')).toBeNull();
     expect(migrateSave([])).toBeNull();
   });
+  test('one unreadable cell becomes empty and the rest of the board is kept', () => {
+    const board = readBoard({
+      cols: 3,
+      rows: 2,
+      cells: [{ kind: 'fire', level: 3 }, { kind: 'water', level: 100 }, { kind: 5, level: 1 }, 'future', { kind: 'air', level: 2, lucky: true }, { kind: 'earth', level: 4, champion: true }],
+    });
+    expect(board).toEqual({
+      cols: 3,
+      rows: 2,
+      cells: [{ kind: 'fire', level: 3 }, null, null, null, { kind: 'air', level: 2, lucky: true }, { kind: 'earth', level: 4, champion: true }],
+    });
+    expect(readBoard({ cols: 0, rows: 2, cells: [] })).toBeNull();
+    expect(readBoard({ cols: 2, rows: 2, cells: [null, null, null] })).toBeNull();
+    expect(readBoard({ cols: 2, rows: 2, cells: 'x' })).toBeNull();
+  });
   test('board reading checks size and cells', () => {
     expect(readBoard(sample().board)).toEqual(sample().board);
-    expect(readBoard({ cols: 2, rows: 1, cells: [null, { kind: 'fire', level: 0 }] })).toBeNull();
+    expect(readBoard({ cols: 2, rows: 1, cells: [null, { kind: 'fire', level: 0 }] })).toEqual({ cols: 2, rows: 1, cells: [null, null] });
     expect(readBoard({ cols: 2, rows: 1, cells: [null] })).toBeNull();
   });
 });

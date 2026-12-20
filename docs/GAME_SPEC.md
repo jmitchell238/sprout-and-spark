@@ -67,7 +67,7 @@ Two **different elements at the same level** can mix (`data/mixes.json`). The mi
 
 One big egg button (`data/eggs.json`, starter - James to approve):
 
-- Pressing it fills **every empty cell** with a hatched creature, in one tap. No coins, no cooldown shown as a number; the button simply works whenever there is an empty cell.
+- Pressing it hatches **ONE creature** into the first empty cell (reading order, left to right, top to bottom), one tap per egg (James, 2026-12-20). A saved lucky egg is spent on that one hatch. No coins, no cooldown shown as a number; the button simply works whenever there is an empty cell.
 - Each egg picks an element evenly at random (equal weights).
 - Hatch level = (best level reached of that element) - 2, never below 1.
 - **Lucky egg:** 20% of eggs hatch one level higher (capped at 10), with gold sparkle.

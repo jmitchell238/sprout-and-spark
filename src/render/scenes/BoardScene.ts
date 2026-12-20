@@ -916,9 +916,10 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: this.eggButton, angle: { from: -6, to: 6 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => this.eggButton.setAngle(0) });
       return;
     }
+    // One tap hatches one creature; a saved lucky egg (if any) is spent on that single hatch.
     const forced = this.saved.luckyEggs;
     const result = spawnEggs(this.board, this.rng, this.best, this.rules, forced);
-    if (forced > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - result.events.length) };
+    if (forced > 0 && result.events.length > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - 1) };
     this.apply(result.board, result.events, null);
     this.updateEggButton();
   }

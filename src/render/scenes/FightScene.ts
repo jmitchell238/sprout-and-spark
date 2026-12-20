@@ -4,8 +4,9 @@ import type { GameData } from '../../data/schema';
 import type { Piece } from '../../sim/board';
 import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
-import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
-import { STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, cellCenter, fightBoardLayout, fightTimeline, fighterRadius, type GridLayout } from '../feel';
+import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
+import { fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
+import { fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
 export interface FightSceneData {
@@ -24,16 +25,33 @@ export interface FightSceneData {
 }
 
 const SKIP_SIZE = 130;
-const BAR_H = 14;
+const BANNER_W = 620;
+const BANNER_H = 217;
+const BANNER_Y = 108;
+const GREEN = 0x4caf50;
+const RED = 0xe53935;
 
 interface Fighter {
   side: FightSide;
   kind: string;
+  /** Sits at the creature's center; lunges move it. Holds the tip-over holder and the heart bar. */
   container: Phaser.GameObjects.Container;
+  /** Pivots at the creature's feet (so it tips over there) and shakes when hit. */
+  holder: Phaser.GameObjects.Container;
+  /** The creature picture (drawn at radius 50, scaled to fit). */
+  pic: Phaser.GameObjects.Container;
+  barGroup: Phaser.GameObjects.Container;
   bar: Phaser.GameObjects.Rectangle;
   barBack: Phaser.GameObjects.Rectangle;
+  heart: Phaser.GameObjects.Graphics;
+  stand: Phaser.GameObjects.Image | Phaser.GameObjects.Ellipse;
   radius: number;
+  size: number;
   boss: boolean;
+  level: number;
+  champion: boolean;
+  /** Bumped on every lunge so only the latest one snaps the fighter home. */
+  lunge: number;
   maxHp: number;
   hp: number;
   homeX: number;
@@ -42,19 +60,22 @@ interface Fighter {
 }
 
 /**
- * The fight, shown on top of the board. It only plays back the events the sim already made; it changes nothing.
- * The player's board on the left and the enemy board (same shape) on the right, facing each other, every creature in
- * its own cell, an hp bar under each (no numbers). The skip button is always there.
- * When it ends it stops itself, resumes the board and tells it the result ('fight-done').
+ * The fight, shown on top of the board in the painted style. It only plays back the events the sim already made; it
+ * changes nothing. His team stands on wooden stumps on the left, the enemies on dark stumps on the right, each with a
+ * chunky heart bar (no numbers). A banner at the top shows a dot for every creature still standing. The fast-forward
+ * button is always there. When it ends it stops itself, resumes the board and tells it the result ('fight-done').
  */
 export class FightScene extends Phaser.Scene {
   private fightData!: FightSceneData;
   private data_!: GameData;
   private background!: Phaser.GameObjects.Rectangle;
-  private slotLayer!: Phaser.GameObjects.Graphics;
+  private paintedBg: Phaser.GameObjects.Image | null = null;
+  private standLayer!: Phaser.GameObjects.Container;
   private fighterLayer!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
   private resultLayer!: Phaser.GameObjects.Container;
+  private banner!: Phaser.GameObjects.Container;
+  private dots!: Phaser.GameObjects.Graphics;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
   private skip!: Phaser.GameObjects.Container;
@@ -84,14 +105,17 @@ export class FightScene extends Phaser.Scene {
     this.players = [];
     this.enemies = [];
     this.generation++;
-    this.background = this.add.rectangle(0, 0, 10, 10, 0xe3f2fd).setInteractive(); // also swallows taps meant for the board
-    this.slotLayer = this.add.graphics();
+    this.background = this.add.rectangle(0, 0, 10, 10, 0x9ccc65).setInteractive(); // also swallows taps meant for the board
+    this.paintedBg = makeBackground(this, 'fight', this.scale.width, WORLD_HEIGHT);
+    this.standLayer = this.add.container(0, 0);
     this.fighterLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
+    this.banner = this.buildBanner();
+    this.dots = this.add.graphics();
     this.resultLayer = this.add.container(0, 0);
     this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
-    this.starText = this.add.text(0, 0, String(this.stars), { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
-    this.skip = makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
+    this.starText = this.add.text(0, 0, String(this.stars), { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#ffffff', fontStyle: 'bold', stroke: '#5d4037', strokeThickness: 8 }).setOrigin(0, 0.5);
+    this.skip = this.buildSkip();
     this.skip.setInteractive({ useHandCursor: true });
     this.skip.on('pointerdown', () => this.onSkip());
     this.buildFighters();
@@ -103,6 +127,30 @@ export class FightScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- build and layout
 
+  /** The wooden banner with crossed swords in its medallion (plain plank when the art is missing). */
+  private buildBanner(): Phaser.GameObjects.Container {
+    const plank = makeUiImage(this, 'banner', BANNER_W, BANNER_H) ?? this.add.rectangle(0, 0, BANNER_W * 0.8, BANNER_H * 0.6, 0x8d6e63).setStrokeStyle(8, 0x4e342e);
+    const medal = uiTexture('banner', this) ? null : this.add.circle(0, 0, 80, 0xd7b98e).setStrokeStyle(10, 0x4e342e);
+    const sword = (angle: number): Phaser.GameObjects.Container => {
+      const blade = this.add.rectangle(0, -20, 15, 100, 0xe3f2fd).setStrokeStyle(4, 0x607d8b);
+      const tip = this.add.triangle(0, -83, -7.5, 13, 7.5, 13, 0, -17, 0xe3f2fd).setStrokeStyle(4, 0x607d8b);
+      const guard = this.add.rectangle(0, 34, 48, 12, GOLD).setStrokeStyle(4, GOLD_EDGE);
+      const grip = this.add.rectangle(0, 56, 12, 34, 0x8d5a3b).setStrokeStyle(3, INK);
+      return this.add.container(0, 0, [blade, tip, guard, grip]).setAngle(angle);
+    };
+    return this.add.container(0, 0, [plank, ...(medal ? [medal] : []), sword(-40), sword(40)]);
+  }
+
+  /** Fast-forward on the round wooden disc (or the drawn button when there is no art). */
+  private buildSkip(): Phaser.GameObjects.Container {
+    const disc = makeUiImage(this, 'button', SKIP_SIZE, SKIP_SIZE * (384 / 379));
+    if (!disc) return makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
+    const cream = this.add.circle(0, 0, 40, 0xfff3d6).setStrokeStyle(4, 0x8d5a3b);
+    const a = this.add.triangle(-9, 0, -14, -22, -14, 22, 14, 0, INK);
+    const b = this.add.triangle(15, 0, -14, -22, -14, 22, 14, 0, INK);
+    return this.add.container(0, 0, [disc, cream, a, b]).setSize(SKIP_SIZE, SKIP_SIZE);
+  }
+
   private buildFighters(): void {
     const { team, enemy, rules } = this.fightData;
     const seconds = rules.fight.fightSeconds;
@@ -111,12 +159,19 @@ export class FightScene extends Phaser.Scene {
   }
 
   private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false): Fighter {
-    const dot = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
-    const barBack = this.add.rectangle(0, 0, 100, BAR_H, 0xffffff).setStrokeStyle(3, 0x5d4037);
-    const bar = this.add.rectangle(0, 0, 100, BAR_H, 0x66bb6a).setOrigin(0, 0.5);
-    const container = this.add.container(0, 0, [dot, barBack, bar]);
+    const pic = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
+    pic.setScale(1);
+    const holder = this.add.container(0, 0, [pic]);
+    const barBack = this.add.rectangle(0, 0, 100, 20, 0xffffff).setStrokeStyle(4, 0x5d4037);
+    const bar = this.add.rectangle(0, 0, 100, 20, side === 'player' ? GREEN : RED).setOrigin(0, 0.5);
+    const heart = this.add.graphics();
+    const barGroup = this.add.container(0, 0, [barBack, bar, heart]);
+    const container = this.add.container(0, 0, [holder, barGroup]);
     this.fighterLayer.add(container);
-    return { side, kind, container, bar, barBack, radius: 50, boss, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
+    const standKey = side === 'player' ? 'stand' : 'stand_enemy';
+    const stand = makeUiImage(this, standKey, 100, 66) ?? this.add.ellipse(0, 0, 100, 50, side === 'player' ? 0xc8a46a : 0x4e342e).setStrokeStyle(5, 0x3e2723);
+    this.standLayer.add(stand);
+    return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
   }
 
   /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
@@ -124,53 +179,112 @@ export class FightScene extends Phaser.Scene {
     const w = this.scale.width;
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     if (this.background.input) (this.background.input.hitArea as Phaser.Geom.Rectangle).setSize(w, WORLD_HEIGHT);
-    const boards = fightBoardLayout(w, this.fightData.cols, this.fightData.rows);
-    this.drawSlots(boards);
-    this.place(this.players, boards.player, this.fightData.cells);
-    this.place(this.enemies, boards.enemy, this.enemies.map((_, i) => i));
+    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
+    const l = fightLayout(w, this.players.length, this.enemies.length);
+    this.place(this.players, l.player.points, l.s);
+    this.place(this.enemies, l.enemy.points, l.s);
+    this.banner.setPosition(w / 2, BANNER_Y);
+    this.updateDots();
     this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
     this.starText.setPosition(STAR_TOTAL_X + STAR_TEXT_DX, STAR_TOTAL_Y);
     this.skip.setPosition(w - 20 - SKIP_SIZE / 2, 20 + SKIP_SIZE / 2);
     this.resultLayer.setPosition(w / 2, WORLD_HEIGHT / 2);
   }
 
-  /** Faint slots for every cell of both boards, so empty cells still show the board's shape. */
-  private drawSlots(boards: { player: GridLayout; enemy: GridLayout }): void {
-    const g = this.slotLayer;
+  /** Fighter i stands on slot i (bottom-center points); the creature is drawn so its feet rest on the stump. */
+  private place(team: Fighter[], points: { x: number; y: number }[], s: number): void {
+    team.forEach((f, i) => {
+      const p = points[i];
+      if (!p) return;
+      const box = fighterBox(s, f.level, f.side, f.boss, f.champion);
+      // makeCreatureArt draws base x levelScale (x1.1 for a champion); pick the base so the picture is box.pictureW wide.
+      const mult = f.champion ? levelScale(10) * 1.1 : levelScale(f.level);
+      const base = box.pictureW / mult;
+      const radius = base / 1.95;
+      const standCy = p.y - box.standH / 2;
+      const centerY = p.y - box.centerUp;
+      f.size = s;
+      f.homeX = p.x;
+      f.homeY = centerY;
+      f.radius = radius;
+      f.stand.setPosition(p.x, standCy);
+      if (f.stand instanceof Phaser.GameObjects.Image) f.stand.setDisplaySize(box.standW, box.standH);
+      else f.stand.setDisplaySize(box.standW, box.standH * 0.7);
+      const feetOff = box.centerUp - box.feetUp; // from the creature's center down to its feet
+      f.holder.setPosition(0, feetOff);
+      f.pic.setPosition(0, -feetOff).setScale(radius / 50);
+      const bh = box.barH;
+      const bw = s * 0.74;
+      f.barGroup.setPosition(0, -(box.barBottomUp + bh / 2 - box.centerUp));
+      this.setBox(f.barBack, bw, bh);
+      f.barBack.setStrokeStyle(Math.max(3, bh * 0.2), 0x5d4037);
+      f.bar.setPosition(-bw / 2, 0);
+      const hr = bh * 0.62;
+      const hc = f.side === 'player' ? GREEN : RED;
+      f.heart.clear().lineStyle(Math.max(2, bh * 0.12), 0xffffff).fillStyle(hc);
+      const hx = -bw / 2;
+      for (const dx of [-hr * 0.5, hr * 0.5]) {
+        f.heart.fillCircle(hx + dx, -hr * 0.2, hr * 0.55);
+        f.heart.strokeCircle(hx + dx, -hr * 0.2, hr * 0.55);
+      }
+      f.heart.fillTriangle(hx - hr * 1.02, -hr * 0.05, hx + hr * 1.02, -hr * 0.05, hx, hr * 1.1);
+      this.updateBar(f);
+      if (this.introDone) f.container.setPosition(p.x, centerY);
+    });
+  }
+
+  /** Resize a shape and refresh its origin (Phaser keeps the old origin offset after setSize, which shifted the bars). */
+  private setBox(r: Phaser.GameObjects.Rectangle, w: number, h: number): void {
+    r.setSize(w, h);
+    r.updateDisplayOrigin();
+  }
+
+  private updateBar(f: Fighter): void {
+    const bw = f.size * 0.74;
+    const ratio = Math.max(0, Math.min(1, f.hp / f.maxHp));
+    this.setBox(f.bar, Math.max(1, (bw - 6) * ratio), Math.max(10, f.size * 0.13 - 6));
+    f.bar.setX(-bw / 2 + 3);
+    f.bar.setVisible(ratio > 0);
+  }
+
+  /** One dot per creature still standing: green on the left banner plank for his team, red on the right for the enemies. */
+  private updateDots(): void {
+    const g = this.dots;
     g.clear();
-    for (const grid of [boards.player, boards.enemy]) {
-      const color = grid === boards.player ? 0x90caf9 : 0xef9a9a;
-      for (let i = 0; i < grid.cols * grid.rows; i++) {
-        const c = cellCenter(grid, i);
-        const inset = grid.cell * 0.06;
-        g.fillStyle(color, 0.22).fillRoundedRect(c.x - grid.cell / 2 + inset, c.y - grid.cell / 2 + inset, grid.cell - inset * 2, grid.cell - inset * 2, grid.cell * 0.12);
+    const cx = this.scale.width / 2;
+    const k = BANNER_W / 567;
+    const edgeIn = 98.5 * k;
+    const edgeOut = 213.5 * k;
+    const centerY = BANNER_Y - 3 * k;
+    for (const [team, sign, color] of [[this.players, -1, GREEN], [this.enemies, 1, RED]] as [Fighter[], number, number][]) {
+      const { total, lit } = teamDots(team.length, team.filter((f) => !f.down).length);
+      if (total === 0) continue;
+      const perRow = total <= 5 ? total : 5;
+      const rows = Math.ceil(total / perRow);
+      const spacing = Math.min(34, (edgeOut - edgeIn) / perRow);
+      const r = Math.min(14, spacing * 0.42);
+      const midX = cx + sign * ((edgeIn + edgeOut) / 2);
+      for (let i = 0; i < total; i++) {
+        const row = Math.floor(i / perRow);
+        const inRow = row === rows - 1 ? total - row * perRow : perRow;
+        const col = i % perRow;
+        const x = midX + sign * (col - (inRow - 1) / 2) * spacing;
+        const y = centerY + (row - (rows - 1) / 2) * spacing * 0.95;
+        if (i < lit) g.fillStyle(color).fillCircle(x, y, r).lineStyle(3, 0xffffff).strokeCircle(x, y, r);
+        else g.fillStyle(0x4e342e).fillCircle(x, y, r).lineStyle(2, 0x3e2723).strokeCircle(x, y, r);
       }
     }
   }
 
-  /** Fighter i stands in board cell `cellOf[i]` of `grid`. */
-  private place(team: Fighter[], grid: GridLayout, cellOf: number[]): void {
-    team.forEach((f, i) => {
-      const p = cellCenter(grid, cellOf[i] ?? i);
-      const radius = fighterRadius(grid.cell, f.boss ? 1.3 : 1);
-      f.homeX = p.x;
-      f.homeY = p.y;
-      f.radius = radius;
-      // The dot is drawn at radius 50; scale it. The bar sits under it.
-      const dot = f.container.list[0] as Phaser.GameObjects.Container;
-      dot.setScale(radius / 50);
-      f.barBack.setPosition(0, radius + 16).setSize(radius * 2, BAR_H);
-      f.bar.setPosition(-radius, radius + 16);
-      this.updateBar(f);
-      if (!f.down && this.introDone) f.container.setPosition(p.x, p.y);
-    });
-  }
-
-  private updateBar(f: Fighter): void {
-    const ratio = Math.max(0, Math.min(1, f.hp / f.maxHp));
-    f.bar.setSize(f.radius * 2 * ratio, BAR_H);
-    f.bar.setFillStyle(ratio > 0.5 ? 0x66bb6a : ratio > 0.25 ? 0xffca28 : 0xffa726);
-    f.bar.setVisible(ratio > 0);
+  /** Upright, full-health look for a fighter (also after a skip or a too-weak result). */
+  private standUp(f: Fighter): void {
+    this.tweens.killTweensOf(f.holder);
+    this.tweens.killTweensOf(f.barGroup);
+    f.down = false;
+    f.hp = f.maxHp;
+    f.holder.setAngle(0).setAlpha(1).setX(0);
+    f.barGroup.setAlpha(1).setVisible(true);
+    this.updateBar(f);
   }
 
   // ---------------------------------------------------------------- the fight
@@ -226,7 +340,7 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
-  /** The attacker dashes most of the way to its target and back; the target shakes, flashes and loses health. */
+  /** The attacker lunges most of the way to its target and back; the target shakes, flashes and loses health, with a big burst between them. */
   private playHit(ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
     const attacker = this.team(ev.side)[ev.from];
     const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];
@@ -238,20 +352,43 @@ export class FightScene extends Phaser.Scene {
     const leg = attackMs * 0.35;
     const gen = this.generation;
     if (!attacker.down) {
+      const id = ++attacker.lunge;
+      const home = (): void => {
+        if (attacker.lunge === id && attacker.container.scene) attacker.container.setPosition(attacker.homeX, attacker.homeY);
+      };
       this.tweens.killTweensOf(attacker.container);
       attacker.container.setPosition(attacker.homeX, attacker.homeY);
       this.fighterLayer.bringToTop(attacker.container);
-      this.tweens.add({ targets: attacker.container, x: attacker.homeX + dx * frac, y: attacker.homeY + dy * frac, duration: leg, yoyo: true, ease: 'Sine.InOut', onComplete: () => attacker.container.setPosition(attacker.homeX, attacker.homeY) });
+      this.tweens.add({
+        targets: attacker.container,
+        x: attacker.homeX + dx * frac,
+        y: attacker.homeY + dy * frac,
+        duration: leg,
+        ease: 'Sine.InOut',
+        onComplete: () => {
+          if (attacker.lunge !== id) return;
+          this.tweens.add({ targets: attacker.container, x: attacker.homeX, y: attacker.homeY, duration: leg, ease: 'Sine.InOut', onComplete: home });
+        },
+      });
+      // Safety net: whatever the tweens did, it is back on its stand when the attack is over.
+      this.time.delayedCall(leg * 2 + 60, () => {
+        if (gen !== this.generation || attacker.lunge !== id) return;
+        this.tweens.killTweensOf(attacker.container);
+        home();
+      });
     }
     this.time.delayedCall(leg, () => {
       if (gen !== this.generation) return;
       target.hp -= ev.damage;
       this.updateBar(target);
-      const dot = target.container.list[0] as Phaser.GameObjects.Container;
-      this.tweens.killTweensOf(dot);
-      dot.setX(0);
-      this.tweens.add({ targets: dot, x: 14, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => dot.setX(0) });
-      this.flashPicture(dot);
+      this.tweens.killTweensOf(target.holder);
+      target.holder.setX(0);
+      this.tweens.add({ targets: target.holder, x: target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
+      this.flashPicture(target.pic);
+      // The burst sits between the two (a little toward the target).
+      const bx = attacker.container.x + (target.homeX - attacker.container.x) * 0.8;
+      const by = attacker.container.y + (target.homeY - attacker.container.y) * 0.8;
+      this.burst(bx, by, target.radius, colorForKind(this.data_, attacker.kind), ev.strong);
       if (ev.strong) this.strongEffect(attacker.kind, target.container.x, target.container.y, target.radius);
       else this.puff(target.container.x, target.container.y, target.radius);
     });
@@ -263,7 +400,29 @@ export class FightScene extends Phaser.Scene {
     f.down = true;
     f.hp = 0;
     this.updateBar(f);
-    this.tweens.add({ targets: f.container, scale: 0.2, alpha: 0, duration: 350, ease: 'Quad.In' });
+    this.updateDots();
+    this.tweens.killTweensOf(f.holder);
+    f.holder.setX(0);
+    // Tips over onto its back (away from the middle) and fades; the stand stays.
+    this.tweens.add({ targets: f.holder, angle: f.side === 'player' ? -80 : 80, alpha: 0, duration: 450, ease: 'Quad.In' });
+    this.tweens.add({ targets: f.barGroup, alpha: 0, duration: 250, onComplete: () => f.barGroup.setVisible(false) });
+  }
+
+  /** A big star-shaped spark where an attack lands: white core, a colored star behind it, spikes flying out. */
+  private burst(x: number, y: number, r: number, color: number, strong: boolean): void {
+    const big = r * (strong ? 1.5 : 1.15);
+    const outer = this.add.star(x, y, 8, big * 0.45, big, color).setStrokeStyle(Math.max(3, r * 0.06), 0xffffff);
+    const inner = this.add.star(x, y, 8, big * 0.25, big * 0.62, 0xfffde7);
+    for (const o of [outer, inner]) {
+      this.fxLayer.add(o);
+      o.setScale(0.3).setAngle(Phaser.Math.Between(0, 45));
+      this.expire(o, 400);
+      this.tweens.add({ targets: o, scale: 1, angle: o.angle + 40, alpha: 0, duration: 300, ease: 'Quad.Out', onComplete: () => o.destroy() });
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      this.fly(this.add.star(x, y, 4, r * 0.05, r * 0.16, 0xfff59d), Math.cos(a) * big * 1.1, Math.sin(a) * big * 1.1, 320);
+    }
   }
 
   /** A quick white flash of the target's picture (tint, cleared after 120 ms). */
@@ -367,9 +526,11 @@ export class FightScene extends Phaser.Scene {
     }
     for (const f of [...this.players, ...this.enemies]) {
       this.updateBar(f);
-      (f.container.list[0] as Phaser.GameObjects.Container).setX(0);
-      f.container.setPosition(f.homeX, f.homeY).setScale(f.down ? 0.2 : 1).setAlpha(f.down ? 0 : 1);
+      f.holder.setX(0).setAngle(f.down ? (f.side === 'player' ? -80 : 80) : 0).setAlpha(f.down ? 0 : 1);
+      f.barGroup.setAlpha(f.down ? 0 : 1).setVisible(!f.down);
+      f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);
     }
+    this.updateDots();
   }
 
   private showResult(): void {
@@ -384,11 +545,10 @@ export class FightScene extends Phaser.Scene {
       // Nobody is "beaten": the whole team is back on its feet, full of health, for a happy hop.
       for (const f of this.players) {
         this.tweens.killTweensOf(f.container);
-        f.down = false;
-        f.hp = f.maxHp;
-        this.updateBar(f);
+        this.standUp(f);
         f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);
       }
+      this.updateDots();
       this.tooWeakAnimation(gen);
     }
   }
@@ -403,13 +563,17 @@ export class FightScene extends Phaser.Scene {
       const d = 200 + (i % 3) * 90;
       this.tweens.add({ targets: s, x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 1, angle: 90, duration: 600, ease: 'Back.Out', delay: i * 20 });
     }
-    const big = makeStar(this, 130).setScale(0.1);
+    const glow = this.add.circle(0, 0, 260, 0xfff59d, 0.45).setScale(0.1);
+    this.resultLayer.add(glow);
+    this.tweens.add({ targets: glow, scale: 1, duration: 600, ease: 'Back.Out' });
+    const big = makeStar(this, 190).setScale(0.1);
     this.resultLayer.add(big);
     this.tweens.add({ targets: big, scale: 1, angle: 360, duration: 650, ease: 'Back.Out' });
     // After a moment the big star flies to the star total.
     this.time.delayedCall(1100, () => {
       if (gen !== this.generation) return;
       burst.forEach((s) => this.tweens.add({ targets: s, alpha: 0, scale: 0.2, duration: 250 }));
+      this.tweens.add({ targets: glow, alpha: 0, duration: 250 });
       const w = this.scale.width;
       this.tweens.add({
         targets: big,
@@ -433,7 +597,7 @@ export class FightScene extends Phaser.Scene {
 
   private tooWeakAnimation(gen: number): void {
     // A gold lucky egg bounces in, and the team does a friendly little hop.
-    const eggPic = makePropImage(this, 'egg_lucky', 300);
+    const eggPic = makePropImage(this, 'egg_lucky', 380);
     const egg = this.add.container(0, -500, [
       this.add.circle(0, 0, 150, 0xfff176, 0.5),
       ...(eggPic

@@ -464,6 +464,128 @@ export function fightBoardLayout(worldW: number, cols: number, rows: number): Fi
   };
 }
 
+// ---------------------------------------------------------------- painted fight layout
+
+/** Top and bottom of the area the two teams stand in (below the banner, above the grass edge). */
+export const FIGHT2_TOP = 228;
+export const FIGHT2_BOTTOM = 1148;
+export const FIGHT2_MID_GAP = 80;
+export const FIGHT2_EDGE = 40;
+export const FIGHT2_S_MAX = 300;
+/** One fighter slot is `s` wide and this many `s` tall (heart bar, picture, stand). */
+export const FIGHT2_SLOT_H = 1.7;
+/** The creature picture (before the level growth) is this many `s` across. */
+export const FIGHT2_PICTURE = 0.9;
+
+/** Stump picture shapes (height / width): light player stand and dark enemy stand. */
+export const STAND_ASPECT = { player: 253 / 384, enemy: 261 / 356 };
+
+export interface FighterBox {
+  /** Drawn width of the creature picture (after the level growth), between 70% and 100% of the slot width. */
+  pictureW: number;
+  standW: number;
+  standH: number;
+  /** Heights above the slot's bottom edge (y grows upward): feet on the stand's top face, picture middle and top, the crown/glow reach, bar bottom and top. */
+  feetUp: number;
+  centerUp: number;
+  pictureTopUp: number;
+  crownTopUp: number;
+  barBottomUp: number;
+  barTopUp: number;
+  barH: number;
+}
+
+/**
+ * The vertical stack of one fighter in a slot `s` wide, measured up from the slot's bottom: stand, creature (feet on the
+ * stand's top face), room for a crown or gold ring, then the heart bar directly above the head. Low levels draw smaller
+ * (never under 70% of the slot), the stand is 0.9 x the picture's width, and `barTopUp` never passes FIGHT2_SLOT_H * s.
+ */
+export function fighterBox(s: number, level: number, side: 'player' | 'enemy', boss = false, champion = false): FighterBox {
+  const top = boss || champion;
+  const frac = top ? 1 : 0.7 + (0.3 * (levelScale(level) - 0.72)) / 0.4;
+  const pictureW = s * frac;
+  const standW = pictureW * 0.9;
+  const standH = standW * STAND_ASPECT[side];
+  const feetUp = standH * 0.7;
+  const pictureTopUp = feetUp + pictureW * 0.92;
+  const lvl = Math.floor(level);
+  const head = top || lvl >= 10 ? 0.16 : lvl >= 5 ? 0.08 : 0.02;
+  const crownTopUp = pictureTopUp + pictureW * head;
+  const barH = s * 0.13;
+  return { pictureW, standW, standH, feetUp, centerUp: feetUp + pictureW * 0.42, pictureTopUp, crownTopUp, barBottomUp: crownTopUp, barTopUp: crownTopUp + barH, barH };
+}
+
+export interface FightSide2 {
+  cols: number;
+  rows: number;
+  /** Bottom-center of each slot, in team order (row by row, left to right). */
+  points: { x: number; y: number }[];
+}
+
+export interface FightLayout {
+  /** Width of one slot; the picture, stand and heart bar are all drawn from this. Same on both sides. */
+  s: number;
+  player: FightSide2;
+  enemy: FightSide2;
+}
+
+/** The biggest slot width for `n` fighters in a `w` x `h` area, and the column count that gives it. */
+function bestPacking(n: number, w: number, h: number): { cols: number; s: number } {
+  let best = { cols: 1, s: 0 };
+  for (let cols = 1; cols <= Math.max(1, n); cols++) {
+    const rows = Math.ceil(n / cols);
+    const s = Math.min(FIGHT2_S_MAX, w / cols, h / (rows * FIGHT2_SLOT_H));
+    if (s > best.s) best = { cols, s };
+  }
+  return best;
+}
+
+function packSide(n: number, s: number, cols: number, left: number, w: number): FightSide2 {
+  const rows = Math.max(1, Math.ceil(n / cols));
+  const rowH = s * FIGHT2_SLOT_H;
+  const areaH = FIGHT2_BOTTOM - FIGHT2_TOP;
+  const top = FIGHT2_TOP + (areaH - rows * rowH) / 2;
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / cols);
+    const inRow = row === rows - 1 ? n - row * cols : cols;
+    const col = i % cols;
+    points.push({ x: left + w / 2 + (col - (inRow - 1) / 2) * s, y: top + (row + 1) * rowH });
+  }
+  return { cols, rows, points };
+}
+
+/**
+ * The painted fight screen: the player's team fills the left half and the enemies the right half, each on its own
+ * stand. Slots are as big as will fit (the same size for both teams, up to 300 wide), packed in rows and centered.
+ */
+export function fightLayout(worldW: number, nPlayer: number, nEnemy: number): FightLayout {
+  const halfW = worldW / 2 - FIGHT2_MID_GAP / 2 - FIGHT2_EDGE;
+  const h = FIGHT2_BOTTOM - FIGHT2_TOP;
+  const pp = bestPacking(nPlayer, halfW, h);
+  const ep = bestPacking(nEnemy, halfW, h);
+  const s = Math.floor(Math.max(10, Math.min(nPlayer > 0 ? pp.s : FIGHT2_S_MAX, nEnemy > 0 ? ep.s : FIGHT2_S_MAX)));
+  // Re-pick the column count for the shared size (the smaller team may now fit in fewer, wider rows).
+  const colsFor = (n: number): number => {
+    for (let cols = 1; cols <= Math.max(1, n); cols++) if (s * cols <= halfW && s * FIGHT2_SLOT_H * Math.ceil(n / cols) <= h) return cols;
+    return Math.max(1, n);
+  };
+  return {
+    s,
+    player: packSide(nPlayer, s, colsFor(nPlayer), FIGHT2_EDGE, halfW),
+    enemy: packSide(nEnemy, s, colsFor(nEnemy), worldW / 2 + FIGHT2_MID_GAP / 2, halfW),
+  };
+}
+
+/** How many dots to show for a team of `n` (one each up to 10, then ten), and how many of them are still lit when `alive` of `n` stand. */
+export function teamDots(n: number, alive: number): { total: number; lit: number } {
+  const total = Math.min(10, Math.max(0, n));
+  if (n <= 0) return { total: 0, lit: 0 };
+  const a = Math.max(0, Math.min(n, alive));
+  const lit = n <= 10 ? a : a === 0 ? 0 : Math.max(1, Math.round((a / n) * total));
+  return { total, lit };
+}
+
 /** X of the n-th of `count` items centered in a row `spacing` apart. */
 export function rowCenterX(worldW: number, count: number, n: number, spacing: number): number {
   return worldW / 2 + (n - (count - 1) / 2) * spacing;

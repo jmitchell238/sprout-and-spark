@@ -236,26 +236,20 @@ export function eggLevel(element: string, best: BestLevels, rules: Rules, lucky:
 }
 
 /**
- * One egg button press: every empty cell gets a hatched creature, in row-major order. `forceLucky` (default 0) makes
- * the first that many hatches lucky (saved gift eggs). The lucky roll is still drawn, so the rng use does not change.
+ * One egg button press hatches ONE creature, in the first empty cell (row-major order). James, 2026-12-20: one tap, one
+ * egg. A board with no empty cell comes back unchanged with no events. `forceLucky` (default 0): when above 0 the single
+ * hatch is lucky (a saved gift egg). The lucky roll is still drawn, so the rng use does not change.
  */
 export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rules: Rules, forceLucky = 0): BoardResult {
+  const i = board.cells.findIndex((c) => c === null);
+  if (i < 0) return { board, events: [] };
   const cells = board.cells.slice();
-  const events: BoardEvent[] = [];
-  let forced = Math.max(0, Math.floor(forceLucky));
-  for (let i = 0; i < cells.length; i++) {
-    if (cells[i] !== null) continue;
-    const kind = pickElement(rules, rng);
-    let lucky = rng() < rules.egg.luckyChance;
-    if (forced > 0) {
-      forced--;
-      lucky = true;
-    }
-    const level = eggLevel(kind, best, rules, lucky);
-    cells[i] = lucky ? { kind, level, lucky: true } : { kind, level };
-    events.push({ type: 'hatch', index: i, kind, level, lucky });
-  }
-  return { board: { ...board, cells }, events };
+  const kind = pickElement(rules, rng);
+  let lucky = rng() < rules.egg.luckyChance;
+  if (Math.floor(forceLucky) > 0) lucky = true;
+  const level = eggLevel(kind, best, rules, lucky);
+  cells[i] = lucky ? { kind, level, lucky: true } : { kind, level };
+  return { board: { ...board, cells }, events: [{ type: 'hatch', index: i, kind, level, lucky }] };
 }
 
 /**

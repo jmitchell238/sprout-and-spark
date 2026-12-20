@@ -1,0 +1,186 @@
+{
+ "version": 1,
+ "best": {
+  "fire": 10,
+  "water": 10,
+  "earth": 9,
+  "air": 8
+ },
+ "found": [
+  "fire:1",
+  "fire:2",
+  "fire:3",
+  "fire:4",
+  "fire:5",
+  "fire:6",
+  "fire:7",
+  "fire:8",
+  "fire:9",
+  "fire:10",
+  "water:1",
+  "water:2",
+  "water:3",
+  "water:4",
+  "water:5",
+  "water:6",
+  "water:7",
+  "water:8",
+  "water:9",
+  "water:10",
+  "earth:1",
+  "earth:2",
+  "earth:3",
+  "earth:4",
+  "earth:5",
+  "earth:6",
+  "earth:7",
+  "earth:8",
+  "earth:9",
+  "air:1",
+  "air:2",
+  "air:3",
+  "air:4",
+  "air:5",
+  "air:6",
+  "air:7",
+  "air:8",
+  "steam:1",
+  "steam:2",
+  "steam:3",
+  "steam:4",
+  "steam:5",
+  "steam:6",
+  "steam:7",
+  "steam:8",
+  "steam:9",
+  "steam:10",
+  "lava:1",
+  "lava:2",
+  "lava:3",
+  "lava:4",
+  "lava:5",
+  "lightning:1",
+  "lightning:2",
+  "lightning:3",
+  "lightning:4",
+  "lightning:5",
+  "mud:1",
+  "mud:2",
+  "mud:3",
+  "mud:4",
+  "rain_cloud:1",
+  "rain_cloud:2",
+  "rain_cloud:3",
+  "dust_bunny:1",
+  "dust_bunny:2",
+  "dust_bunny:3"
+ ],
+ "fightLevel": 23,
+ "stars": 26,
+ "coins": 537,
+ "luckyEggs": 2,
+ "champions": [
+  "fire",
+  "water",
+  "steam"
+ ],
+ "board": {
+  "cols": 5,
+  "rows": 5,
+  "cells": [
+   {
+    "kind": "fire",
+    "level": 10,
+    "champion": true
+   },
+   {
+    "kind": "water",
+    "level": 10,
+    "champion": true
+   },
+   {
+    "kind": "steam",
+    "level": 10,
+    "champion": true
+   },
+   {
+    "kind": "fire",
+    "level": 7
+   },
+   {
+    "kind": "earth",
+    "level": 6
+   },
+   {
+    "kind": "air",
+    "level": 5,
+    "lucky": true
+   },
+   null,
+   {
+    "kind": "lava",
+    "level": 4
+   },
+   {
+    "kind": "mud",
+    "level": 3
+   },
+   {
+    "kind": "water",
+    "level": 8
+   },
+   {
+    "kind": "fire",
+    "level": 7
+   },
+   null,
+   {
+    "kind": "earth",
+    "level": 9
+   },
+   {
+    "kind": "air",
+    "level": 6
+   },
+   {
+    "kind": "lightning",
+    "level": 5
+   },
+   {
+    "kind": "rain_cloud",
+    "level": 2
+   },
+   {
+    "kind": "dust_bunny",
+    "level": 3,
+    "lucky": true
+   },
+   {
+    "kind": "water",
+    "level": 4
+   },
+   null,
+   {
+    "kind": "earth",
+    "level": 6
+   },
+   {
+    "kind": "fire",
+    "level": 3
+   },
+   {
+    "kind": "air",
+    "level": 2
+   },
+   null,
+   {
+    "kind": "steam",
+    "level": 4
+   },
+   {
+    "kind": "water",
+    "level": 5
+   }
+  ]
+ }
+}

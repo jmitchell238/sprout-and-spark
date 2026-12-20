@@ -6,7 +6,7 @@ import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
+import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -652,4 +652,76 @@ describe('powerLook', () => {
     expect(top.glow && top.ring && top.sparkles === 3).toBe(true);
     expect(top.badgeScale).toBeGreaterThan(1);
   });
+});
+
+describe('painted fight layout', () => {
+  for (const w of [1600, 2000, 2597, 2800]) {
+    for (const [np, ne] of [[1, 1], [3, 3], [6, 6], [12, 12], [25, 25], [20, 4], [2, 9]] as [number, number][]) {
+      it(`${np} v ${ne} at width ${w}: on screen, no overlap, sides apart`, () => {
+        const l = fightLayout(w, np, ne);
+        expect(l.s).toBeGreaterThanOrEqual(100);
+        for (const [side, n] of [[l.player, np], [l.enemy, ne]] as const) {
+          expect(side.points.length).toBe(n);
+          for (const p of side.points) {
+            expect(p.x - l.s / 2).toBeGreaterThanOrEqual(0);
+            expect(p.x + l.s / 2).toBeLessThanOrEqual(w);
+            expect(p.y).toBeLessThanOrEqual(FIGHT2_BOTTOM + 0.5);
+            expect(p.y - l.s * FIGHT2_SLOT_H).toBeGreaterThanOrEqual(FIGHT2_TOP - 0.5);
+          }
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              const a = side.points[i]!;
+              const b = side.points[j]!;
+              const apart = Math.abs(a.x - b.x) >= l.s - 0.5 || Math.abs(a.y - b.y) >= l.s * FIGHT2_SLOT_H - 0.5;
+              expect(apart).toBe(true);
+            }
+          }
+        }
+        const pRight = Math.max(...l.player.points.map((p) => p.x)) + l.s / 2;
+        const eLeft = Math.min(...l.enemy.points.map((p) => p.x)) - l.s / 2;
+        expect(pRight).toBeLessThanOrEqual(w / 2);
+        expect(eLeft).toBeGreaterThanOrEqual(w / 2);
+      });
+    }
+  }
+  it('is large with 6 a side and bigger with fewer', () => {
+    expect(fightLayout(1600, 6, 6).s).toBeGreaterThanOrEqual(200);
+    expect(fightLayout(1600, 2, 2).s).toBeGreaterThan(fightLayout(1600, 6, 6).s);
+    expect(fightLayout(1600, 6, 6).s).toBeGreaterThan(fightLayout(1600, 25, 25).s);
+  });
+});
+
+describe('team dots', () => {
+  it('one dot per creature up to 10', () => {
+    expect(teamDots(6, 4)).toEqual({ total: 6, lit: 4 });
+    expect(teamDots(10, 0)).toEqual({ total: 10, lit: 0 });
+  });
+  it('scales down past 10 and keeps one lit while anyone stands', () => {
+    expect(teamDots(25, 25)).toEqual({ total: 10, lit: 10 });
+    expect(teamDots(25, 1).lit).toBe(1);
+    expect(teamDots(25, 0).lit).toBe(0);
+    expect(teamDots(0, 0)).toEqual({ total: 0, lit: 0 });
+  });
+});
+
+describe('fighter slot stack', () => {
+  for (const s of [110, 150, 240, 300]) {
+    for (const side of ['player', 'enemy'] as const) {
+      for (const [level, boss, champion] of [[1, false, false], [4, false, false], [7, false, false], [9, false, false], [10, false, false], [3, true, false], [10, false, true]] as [number, boolean, boolean][]) {
+        it(`${side} level ${level}${boss ? ' boss' : ''}${champion ? ' champion' : ''} at slot ${s}: crown, bar, creature and stand stay above the slot below`, () => {
+          const b = fighterBox(s, level, side, boss, champion);
+          // bottom to top: stand, feet on its top face, picture, crown room, bar
+          expect(b.feetUp).toBeGreaterThan(0);
+          expect(b.feetUp).toBeLessThan(b.standH);
+          expect(b.pictureTopUp).toBeGreaterThan(b.feetUp);
+          expect(b.crownTopUp).toBeGreaterThanOrEqual(b.pictureTopUp);
+          expect(b.barBottomUp).toBeGreaterThanOrEqual(b.crownTopUp);
+          expect(b.barTopUp).toBeLessThanOrEqual(FIGHT2_SLOT_H * s + 0.001);
+          expect(b.pictureW).toBeGreaterThanOrEqual(s * 0.7 - 0.001);
+          expect(b.pictureW).toBeLessThanOrEqual(s + 0.001);
+          expect(b.standW).toBeCloseTo(b.pictureW * 0.9, 5);
+        });
+      }
+    }
+  }
 });

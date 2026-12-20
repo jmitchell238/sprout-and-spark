@@ -21,7 +21,7 @@ This is a **merge game**. The main screen is a grid (it starts 4 wide by 3 tall 
 - **Tap to merge.** The player taps a creature. If an identical one (same element, same level) is on the board, it hops over and the two become one creature one level higher. That is the heart of the game. It must feel fast and good. Matches glow softly. Dragging one onto another also works.
 - **No automatic chains.** A merge joins only the two creatures the child chose. If the new creature has a match, it glows and waits for a tap (James decided this 2026-12-19).
 - **Mixes.** Two different elements at the same level can mix into a **hybrid** (Steam, Lava, Lightning, Mud, Rain Cloud, Dust Bunny). Hybrids go in the collection book.
-- **Eggs.** One big egg button fills every empty cell with eggs in one tap. There are no coins; the button refills by itself. An egg hatches at (the player's best level of that element minus 2), never below 1. About 1 egg in 5 is **lucky** and hatches one level higher, with gold sparkle. This is what removes the grind: new creatures come fast.
+- **Eggs.** One big egg button hatches ONE creature into the first empty cell per tap (James, 2026-12-20). There are no coins; the button refills by itself. An egg hatches at (the player's best level of that element minus 2), never below 1. About 1 egg in 5 is **lucky** and hatches one level higher, with gold sparkle. This is what removes the grind: new creatures come fast.
 - **Power.** Each level is worth double the level below it.
 - **Fights.** A big sword picture button sends the team against a small enemy team for a ~10 second automatic battle at fast speed. It can be skipped. Strengths: water beats fire, fire beats earth, earth beats air, air beats water (1.5x damage). Win: stars and map progress. Too weak: a free lucky egg and try again, nothing is lost. Nobody can lose in a punishing way.
 - **Map.** Fight levels sit on a world path. A boss every 10 levels. Endless levels after the hand-made ones.
@@ -47,6 +47,10 @@ The player's decisions are: which creature to tap, when to press the egg, when t
 11. **Commit messages have no co-author lines.** Format: `0.1.004: short plain summary`.
 12. **Bump `GAME_VERSION` in `public/js/config.js` (format X.Y.ZZZ) on every commit you push.** The commit message starts with the new version.
 13. **One dev server at a time.** Before `npm run dev`, check nothing is already serving this game (and stop yours when you are done). It runs at http://localhost:5173/sprout-and-spark/.
+
+## 3b. Never break old saves
+
+Never break old saves: when the save shape changes, add a new frozen fixture to `tests/fixtures/saves`; the old fixtures must keep loading unchanged. Never delete a fixture. (`tests/save-compat.test.ts` checks every fixture.)
 
 ## 4. Environment
 

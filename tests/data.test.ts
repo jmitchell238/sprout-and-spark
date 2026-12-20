@@ -60,7 +60,9 @@ describe('data files', () => {
   it('the real data drives the board', () => {
     const rules = rulesFromData(data);
     const r = spawnEggs(createBoard(4, 3), mulberry32(1), {}, rules);
-    expect(r.board.cells.every((c) => c !== null && c.level >= 1)).toBe(true);
+    expect(r.board.cells[0]).not.toBeNull();
+    expect(r.board.cells[0]!.level).toBeGreaterThanOrEqual(1);
+    expect(r.events).toHaveLength(1);
   });
 });
 
