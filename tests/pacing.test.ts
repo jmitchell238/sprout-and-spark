@@ -24,13 +24,14 @@ const LAST_EARLY_LEVEL = 7;
 const TARGET_MEDIAN_LONGEST_GAP = 10 * 60;
 
 /**
- * Targets known to FAIL with the current data. None since "level 10s graduate" (James, 2026-12-20): before it, level
- * 10 creatures never merged, piled up, and clogged the board (measured 2026-12-19: fire:9, fire:10, water:7..10,
- * earth:9, earth:10, air:10, "every element reaches level 10" and "median longest gap" all failed). They are marked
- * it.fails (not loosened) and reported in docs/PACING.md. Add an entry when a target fails again; remove it when it passes.
+ * Targets known to FAIL with the current data. Since "level 10s make champions" (James, 2026-12-20) two identical
+ * level 10s become ONE champion that stays on the board and never merges again, so champions slowly fill the board and
+ * the last element levels get slow (measured: water:10 and earth:10 step medians are never reached, and "every element
+ * reaches level 10" fails; fire and air reach 10 in about half the seeds). They are marked it.fails (not loosened) and
+ * reported in docs/PACING.md. Add an entry when a target fails again; remove it when it passes.
  */
-const KNOWN_FAILING = new Set<string>();
-const KNOWN_FAILING_TOP = false; // "every element reaches level 10 for every seed"
+const KNOWN_FAILING = new Set<string>(['water:10', 'earth:10']);
+const KNOWN_FAILING_TOP = true; // "every element reaches level 10 for every seed"
 const KNOWN_FAILING_GAP = false; // "median longest gap"
 
 const ctx = createPacingContext();
@@ -85,7 +86,7 @@ function buildReport(): string {
   L.push(
     '## Finding for James',
     '',
-    'Level 10s graduate (James, 2026-12-20): two identical level 10 creatures leave the board together for 1 star and 1 lucky egg, so the top of the board no longer clogs. With that rule every target passes: all four elements reach level 10 in every seed. The slowest part is the last step (level 9 to 10), and the worst seeds are much slower than the median (see the tables). Before the rule, level 10s piled up and in most seeds only one or two elements ever reached level 10.',
+    'Level 10s make champions (James, 2026-12-20): two identical level 10 creatures merge into ONE champion of that kind that stays on the board and never merges again (it fights with double power). Champions slowly fill the board, so the later element levels get slow and in many seeds an element never reaches level 10 within the tap cap (see the tables). The bot never sells a champion, which is the intended way to clear the space, so this is a worst case.',
     '',
   );
   L.push('## How the bot plays', '');

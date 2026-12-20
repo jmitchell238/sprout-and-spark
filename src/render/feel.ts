@@ -56,8 +56,8 @@ export type AnimStep =
   /** The creature at `from` hops onto the one at `to`; the result (`kind`, `level`) appears at `to`. */
   /** A stuck board was rescued: the creature at `index` poofs into `kind`/`level` (or just vanishes when `cleared`). */
   | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean }
-  /** Two identical top-level creatures graduate: both fly to the middle, celebrate and leave; their cells are empty. */
-  | { type: 'graduate'; from: number; to: number; kind: string; level: number }
+  /** Two identical top-level creatures become a champion: both fly together at `to`, a gold burst, one champion stays there; `from` is empty. */
+  | { type: 'champion'; from: number; to: number; kind: string; level: number }
   | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; parents: [string, string] | null; chain: boolean; skipTravel: boolean };
 
 /**
@@ -79,8 +79,8 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
       continue;
     }
     if (ev.type === 'move') continue; // a plain move is animated by the board scene itself
-    if (ev.type === 'graduate') {
-      steps.push({ type: 'graduate', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level });
+    if (ev.type === 'champion') {
+      steps.push({ type: 'champion', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level });
       continue;
     }
     const skipTravel = !dragUsed && draggedFrom !== null && ev.from === draggedFrom;
@@ -198,7 +198,7 @@ export function newlyFound(events: BoardEvent[], found: ReadonlySet<string>): Fo
   const out: FoundCreature[] = [];
   const seen = new Set<string>();
   for (const ev of events) {
-    if (ev.type === 'move' || ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
     const key = `${ev.kind}:${ev.level}`;
     if (found.has(key) || seen.has(key)) continue;
     seen.add(key);

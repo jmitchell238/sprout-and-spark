@@ -75,12 +75,14 @@ export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number)
  * ring when lucky, a crown for a boss, and a small level badge in the bottom-right corner. Without one: the placeholder
  * colored circle with the level inside.
  */
-export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; labelPx?: number; plain?: boolean } = {}): Phaser.GameObjects.Container {
+export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; champion?: boolean; labelPx?: number; plain?: boolean } = {}): Phaser.GameObjects.Container {
+  const champion = opts.champion === true;
   const tex = creatureTexture(kind, level, scene);
-  if (!tex) return makeCreatureDot(scene, data, kind, level, radius, opts.boss ?? false, opts);
+  if (!tex) return makeCreatureDot(scene, data, kind, level, radius, (opts.boss ?? false) || champion, { ...opts, lucky: (opts.lucky ?? false) || champion });
   const base = radius * ART_SIZE_PER_RADIUS;
   // `plain` (book pages, recipe icons) skips the size and power look by level.
-  const size = opts.plain ? base : base * levelScale(level);
+  // A champion is drawn at the top level size, a little bigger, with a gold ring and a crown.
+  const size = opts.plain ? base : base * levelScale(champion ? 10 : level) * (champion ? 1.1 : 1);
   const look = opts.plain ? powerLook(0) : powerLook(level);
   const parts: Phaser.GameObjects.GameObject[] = [];
   if (look.glow) {
@@ -90,7 +92,13 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
     parts.push(glow);
   }
   if (opts.boss) parts.push(makeCrown(scene, radius * 0.75));
-  if (opts.lucky) {
+  if (champion) {
+    const halo = scene.add.circle(0, 0, size * 0.56, GOLD, 0.35);
+    scene.tweens.add({ targets: halo, alpha: { from: 0.2, to: 0.5 }, scale: { from: 0.95, to: 1.08 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    stopTweensOnDestroy(scene, halo);
+    parts.push(halo);
+  }
+  if (opts.lucky || champion) {
     const ring = scene.add.circle(0, 0, size / 2, GOLD, 0);
     ring.setStrokeStyle(Math.max(5, size * 0.04), GOLD);
     parts.push(ring);
@@ -118,6 +126,7 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
     .text(bx, bx, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(badgeD * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' })
     .setOrigin(0.5);
   parts.push(badge, num);
+  if (champion) parts.push(makeCrown(scene, size * 0.38));
   return scene.add.container(0, 0, parts);
 }
 

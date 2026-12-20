@@ -1,9 +1,8 @@
 {
   "_note": "starter - James to approve. The grid grows when the player reaches the fight level.",
-  "graduate": {
-    "_note": "starter - James to approve. Two identical level-10 creatures graduate (both leave the board): this many stars and lucky eggs.",
-    "stars": 1,
-    "luckyEggs": 1
+  "champion": {
+    "_note": "starter - James to approve. Two identical level-10 creatures merge into one champion that stays on the board; its fight power is multiplied by this.",
+    "powerMultiplier": 2
   },
   "start": {
     "cols": 4,

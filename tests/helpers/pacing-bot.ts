@@ -187,7 +187,7 @@ export function runBot(seed: number, ctx = createPacingContext(), opts: BotOptio
       }
     }
     if (tapIndex >= 0) {
-      apply(tapMerge(board, tapIndex, rules, { rng, best })); // a graduation hatches its lucky egg into the freed cell (stars do not matter to pacing)
+      apply(tapMerge(board, tapIndex, rules)); // two level 10s make a champion that stays on the board
     } else if (emptyCount(board) > 0) {
       pressEgg();
     } else if (isStuck(board, rules)) {

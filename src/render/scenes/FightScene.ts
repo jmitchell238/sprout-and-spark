@@ -106,12 +106,12 @@ export class FightScene extends Phaser.Scene {
   private buildFighters(): void {
     const { team, enemy, rules } = this.fightData;
     const seconds = rules.fight.fightSeconds;
-    team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, creaturePower(p.kind, p.level, rules) * seconds, false)));
+    team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, creaturePower(p.kind, p.level, rules) * (p.champion ? rules.champion.powerMultiplier : 1) * seconds, false, p.champion === true)));
     enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, e.boss)));
   }
 
-  private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean): Fighter {
-    const dot = makeCreatureArt(this, this.data_, kind, level, 50, { boss });
+  private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false): Fighter {
+    const dot = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
     const barBack = this.add.rectangle(0, 0, 100, BAR_H, 0xffffff).setStrokeStyle(3, 0x5d4037);
     const bar = this.add.rectangle(0, 0, 100, BAR_H, 0x66bb6a).setOrigin(0, 0.5);
     const container = this.add.container(0, 0, [dot, barBack, bar]);

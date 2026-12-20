@@ -37,7 +37,7 @@ function sample(): SaveData {
     stars: 12,
     luckyEggs: 2,
     champions: ['fire', 'steam'],
-    board: { cols: 2, rows: 2, cells: [{ kind: 'fire', level: 3 }, null, { kind: 'water', level: 2, lucky: true }, null] },
+    board: { cols: 2, rows: 2, cells: [{ kind: 'fire', level: 3 }, null, { kind: 'water', level: 2, lucky: true }, { kind: 'fire', level: 10, champion: true }] },
   };
 }
 
@@ -51,6 +51,12 @@ describe('migrate and default', () => {
   });
   test('a full save is kept as it is', () => {
     expect(migrateSave(sample())).toEqual(sample());
+  });
+  test('a champion piece survives a round trip, and old pieces without the flag load', () => {
+    const back = migrateSave(JSON.parse(JSON.stringify(sample())))!;
+    expect(back.board!.cells[3]).toEqual({ kind: 'fire', level: 10, champion: true });
+    expect(back.board!.cells[0]).toEqual({ kind: 'fire', level: 3 });
+    expect(back.board!.cells[0]).not.toHaveProperty('champion');
   });
   test('broken fields fall back one by one', () => {
     const save = migrateSave({ best: { fire: 'x', air: 2 }, found: ['fire:1', 'fire:1', 5, 'bad'], fightLevel: -3, stars: 1.5, board: { cols: 2, rows: 2, cells: [] } });

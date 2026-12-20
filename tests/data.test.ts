@@ -41,9 +41,9 @@ describe('data files', () => {
     expect(data.board.start).toEqual({ cols: 4, rows: 3 });
     expect(data.fights.fightSeconds).toBe(10);
   });
-  it('level 10 graduation pays 1 star and 1 lucky egg, and reaches the rules', () => {
-    expect(data.board.graduate).toEqual({ stars: 1, luckyEggs: 1 });
-    expect(rulesFromData(data).graduate).toEqual({ stars: 1, luckyEggs: 1 });
+  it('a champion has double power, and it reaches the rules', () => {
+    expect(data.board.champion.powerMultiplier).toBe(2);
+    expect(rulesFromData(data).champion).toEqual({ powerMultiplier: 2 });
   });
   it('has 30 fights with a boss every 10', () => {
     expect(data.fights.fights).toHaveLength(30);

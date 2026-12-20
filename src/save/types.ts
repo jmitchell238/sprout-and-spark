@@ -1,4 +1,4 @@
-import type { BestLevels, Board, Cell } from '../sim/board';
+import type { BestLevels, Board, Cell, Piece } from '../sim/board';
 
 export const SAVE_VERSION = 1;
 
@@ -13,7 +13,7 @@ export interface SaveData {
   stars: number;
   /** Gift lucky eggs waiting for the next egg press (a too-weak fight on a full board). */
   luckyEggs: number;
-  /** Creature kinds (element or hybrid id) that have graduated at level 10, for the book's gold badge. */
+  /** Creature kinds (element or hybrid id) that have become champions, for the book's gold badge. */
   champions: string[];
   board: Board | null;
 }
@@ -38,7 +38,10 @@ function readCell(value: unknown): Cell | undefined {
   if (!isRecord(value)) return undefined;
   const level = wholeNumber(value.level, 1, MAX_LEVEL);
   if (typeof value.kind !== 'string' || value.kind === '' || level === null) return undefined;
-  return value.lucky === true ? { kind: value.kind, level, lucky: true } : { kind: value.kind, level };
+  const piece: Piece = { kind: value.kind, level };
+  if (value.lucky === true) piece.lucky = true;
+  if (value.champion === true) piece.champion = true;
+  return piece;
 }
 
 /** A stored board, or null when it is missing or does not make sense (the scene then starts a fresh one). */

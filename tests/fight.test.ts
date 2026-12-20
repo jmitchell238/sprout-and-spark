@@ -33,6 +33,20 @@ describe('power', () => {
   });
 });
 
+describe('champion power', () => {
+  it('a champion fights with double the power of the same creature', () => {
+    const mk = (champion: boolean): Board => {
+      const b = createBoard(1, 1);
+      b.cells[0] = champion ? { kind: 'fire', level: 6, champion: true } : { kind: 'fire', level: 6 };
+      return b;
+    };
+    const plain = simulateFight(mk(false), 1, mulberry32(1), rules);
+    const champ = simulateFight(mk(true), 1, mulberry32(1), rules);
+    const dmg = (r: typeof plain) => r.events.find((e) => e.type === 'hit' && e.side === 'player') as Extract<(typeof plain.events)[number], { type: 'hit' }>;
+    expect(dmg(champ).damage).toBeCloseTo(dmg(plain).damage * rules.champion.powerMultiplier, 6);
+  });
+});
+
 describe('strength wheel', () => {
   it('all four directions give 1.5x', () => {
     expect(strengthMultiplier('water', 'fire', rules)).toBe(1.5);

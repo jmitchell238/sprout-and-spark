@@ -9,7 +9,7 @@ import {
   moveTo,
   emptyCount,
   giftLuckyEgg,
-  graduatedKinds,
+  championKinds,
   isStuck,
   rescueBoard,
   gridForFightLevel,
@@ -136,7 +136,7 @@ function hex(color: string): number {
 }
 
 function pieceKey(p: Piece): string {
-  return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}`;
+  return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}:${p.champion ? 1 : 0}`;
 }
 
 /** The enemies the top row shows: the boss (if any) first, then up to 5 others; the rest are only counted. */
@@ -623,7 +623,7 @@ export class BoardScene extends Phaser.Scene {
     const size = this.layout.cell;
     const { x, y } = cellCenter(this.layout, index);
     const radius = size * PIECE_RADIUS;
-    const art = makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, labelPx: Math.round(size * 0.3) });
+    const art = makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, champion: piece.champion === true, labelPx: Math.round(size * 0.3) });
     const container = this.add.container(x, y, [art]);
     container.setDepth(piece.level);
     this.pieceLayer.add(container);
@@ -715,7 +715,7 @@ export class BoardScene extends Phaser.Scene {
       view.container.setPosition(x, y).setScale(1).setAlpha(1).setDepth(piece.level);
       const colors = this.parentColors(piece.kind);
       const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
-      this.setGlow(view, mode, this.pieceRadius(piece) * levelScale(piece.level), i, colors);
+      this.setGlow(view, mode, this.pieceRadius(piece) * (piece.champion ? levelScale(10) * 1.1 : levelScale(piece.level)), i, colors);
     }
     this.pieceLayer.sort('depth');
     this.updateEggButton();
@@ -740,7 +740,7 @@ export class BoardScene extends Phaser.Scene {
     this.fxLayer.removeAll(true);
     this.pendingReveal = [];
     this.revealLayer.removeAll(true); // tweens are already killed, so nothing is left running on these
-    this.starText.setText(String(this.saved.stars)); // a graduation star may have been cut short
+    this.starText.setText(String(this.saved.stars));
     this.starIcon.setScale(1);
     this.eggButton.setAngle(0).setScale(1);
     this.eggState = null; // killAll stopped the button's bob too
@@ -822,9 +822,8 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     if (target !== null && target !== d.from) {
-      const result = dragMerge(this.board, d.from, target, this.rules, { rng: this.rng, best: this.best });
+      const result = dragMerge(this.board, d.from, target, this.rules);
       if (result.events.length > 0) {
-        this.keepPendingLucky(result.pendingLucky);
         const view = this.views.get(d.from);
         if (view) {
           const c = cellCenter(this.layout, target);
@@ -890,18 +889,12 @@ export class BoardScene extends Phaser.Scene {
     this.settle();
     const piece = this.board.cells[index];
     if (!piece) return;
-    const result = tapMerge(this.board, index, this.rules, { rng: this.rng, best: this.best });
+    const result = tapMerge(this.board, index, this.rules);
     if (result.events.length === 0) {
       this.shake(index);
       return;
     }
-    this.keepPendingLucky(result.pendingLucky);
     this.apply(result.board, result.events, null);
-  }
-
-  /** Graduation lucky eggs that did not fit into the freed cells wait in the save for the next egg press. */
-  private keepPendingLucky(count: number | undefined): void {
-    if (count && count > 0) this.saved = { ...this.saved, luckyEggs: this.saved.luckyEggs + count };
   }
 
   // ---------------------------------------------------------------- animation
@@ -912,12 +905,10 @@ export class BoardScene extends Phaser.Scene {
     this.board = board;
     this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
-    const champions = graduatedKinds(events);
+    const champions = championKinds(events);
     if (champions.length > 0) {
-      const graduations = events.filter((e) => e.type === 'graduate').length;
       this.saved = {
         ...this.saved,
-        stars: this.saved.stars + graduations * this.rules.graduate.stars,
         champions: [...this.saved.champions, ...champions.filter((k) => !this.saved.champions.includes(k))],
       };
     }
@@ -927,24 +918,22 @@ export class BoardScene extends Phaser.Scene {
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;
     const gen = ++this.generation;
-    if (steps.length > 0 && steps[0]!.type === 'graduate') this.playGraduate(steps[0]!, steps.slice(1), draggedFrom, gen);
+    if (steps.length > 0 && steps[0]!.type === 'champion') this.playChampion(steps[0]!, draggedFrom, gen);
     else if (steps.length > 0 && steps[0]!.type === 'rescue') this.playRescue(steps[0]!, gen);
     else if (steps.length > 0 && steps[0]!.type === 'hatch') this.playHatches(steps, gen);
     else this.playHops(steps, 0, gen);
   }
 
   /**
-   * Graduation: both creatures fly together to the middle, spin and grow with a gold burst and a big star; the star
-   * flies to the star total, then the pair flies off the top. The lucky egg(s) hatch into the freed cells as the pair
-   * leaves. About 1.2 s plus the hatch. The pictures are copies on the overlay layer (no scrim), so any tap settles it.
+   * Champion: both level 10s fly together onto the target cell, a gold burst, and the champion pops in bigger with its
+   * crown, then settles as a normal piece. About 1 s. The pictures are copies on the overlay layer (no scrim), so any
+   * tap settles it.
    */
-  private playGraduate(step: Extract<AnimStep, { type: 'graduate' }>, hatches: AnimStep[], draggedFrom: number | null, gen: number): void {
-    const w = this.scale.width;
-    const cx = w / 2;
-    const cy = WORLD_HEIGHT / 2;
+  private playChampion(step: Extract<AnimStep, { type: 'champion' }>, draggedFrom: number | null, gen: number): void {
     const layer = this.revealLayer;
     const radius = this.pieceRadius({ kind: step.kind, level: step.level });
     const cell = this.layout.cell;
+    const target = cellCenter(this.layout, step.to);
     const starts = [step.from, step.to].map((index) => cellCenter(this.layout, draggedFrom === index ? step.to : index));
     const pair = [step.from, step.to].map((index, n) => {
       this.destroyView(index);
@@ -953,66 +942,30 @@ export class BoardScene extends Phaser.Scene {
     });
     layer.add(pair);
     const alive = (): boolean => gen === this.generation;
-    const gap = radius * 1.1;
     const fly = 350;
-    const spin = 450;
-    const leave = 350;
+    const pop = 450;
     pair.forEach((pic, n) => {
       this.tweens.add({
         targets: pic,
-        x: cx + (n === 0 ? -gap : gap),
-        y: cy,
-        scale: 1.2,
+        x: target.x,
+        y: target.y,
+        scale: 1.15,
         duration: fly,
         ease: 'Sine.InOut',
-        onComplete: n === 0 ? () => celebrate() : undefined,
+        onComplete: n === 0 ? () => crown() : undefined,
       });
     });
-    const celebrate = (): void => {
+    const crown = (): void => {
       if (!alive()) return;
-      pair.forEach((pic, n) => {
-        this.tweens.add({ targets: pic, x: cx + (n === 0 ? -gap * 0.35 : gap * 0.35), scale: 1.7, angle: 360, duration: spin, ease: 'Sine.InOut' });
-      });
-      this.sparkleBurst(cx, cy, radius * 5, layer);
-      this.sparkleBurst(cx, cy, radius * 3.2, layer);
-      const burst = this.add.star(cx, cy, 12, radius * 0.8, radius * 2.2, 0xffd600, 0.35);
+      pair.forEach((pic) => pic.destroy());
+      this.sparkleBurst(target.x, target.y, cell * 1.4, layer);
+      const burst = this.add.star(target.x, target.y, 12, radius * 0.8, radius * 2, 0xffd600, 0.45);
       layer.add(burst);
-      this.tweens.add({ targets: burst, scale: 1.8, alpha: 0, angle: 90, duration: spin, ease: 'Quad.Out', onComplete: () => burst.destroy() });
-      const star = makeStar(this, radius * 1.1);
-      star.setPosition(cx, cy).setScale(0);
-      layer.add(star);
-      this.tweens.add({ targets: star, scale: 1, angle: 360, duration: spin * 0.7, ease: 'Back.Out', onComplete: () => depart(star) });
-    };
-    const depart = (star: Phaser.GameObjects.Star): void => {
-      if (!alive()) return;
-      this.tweens.add({
-        targets: star,
-        x: this.starIcon.x,
-        y: this.starIcon.y,
-        scale: 34 / (radius * 1.1),
-        duration: leave * 0.9,
-        ease: 'Quad.In',
-        onComplete: () => {
-          star.destroy();
-          if (!alive()) return;
-          this.starText.setText(String(this.saved.stars));
-          this.tweens.add({ targets: this.starIcon, scale: 1.4, duration: 90, yoyo: true, onComplete: () => this.starIcon.setScale(1) });
-        },
-      });
-      pair.forEach((pic, n) => {
-        this.tweens.add({
-          targets: pic,
-          y: -radius * 3,
-          x: cx + (n === 0 ? -gap : gap) * 0.6,
-          duration: leave,
-          ease: 'Quad.In',
-          onComplete: () => {
-            pic.destroy();
-            if (n === 0 && hatches.length === 0 && alive()) this.gate(gen);
-          },
-        });
-      });
-      if (hatches.length > 0) this.playHatches(hatches, gen);
+      this.tweens.add({ targets: burst, scale: 1.8, alpha: 0, angle: 90, duration: pop, ease: 'Quad.Out', onComplete: () => burst.destroy() });
+      this.destroyView(step.to);
+      const view = this.makeView(step.to, { kind: step.kind, level: step.level, champion: true });
+      view.container.setScale(1.7);
+      this.tweens.add({ targets: view.container, scale: 1, duration: pop, ease: 'Back.Out', onComplete: () => this.gate(gen) });
     };
   }
 

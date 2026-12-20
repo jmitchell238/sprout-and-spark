@@ -87,7 +87,7 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
   const players: Fighter[] = [];
   for (const cell of board.cells) {
     if (cell) {
-      const power = creaturePower(cell.kind, cell.level, rules);
+      const power = creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
       players.push({ kind: cell.kind, power, hp: power * seconds });
     }
   }
