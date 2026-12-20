@@ -1,6 +1,6 @@
 /**
  * Pure model and layout of the collection book (no Phaser, so it can be tested in plain Node).
- * Five pages: one per element (levels 1..max), then one for the hybrids (one slot per hybrid kind).
+ * Six pages: one per element (levels 1..max), then two mix pages (3 mixes each, one row per mix, 4 growth stages).
  */
 import type { GameData } from '../data/schema';
 import type { Rect } from './feel';
@@ -14,12 +14,16 @@ export interface BookCreature {
 export type BookRecipe = { type: 'egg' } | { type: 'pair'; left: BookCreature; right: BookCreature };
 
 export interface BookSlot {
-  /** The creature shown in the slot (a hybrid is shown at level 2, the level a mix makes). */
+  /** The creature shown in the slot. A mix stage slot shows the lowest level of its range so the right stage picture is drawn. */
   kind: string;
   level: number;
-  /** A hybrid slot counts as found when ANY level of that hybrid was made. */
+  /** A mix stage slot (found when any level in `levels` was made). */
   hybrid: boolean;
-  /** True when a graduation can earn this slot a champion badge: the top level of an element, or any hybrid slot. */
+  /** Levels this slot stands for, inclusive: [level, level] for an element, a stage's range for a mix. */
+  levels: [number, number];
+  /** Growth stage 1..4 for a mix slot, 0 for an element slot. */
+  stage: number;
+  /** True when a graduation can earn this slot a champion badge: level 10 of an element, or stage 4 of a mix. */
   top: boolean;
   recipe: BookRecipe;
 }
@@ -30,12 +34,21 @@ export interface BookPage {
   tab: BookCreature;
   cols: number;
   rows: number;
+  /** A mix page: each row is one mix (recipe at the left, then its stage slots). */
+  mixRows: boolean;
   slots: BookSlot[];
 }
 
-export const HYBRID_PAGE_LEVEL = 2;
+/** Level ranges of the four mix growth stages (see hybridStage in artKey.ts). */
+export const MIX_STAGE_RANGES: ReadonlyArray<[number, number]> = [
+  [1, 3],
+  [4, 6],
+  [7, 9],
+  [10, 10],
+];
+export const MIXES_PER_PAGE = 3;
 
-/** The five pages in order: each element in data order (fire, water, earth, air), then the hybrids. */
+/** The pages in order: each element in data order (fire, water, earth, air), then the mixes, 3 per page, 4 stages each. */
 export function bookPages(data: GameData): BookPage[] {
   const max = data.elements.maxLevel;
   const pages: BookPage[] = data.elements.elements.map((e) => ({
@@ -43,58 +56,57 @@ export function bookPages(data: GameData): BookPage[] {
     tab: { kind: e.id, level: 1 },
     cols: 5,
     rows: 2,
+    mixRows: false,
     slots: Array.from({ length: max }, (_, i): BookSlot => {
       const level = i + 1;
       return {
         kind: e.id,
         level,
         hybrid: false,
+        levels: [level, level],
+        stage: 0,
         top: level === max,
         recipe: level === 1 ? { type: 'egg' } : { type: 'pair', left: { kind: e.id, level: level - 1 }, right: { kind: e.id, level: level - 1 } },
       };
     }),
   }));
-  const hybrids = data.mixes.mixes;
-  pages.push({
-    id: 'hybrids',
-    tab: { kind: hybrids[0]?.result ?? 'steam', level: HYBRID_PAGE_LEVEL },
-    cols: 3,
-    rows: 2,
-    slots: hybrids.map(
-      (m): BookSlot => ({
-        kind: m.result,
-        level: HYBRID_PAGE_LEVEL,
-        hybrid: true,
-        top: true,
-        recipe: { type: 'pair', left: { kind: m.a, level: 1 }, right: { kind: m.b, level: 1 } },
-      }),
-    ),
-  });
+  const mixes = data.mixes.mixes;
+  for (let start = 0, n = 1; start < mixes.length; start += MIXES_PER_PAGE, n++) {
+    const group = mixes.slice(start, start + MIXES_PER_PAGE);
+    const slots: BookSlot[] = [];
+    for (const m of group) {
+      MIX_STAGE_RANGES.forEach(([lo, hi], si) => {
+        const prev: BookCreature = { kind: m.result, level: si > 0 ? MIX_STAGE_RANGES[si - 1]![0] : 1 };
+        slots.push({
+          kind: m.result,
+          level: lo,
+          hybrid: true,
+          levels: [lo, hi],
+          stage: si + 1,
+          top: si === MIX_STAGE_RANGES.length - 1,
+          recipe: si === 0 ? { type: 'pair', left: { kind: m.a, level: 1 }, right: { kind: m.b, level: 1 } } : { type: 'pair', left: prev, right: { ...prev } },
+        });
+      });
+    }
+    pages.push({
+      id: `mix${n}`,
+      tab: { kind: group[0]?.result ?? 'steam', level: 1 },
+      cols: MIX_STAGE_RANGES.length,
+      rows: group.length,
+      mixRows: true,
+      slots,
+    });
+  }
   return pages;
 }
 
-/** True when the creature in this slot has been made. `found` holds "kind:level" keys. */
+/** True when the creature in this slot has been made (any level in its range). `found` holds "kind:level" keys. */
 export function slotFound(slot: BookSlot, found: ReadonlySet<string>): boolean {
-  if (!slot.hybrid) return found.has(`${slot.kind}:${slot.level}`);
-  const prefix = `${slot.kind}:`;
-  for (const key of found) if (key.startsWith(prefix)) return true;
+  for (let lv = slot.levels[0]; lv <= slot.levels[1]; lv++) if (found.has(`${slot.kind}:${lv}`)) return true;
   return false;
 }
 
-/** The level to draw in a found slot: a hybrid slot shows the highest level of that hybrid found; others show their own level. */
-export function slotDisplayLevel(slot: BookSlot, found: ReadonlySet<string>): number {
-  if (!slot.hybrid) return slot.level;
-  const prefix = `${slot.kind}:`;
-  let best = 0;
-  for (const key of found) {
-    if (!key.startsWith(prefix)) continue;
-    const n = Number(key.slice(prefix.length));
-    if (Number.isInteger(n) && n > best) best = n;
-  }
-  return best > 0 ? best : slot.level;
-}
-
-/** True when this slot shows the gold champion badge: its kind graduated and the slot is a top slot (level 10 or a hybrid). */
+/** True when this slot shows the gold champion badge: its kind graduated and the slot is a top slot (element level 10 or mix stage 4). */
 export function slotChampion(slot: BookSlot, champions: ReadonlySet<string> | readonly string[]): boolean {
   if (!slot.top) return false;
   return Array.isArray(champions) ? champions.includes(slot.kind) : (champions as ReadonlySet<string>).has(slot.kind);
@@ -121,10 +133,10 @@ const ICON_MAX = 86;
 export interface BookSlotLayout {
   /** The creature picture; also the tap target. */
   art: Rect;
-  /** A small arrow between the recipe and the picture. */
-  arrow: Rect;
-  /** The row of recipe pictures (two icons and a plus, or one egg). */
-  recipe: Rect;
+  /** A small arrow between the recipe and the picture (element pages only). */
+  arrow?: Rect;
+  /** The row of recipe pictures (two icons and a plus, or one egg) (element pages only). */
+  recipe?: Rect;
 }
 
 export interface BookLayout {
@@ -133,6 +145,9 @@ export interface BookLayout {
   /** Star and "found/total" for the current page, top-right. */
   progress: Rect;
   slots: BookSlotLayout[];
+  /** Mix pages: per row, the recipe pictures and the arrow after them. Empty on element pages. */
+  rowRecipes: Rect[];
+  rowArrows: Rect[];
   /** Side of one recipe picture, and the width of the plus sign between two. */
   icon: number;
   plus: number;
@@ -141,7 +156,7 @@ export interface BookLayout {
 }
 
 /** Everything's place for a world `worldW` wide (1200 high), a page with `tabCount` tabs and `slotCount` slots in `cols` x `rows`. */
-export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number): BookLayout {
+export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false): BookLayout {
   const back: Rect = { x: 85, y: 80, w: BOOK_BUTTON, h: BOOK_BUTTON };
   const tabs: Rect[] = Array.from({ length: tabCount }, (_, i) => ({
     x: worldW / 2 + (i - (tabCount - 1) / 2) * BOOK_TAB_SPACING,
@@ -150,6 +165,7 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
     h: BOOK_BUTTON,
   }));
   const progress: Rect = { x: worldW - MARGIN - 110, y: TOP_Y, w: 220, h: 100 };
+  if (mixRows) return mixLayout(worldW, back, tabs, progress, slotCount, cols, rows);
   const cellW = Math.min(cols >= 5 ? 300 : 400, (worldW - 2 * MARGIN) / cols);
   const cellH = (GRID_BOTTOM - GRID_TOP) / rows;
   const icon = Math.floor(Math.min(ICON_MAX, cellW * 0.3));
@@ -168,5 +184,34 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
       recipe: { x: cx, y: top + art + 2 * ARROW_GAP + ARROW_H + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
     });
   }
-  return { back, tabs, progress, slots, icon, plus, iconGap };
+  return { back, tabs, progress, slots, rowRecipes: [], rowArrows: [], icon, plus, iconGap };
+}
+
+const MIX_ICON = 80;
+const MIX_GAP = 36;
+
+/** Mix page: `rows` rows, each [recipe][arrow][cols stage slots], the whole row centered. */
+function mixLayout(worldW: number, back: Rect, tabs: Rect[], progress: Rect, slotCount: number, cols: number, rows: number): BookLayout {
+  const icon = MIX_ICON;
+  const plus = Math.round(icon * 0.5);
+  const iconGap = 8;
+  const recipeW = 2 * icon + plus + 2 * iconGap;
+  const cellH = (GRID_BOTTOM - GRID_TOP) / rows;
+  const fixed = recipeW + ARROW_W + 2 * MIX_GAP + (cols - 1) * MIX_GAP;
+  const art = Math.floor(Math.min(ART_MAX, cellH * 0.8, (worldW - 2 * (MARGIN + 40) - fixed) / cols));
+  const rowW = fixed + cols * art;
+  const left = (worldW - rowW) / 2;
+  const slots: BookSlotLayout[] = [];
+  const rowRecipes: Rect[] = [];
+  const rowArrows: Rect[] = [];
+  for (let r = 0; r < rows; r++) {
+    const cy = GRID_TOP + r * cellH + cellH / 2;
+    rowRecipes.push({ x: left + recipeW / 2, y: cy, w: recipeW, h: icon });
+    rowArrows.push({ x: left + recipeW + MIX_GAP + ARROW_W / 2, y: cy, w: ARROW_W, h: ARROW_H });
+    const slotsLeft = left + recipeW + MIX_GAP + ARROW_W + MIX_GAP;
+    for (let c = 0; c < cols && r * cols + c < slotCount; c++) {
+      slots.push({ art: { x: slotsLeft + c * (art + MIX_GAP) + art / 2, y: cy, w: art, h: art } });
+    }
+  }
+  return { back, tabs, progress, slots, rowRecipes, rowArrows, icon, plus, iconGap };
 }

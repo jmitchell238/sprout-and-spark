@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
-import { bookLayout, bookPages, pageProgress, slotChampion, slotDisplayLevel, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
+import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
@@ -11,7 +11,7 @@ const CREAM = 0xfff3d6;
 const SILHOUETTE = 0x3e2723;
 
 /**
- * The collection book: one page per element and one for the hybrids. Found creatures are in full color, unfound ones
+ * The collection book: one page per element and two for the mixes (one row per mix, four growth stages). Found creatures are in full color, unfound ones
  * are dark silhouettes. Each slot shows its recipe in pictures (always in color). Tap a slot for a big close-up.
  * No reading needed: pictures and numbers only.
  */
@@ -62,7 +62,7 @@ export class BookScene extends Phaser.Scene {
   private render(): void {
     const w = this.scale.width;
     const page = this.pages[this.pageIndex]!;
-    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows);
+    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows, page.mixRows);
     this.tweens.killAll();
     this.content.removeAll(true);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
@@ -77,6 +77,11 @@ export class BookScene extends Phaser.Scene {
     this.drawTabs(l);
     this.drawProgress(l, page);
     page.slots.forEach((slot, i) => this.drawSlot(l, slot, i));
+    l.rowRecipes.forEach((r, row) => {
+      const a = l.rowArrows[row]!;
+      this.content.add(this.arrowRight(a));
+      this.content.add(this.recipeRow(page.slots[row * page.cols]!.recipe, r.x, r.y, l.icon, l.plus, l.iconGap));
+    });
   }
 
   private button(rect: { x: number; y: number; w: number; h: number }, onTap: () => void): Phaser.GameObjects.Container {
@@ -137,16 +142,26 @@ export class BookScene extends Phaser.Scene {
     const btn = this.button(s.art, () => this.openPopup(slot, found));
     btn.add(this.creaturePicture(slot, found, s.art.w));
     if (found && slotChampion(slot, this.champions)) btn.add(this.championBadge(s.art.w));
-    const arrow = this.add.graphics();
-    arrow.fillStyle(GOLD_EDGE, 1);
-    arrow.fillTriangle(s.arrow.x, s.arrow.y - s.arrow.h / 2, s.arrow.x - s.arrow.w / 2, s.arrow.y + s.arrow.h / 2, s.arrow.x + s.arrow.w / 2, s.arrow.y + s.arrow.h / 2);
-    this.content.add(arrow);
-    this.content.add(this.recipeRow(slot.recipe, s.recipe.x, s.recipe.y, l.icon, l.plus, l.iconGap));
+    if (s.arrow && s.recipe) {
+      const arrow = this.add.graphics();
+      arrow.fillStyle(GOLD_EDGE, 1);
+      arrow.fillTriangle(s.arrow.x, s.arrow.y - s.arrow.h / 2, s.arrow.x - s.arrow.w / 2, s.arrow.y + s.arrow.h / 2, s.arrow.x + s.arrow.w / 2, s.arrow.y + s.arrow.h / 2);
+      this.content.add(arrow);
+      this.content.add(this.recipeRow(slot.recipe, s.recipe.x, s.recipe.y, l.icon, l.plus, l.iconGap));
+    }
+  }
+
+  /** A gold triangle pointing right, filling rect r. */
+  private arrowRight(r: { x: number; y: number; w: number; h: number }): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics();
+    g.fillStyle(GOLD_EDGE, 1);
+    g.fillTriangle(r.x - r.w / 2, r.y - r.h / 2 - 8, r.x - r.w / 2, r.y + r.h / 2 + 8, r.x + r.w / 2, r.y);
+    return g;
   }
 
   /** The slot's creature in color, or as a dark silhouette of the same picture. Both carry the level number. */
   private creaturePicture(slot: BookSlot, found: boolean, size: number): Phaser.GameObjects.Container {
-    if (found) return makeCreatureArt(this, this.data_, slot.kind, slotDisplayLevel(slot, this.found), size / ART_SIZE_PER_RADIUS, { plain: true });
+    if (found) return makeCreatureArt(this, this.data_, slot.kind, slot.level, size / ART_SIZE_PER_RADIUS, { plain: true });
     const parts: Phaser.GameObjects.GameObject[] = [this.silhouette(slot.kind, slot.level, size)];
     const d = size * 0.3;
     const b = size / 2 - d / 2;

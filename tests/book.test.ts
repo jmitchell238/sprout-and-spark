@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { bookPages, slotChampion, slotFound, slotDisplayLevel, pageProgress, bookLayout } from '../src/render/book';
+import { bookPages, slotChampion, slotFound, pageProgress, bookLayout } from '../src/render/book';
 import { WORLD_H, type Rect } from '../src/render/feel';
 
 const data = loadGameData();
 const pages = bookPages(data);
 
 describe('bookPages', () => {
-  it('has five pages in order with the right slot counts', () => {
-    expect(pages.map((p) => p.id)).toEqual(['fire', 'water', 'earth', 'air', 'hybrids']);
-    expect(pages.slice(0, 4).map((p) => p.slots.length)).toEqual([10, 10, 10, 10]);
-    expect(pages[4]!.slots.map((s) => s.kind)).toEqual(['steam', 'lava', 'lightning', 'mud', 'rain_cloud', 'dust_bunny']);
+  it('has six pages in order with the right slot counts', () => {
+    expect(pages.map((p) => p.id)).toEqual(['fire', 'water', 'earth', 'air', 'mix1', 'mix2']);
+    expect(pages.map((p) => p.slots.length)).toEqual([10, 10, 10, 10, 12, 12]);
+    expect([...new Set(pages[4]!.slots.map((s) => s.kind))]).toEqual(['steam', 'lava', 'lightning']);
+    expect([...new Set(pages[5]!.slots.map((s) => s.kind))]).toEqual(['mud', 'rain_cloud', 'dust_bunny']);
+    expect(pages[4]!.tab).toEqual({ kind: 'steam', level: 1 });
+    expect(pages[5]!.tab).toEqual({ kind: 'mud', level: 1 });
+    expect(pages[4]!.slots.slice(0, 4).map((s) => s.level)).toEqual([1, 4, 7, 10]);
     expect(pages[0]!.slots.map((s) => s.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
@@ -20,26 +24,30 @@ describe('bookPages', () => {
     expect(fire[4]!.recipe).toEqual({ type: 'pair', left: { kind: 'fire', level: 4 }, right: { kind: 'fire', level: 4 } });
   });
 
-  it('a hybrid is its two parents at level 1, shown at level 2', () => {
-    const steam = pages[4]!.slots[0]!;
-    expect(steam.level).toBe(2);
-    expect(steam.recipe).toEqual({ type: 'pair', left: { kind: 'fire', level: 1 }, right: { kind: 'water', level: 1 } });
+  it('mix stage 1 is the two parents; later stages are two of the previous stage', () => {
+    const steam = pages[4]!.slots;
+    expect(steam[0]!.recipe).toEqual({ type: 'pair', left: { kind: 'fire', level: 1 }, right: { kind: 'water', level: 1 } });
+    expect(steam[1]!.recipe).toEqual({ type: 'pair', left: { kind: 'steam', level: 1 }, right: { kind: 'steam', level: 1 } });
+    expect(steam[3]!.recipe).toEqual({ type: 'pair', left: { kind: 'steam', level: 7 }, right: { kind: 'steam', level: 7 } });
   });
 });
 
 describe('found and progress', () => {
-  const found = new Set(['fire:1', 'fire:2', 'fire:3', 'water:1', 'steam:5']);
+  const found = new Set(['fire:1', 'fire:2', 'fire:3', 'water:1', 'steam:5', 'steam:10', 'lava:9']);
   it('counts found slots per page', () => {
     expect(pageProgress(pages[0]!, found)).toEqual({ found: 3, total: 10 });
     expect(pageProgress(pages[1]!, found)).toEqual({ found: 1, total: 10 });
     expect(pageProgress(pages[2]!, found)).toEqual({ found: 0, total: 10 });
-    expect(pageProgress(pages[4]!, found)).toEqual({ found: 1, total: 6 });
+    expect(pageProgress(pages[4]!, found)).toEqual({ found: 3, total: 12 });
   });
-  it('an element slot needs its own level; a hybrid slot any level', () => {
+  it('an element slot needs its own level; a mix stage slot any level in its range', () => {
     expect(slotFound(pages[0]!.slots[3]!, found)).toBe(false);
     expect(slotFound(pages[0]!.slots[2]!, found)).toBe(true);
-    expect(slotFound(pages[4]!.slots[0]!, found)).toBe(true);
-    expect(slotFound(pages[4]!.slots[1]!, found)).toBe(false);
+    expect(slotFound(pages[4]!.slots[0]!, found)).toBe(false); // steam s1
+    expect(slotFound(pages[4]!.slots[1]!, found)).toBe(true); // steam s2 (level 5)
+    expect(slotFound(pages[4]!.slots[2]!, found)).toBe(false);
+    expect(slotFound(pages[4]!.slots[3]!, found)).toBe(true); // steam s4 (level 10)
+    expect(slotFound(pages[4]!.slots[6]!, found)).toBe(true); // lava s3 (level 9)
   });
 });
 
@@ -51,9 +59,10 @@ describe('slotChampion', () => {
     expect(slotChampion(pages[1]!.slots[9]!, champions)).toBe(false); // water 10, not a champion
     expect(slotChampion(pages[0]!.slots[9]!, ['fire'])).toBe(true);
   });
-  it('a hybrid slot shows the badge once that hybrid graduated', () => {
-    expect(slotChampion(pages[4]!.slots[0]!, champions)).toBe(true); // steam
-    expect(slotChampion(pages[4]!.slots[1]!, champions)).toBe(false); // lava
+  it('only stage 4 of a graduated mix shows the badge', () => {
+    expect(slotChampion(pages[4]!.slots[3]!, champions)).toBe(true); // steam s4
+    expect(slotChampion(pages[4]!.slots[2]!, champions)).toBe(false); // steam s3
+    expect(slotChampion(pages[4]!.slots[7]!, champions)).toBe(false); // lava s4
   });
 });
 
@@ -63,9 +72,11 @@ describe('bookLayout', () => {
   for (const w of [1600, 1727, 2200, 2597, 2800]) {
     for (const page of pages) {
       it(`fits page ${page.id} at width ${w}`, () => {
-        const l = bookLayout(w, pages.length, page.slots.length, page.cols, page.rows);
+        const l = bookLayout(w, pages.length, page.slots.length, page.cols, page.rows, page.mixRows);
         const all: Rect[] = [l.back, ...l.tabs, l.progress];
-        for (const s of l.slots) all.push(s.art, s.arrow, s.recipe);
+        for (const s of l.slots) all.push(s.art);
+        for (const s of l.slots) if (s.arrow && s.recipe) all.push(s.arrow, s.recipe);
+        all.push(...l.rowRecipes, ...l.rowArrows);
         for (const r of [l.back, ...l.tabs, ...l.slots.map((s) => s.art)]) {
           expect(r.w).toBeGreaterThanOrEqual(110);
           expect(r.h).toBeGreaterThanOrEqual(110);
@@ -80,17 +91,4 @@ describe('bookLayout', () => {
       });
     }
   }
-});
-
-describe('slotDisplayLevel', () => {
-  const hybridSlot = pages[4]!.slots[0]!;
-  it('shows the highest found level of a hybrid, or the slot level when none', () => {
-    expect(slotDisplayLevel(hybridSlot, new Set())).toBe(hybridSlot.level);
-    const found = new Set([`${hybridSlot.kind}:2`, `${hybridSlot.kind}:10`, `${hybridSlot.kind}:7`, 'fire:9']);
-    expect(slotDisplayLevel(hybridSlot, found)).toBe(10);
-  });
-  it('keeps an element slot at its own level', () => {
-    const s = pages[0]!.slots[3]!;
-    expect(slotDisplayLevel(s, new Set(['fire:9']))).toBe(s.level);
-  });
 });
