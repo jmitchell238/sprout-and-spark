@@ -29,6 +29,7 @@ SHEETS = {
     'air_sheet.png': [[f'air_{n}' for n in row] for row in LEVELS],
     'hybrids_sheet.png': [['steam', 'lava', 'lightning'], ['mud', 'rain_cloud', 'dust_bunny']],
     'props_sheet.png': [['egg', 'egg_lucky', 'sword']],
+    'ui_sheet.png': [['book', 'map']],
 }
 
 

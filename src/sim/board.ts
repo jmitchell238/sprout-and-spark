@@ -59,7 +59,9 @@ export type BoardEvent =
    * Two identical top-level creatures (same kind, level == maxLevel) graduated: both cells (`from` and `to`) are now
    * empty and the kind becomes a champion. `level` is the top level. The reward lucky eggs follow as hatch events.
    */
-  | { type: 'graduate'; from: number; to: number; kind: string; level: number };
+  | { type: 'graduate'; from: number; to: number; kind: string; level: number }
+  /** A creature was dragged into an empty cell: it now sits at `to` and `from` is empty. Nothing new was made. */
+  | { type: 'move'; from: number; to: number };
 
 export interface BoardResult {
   board: Board;
@@ -335,6 +337,18 @@ export function dragMerge(board: Board, from: number, to: number, rules: Rules, 
   return combine(board, from, to, rules, hatch) ?? { board, events: [] };
 }
 
+/** Drag a creature into an empty cell. Anything else (occupied or same cell, empty source, out of range) is a no-op. */
+export function moveTo(board: Board, from: number, to: number): BoardResult {
+  const n = board.cells.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return { board, events: [] };
+  const piece = board.cells[from];
+  if (!piece || board.cells[to] !== null) return { board, events: [] };
+  const cells = board.cells.slice();
+  cells[from] = null;
+  cells[to] = piece;
+  return { board: { ...board, cells }, events: [{ type: 'move', from, to }] };
+}
+
 /** The creature kinds that graduated in these events (each once, in order). They become champions. */
 export function graduatedKinds(events: BoardEvent[]): string[] {
   const out: string[] = [];
@@ -356,7 +370,7 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
 export function creaturesMade(events: BoardEvent[]): { kind: string; level: number }[] {
   const out: { kind: string; level: number }[] = [];
   for (const ev of events) {
-    if (ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
     if (!out.some((c) => c.kind === ev.kind && c.level === ev.level)) out.push({ kind: ev.kind, level: ev.level });
   }
   return out;

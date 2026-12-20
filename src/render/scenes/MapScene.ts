@@ -5,6 +5,7 @@ import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { enemyTeamFor } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
+import { makeBackground, fitBackground } from '../art';
 import { FACE_ART, GOLD, GOLD_EDGE, INK, makeCreatureArt, makeFaceArt, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 import { MAP_TAP_SLOP, clampScroll, mapNodes, mapScrollFor, mapWorldWidth, type MapNode } from '../map';
@@ -22,6 +23,7 @@ export class MapScene extends Phaser.Scene {
   private saved: SaveData = defaultSave();
   private store: SaveStore | null = null;
   private background!: Phaser.GameObjects.Rectangle;
+  private paintedBg: Phaser.GameObjects.Image | null = null;
   private hills!: Phaser.GameObjects.Graphics;
   private content!: Phaser.GameObjects.Container;
   private fixed!: Phaser.GameObjects.Container;
@@ -47,6 +49,7 @@ export class MapScene extends Phaser.Scene {
     this.press = null;
     this.nodeViews.clear();
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM).setScrollFactor(0);
+    this.paintedBg = makeBackground(this, 'map', this.scale.width, WORLD_H)?.setScrollFactor(0) ?? null;
     this.hills = this.add.graphics().setScrollFactor(0.4);
     this.content = this.add.container(0, 0);
     this.fixed = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
@@ -82,7 +85,9 @@ export class MapScene extends Phaser.Scene {
     this.nodes = mapNodes(this.saved.fightLevel);
     const worldW = mapWorldWidth(this.nodes);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
-    this.drawHills(worldW, w);
+    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_H);
+    if (this.paintedBg) this.hills.clear();
+    else this.drawHills(worldW, w);
     this.drawPath();
     for (const node of this.nodes) this.drawNode(node);
     this.drawBack();

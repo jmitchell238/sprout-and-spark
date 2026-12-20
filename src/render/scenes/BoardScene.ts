@@ -6,6 +6,7 @@ import {
   createBoard,
   creaturesMade,
   dragMerge,
+  moveTo,
   emptyCount,
   giftLuckyEgg,
   graduatedKinds,
@@ -26,6 +27,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
+import { makeBackground, fitBackground } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
@@ -89,6 +91,7 @@ const SHAKE_DISTANCE = 10;
 const DRAG_THRESHOLD = 20; // finger must move this far to count as a drag
 const DRAG_SCALE = 1.12;
 const SNAP_BACK_MS = 180;
+const MOVE_MS = 160;
 
 interface PieceView {
   container: Phaser.GameObjects.Container;
@@ -152,6 +155,7 @@ export class BoardScene extends Phaser.Scene {
   private eggGlow!: Phaser.GameObjects.Ellipse;
   private layout!: GridLayout;
   private background!: Phaser.GameObjects.Rectangle;
+  private paintedBg: Phaser.GameObjects.Image | null = null;
   private enemyLayer!: Phaser.GameObjects.Container;
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
@@ -215,6 +219,7 @@ export class BoardScene extends Phaser.Scene {
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
+    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_HEIGHT);
     this.enemyLayer = this.add.container(0, 0);
     this.starIcon = this.add.container(0, 0, [makeStar(this, 34)]);
     this.starText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '52px', color: '#5d4037' }).setOrigin(0, 0.5);
@@ -275,6 +280,7 @@ export class BoardScene extends Phaser.Scene {
     // One extra slot after the faces holds the "xN" count.
     const l = boardLayout(w, this.board.cols, this.board.rows, shown.length + 1, shown.some((e) => e.boss));
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
     this.faceButton.setPosition(l.face.x, l.face.y);
     this.faceScaler.setScale(l.face.w / FACE_ART);
@@ -727,6 +733,15 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     const target = cellAtPoint(this.layout, pointer.worldX, pointer.worldY);
+    if (target !== null && target !== d.from && !this.board.cells[target] && this.board.cells[d.from]) {
+      const moved = moveTo(this.board, d.from, target);
+      if (moved.events.length > 0) {
+        this.board = moved.board;
+        this.persist();
+        this.slideTo(d.from, target);
+        return;
+      }
+    }
     if (target !== null && target !== d.from) {
       const result = dragMerge(this.board, d.from, target, this.rules, { rng: this.rng, best: this.best });
       if (result.events.length > 0) {
@@ -748,6 +763,29 @@ export class BoardScene extends Phaser.Scene {
     if (!d || (pointer && pointer.id !== d.pointerId)) return;
     this.drag = null;
     if (d.dragging) this.snapBack(d.from);
+  }
+
+  /** Slide a dragged creature into its new empty cell, then settle there. Nothing new is made, so no reveal. */
+  private slideTo(from: number, to: number): void {
+    const view = this.views.get(from);
+    if (!view) {
+      this.reconcile();
+      return;
+    }
+    const { x, y } = cellCenter(this.layout, to);
+    this.busy = true;
+    const gen = ++this.generation;
+    this.tweens.add({
+      targets: view.container,
+      x,
+      y,
+      scale: 1,
+      duration: MOVE_MS,
+      ease: 'Sine.Out',
+      onComplete: () => {
+        if (gen === this.generation) this.finish();
+      },
+    });
   }
 
   private snapBack(index: number): void {

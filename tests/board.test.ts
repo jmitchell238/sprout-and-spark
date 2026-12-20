@@ -11,6 +11,7 @@ import {
   graduatedKinds,
   gridForFightLevel,
   isStuck,
+  moveTo,
   rescueBoard,
   resizeBoard,
   spawnEggs,
@@ -548,5 +549,31 @@ describe('stuck board rescue', () => {
       }
     }
     console.log(`random rescue test ms: ${Date.now() - t0}`);
+  });
+});
+
+describe('moveTo', () => {
+  it('moves a creature into an empty cell and says so', () => {
+    const b = make([['fire:1', '.', 'water:2']]);
+    const r = moveTo(b, 0, 1);
+    expect(r.board.cells).toEqual([null, { kind: 'fire', level: 1 }, { kind: 'water', level: 2 }]);
+    expect(r.events).toEqual([{ type: 'move', from: 0, to: 1 }]);
+    expect(b.cells[0]).toEqual({ kind: 'fire', level: 1 }); // the old board is untouched
+    expect(creaturesMade(r.events)).toEqual([]);
+    expect(updateBest({ fire: 1 }, r.events, rules)).toEqual({ fire: 1 });
+  });
+
+  it('does nothing for an occupied target, the same cell, an empty source or a bad index', () => {
+    const b = make([['fire:1', 'water:2', '.', '.']]);
+    expect(moveTo(b, 0, 1).events).toEqual([]);
+    expect(moveTo(b, 0, 0).events).toEqual([]);
+    expect(moveTo(b, 2, 3).events).toEqual([]);
+    expect(moveTo(b, 0, 9).events).toEqual([]);
+    expect(moveTo(b, 0, 1).board).toBe(b);
+  });
+
+  it('is deterministic', () => {
+    const b = make([['fire:1', '.']]);
+    expect(moveTo(b, 0, 1)).toEqual(moveTo(b, 0, 1));
   });
 });

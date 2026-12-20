@@ -7,6 +7,7 @@ import type { SaveStore } from '../../save/saveStore';
 import { WORLD_HEIGHT } from '../scale';
 import { rowCenterX } from '../feel';
 import { makeFaceArt } from '../draw';
+import { makeBackground, fitBackground } from '../art';
 import { startPlayer } from '../play';
 
 const RING = 270;
@@ -27,12 +28,14 @@ export class PickerScene extends Phaser.Scene {
   private layer!: Phaser.GameObjects.Container;
   private locked = false;
   private background!: Phaser.GameObjects.Rectangle;
+  private paintedBg: Phaser.GameObjects.Image | null = null;
   /** What the row is showing, so a resize can draw the same thing again centered. */
   private mode: 'players' | 'faces' = 'players';
 
   private placeBackground(): void {
     const w = this.scale.width;
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
   }
 
   private onResize(): void {
@@ -51,6 +54,7 @@ export class PickerScene extends Phaser.Scene {
     this.store = this.registry.get('saveStore') as SaveStore;
     this.locked = false;
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
+    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_HEIGHT);
     this.layer = this.add.container(0, 0);
     this.placeBackground();
     this.showPlayers();

@@ -21,7 +21,29 @@ export function preloadArt(scene: Phaser.Scene): void {
   if (!ART_ENABLED) return;
   const base = `${import.meta.env.BASE_URL}assets/creatures/`;
   scene.load.on('loaderror', () => undefined);
-  for (const key of allArtKeys()) scene.load.image(PREFIX + key, `${base}${key}.png`);
+  for (const key of [...allArtKeys(), ...EXTRA_PROPS]) scene.load.image(PREFIX + key, `${base}${key}.png`);
+  const bg = `${import.meta.env.BASE_URL}assets/bg/`;
+  for (const name of BACKGROUNDS) scene.load.image(`bg:${name}`, `${bg}${name}.jpg`);
+}
+
+/** Painted props for the board's book and map buttons (kept apart from the creature key list). */
+const EXTRA_PROPS = ['book', 'map'];
+/** Painted full-screen backgrounds, loaded as `bg:<name>`. */
+const BACKGROUNDS = ['board', 'map'];
+
+/** A painted background cover-fitted to the whole `w` x `h` world (centered, fills both ways), or null when art is off or missing. Re-call `fitBackground` on resize. */
+export function makeBackground(scene: Phaser.Scene, name: string, w: number, h: number): Phaser.GameObjects.Image | null {
+  const key = `bg:${name}`;
+  if (!ART_ENABLED || !scene.textures.exists(key)) return null;
+  const img = scene.add.image(0, 0, key);
+  fitBackground(img, w, h);
+  return img;
+}
+
+/** Cover-fit an already made background image to a `w` x `h` world, centered. */
+export function fitBackground(img: Phaser.GameObjects.Image, w: number, h: number): void {
+  const scale = Math.max(w / img.width, h / img.height);
+  img.setScale(scale).setPosition(w / 2, h / 2);
 }
 
 function texture(key: string | null, scene: Phaser.Scene): string | null {
@@ -35,7 +57,7 @@ export function creatureTexture(kind: string, level: number, scene: Phaser.Scene
   return texture(artKey(kind, level, ART_HYBRIDS), scene);
 }
 
-/** Texture key for a prop (`egg`, `egg_lucky`, `sword`), or null. */
+/** Texture key for a prop (`egg`, `egg_lucky`, `sword`, `book`, `map`), or null. */
 export function propTexture(name: string, scene: Phaser.Scene): string | null {
   return texture(name, scene);
 }

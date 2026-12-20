@@ -10,3 +10,5 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Air family | `air_1` to `air_10` | `art/gen/air_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
 | Hybrids | `steam`, `lava`, `lightning`, `mud`, `rain_cloud`, `dust_bunny` | `art/gen/hybrids_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
 | Egg, lucky egg, sword | `egg`, `egg_lucky`, `sword` | `art/gen/props_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
+| Book and map buttons | `book`, `map` | `art/gen/ui_sheet.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |
+| Backgrounds | `bg/board.jpg`, `bg/map.jpg` | `art/gen/bg_board.png`, `art/gen/bg_map.png` | Generated with an AI image model (Figma image generator), original | 2026-12-19 |

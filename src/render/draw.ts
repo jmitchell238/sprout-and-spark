@@ -172,6 +172,8 @@ export const BOOK_ART = 130;
 
 /** A simple closed book: a warm cover with a darker spine, a page edge and a small gold star. BOOK_ART across. */
 export function makeBookArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const painted = makePropImage(scene, 'book', BOOK_ART);
+  if (painted) return scene.add.container(0, 0, [painted]);
   const h = BOOK_ART / 2;
   const pages = scene.add.rectangle(6, 0, BOOK_ART * 0.78, BOOK_ART * 0.9, 0xfff8e1).setStrokeStyle(4, 0xbcaaa4);
   const cover = scene.add.rectangle(-4, 0, BOOK_ART * 0.78, BOOK_ART * 0.92, 0xe0832f).setStrokeStyle(6, INK);
@@ -185,6 +187,8 @@ export const MAP_ART = 130;
 
 /** A folded map: a parchment with fold lines, a dotted path and a little red flag. MAP_ART across. */
 export function makeMapArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const painted = makePropImage(scene, 'map', MAP_ART);
+  if (painted) return scene.add.container(0, 0, [painted]);
   const w = MAP_ART * 0.92;
   const h = MAP_ART * 0.78;
   const paper = scene.add.rectangle(0, 0, w, h, 0xfff3c4).setStrokeStyle(6, INK);

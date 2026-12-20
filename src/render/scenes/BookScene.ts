@@ -3,7 +3,7 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
 import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
-import { creatureTexture } from '../art';
+import { creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 
@@ -23,6 +23,7 @@ export class BookScene extends Phaser.Scene {
   private pages: BookPage[] = [];
   private pageIndex = 0;
   private background!: Phaser.GameObjects.Rectangle;
+  private paintedBg: Phaser.GameObjects.Image | null = null;
   private content!: Phaser.GameObjects.Container;
   private popup!: Phaser.GameObjects.Container;
   private leaving = false;
@@ -44,6 +45,7 @@ export class BookScene extends Phaser.Scene {
     this.pageIndex = 0;
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM);
+    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_H);
     this.content = this.add.container(0, 0);
     this.popup = this.add.container(0, 0).setDepth(1000);
     this.render();
@@ -64,6 +66,7 @@ export class BookScene extends Phaser.Scene {
     this.tweens.killAll();
     this.content.removeAll(true);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
+    if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_H);
     const panel = this.add.graphics();
     panel.fillStyle(0xfffaf0, 1);
     panel.lineStyle(6, 0xd7b98e, 1);

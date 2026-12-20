@@ -78,6 +78,7 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
       steps.push({ type: 'rescue', index: ev.index, kind: ev.kind, level: ev.level, cleared: ev.cleared });
       continue;
     }
+    if (ev.type === 'move') continue; // a plain move is animated by the board scene itself
     if (ev.type === 'graduate') {
       steps.push({ type: 'graduate', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level });
       continue;
@@ -197,7 +198,7 @@ export function newlyFound(events: BoardEvent[], found: ReadonlySet<string>): Fo
   const out: FoundCreature[] = [];
   const seen = new Set<string>();
   for (const ev of events) {
-    if (ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'graduate' || (ev.type === 'rescue' && ev.cleared)) continue;
     const key = `${ev.kind}:${ev.level}`;
     if (found.has(key) || seen.has(key)) continue;
     seen.add(key);
