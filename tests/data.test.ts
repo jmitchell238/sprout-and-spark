@@ -92,6 +92,16 @@ describe('crossCheck catches mistakes', () => {
     d.fights.fights[4]!.boss = true;
     expect(crossCheck(d).join()).toContain('boss flag');
   });
+  it('a fight without one enemy per board cell', () => {
+    const d = clone();
+    d.fights.fights[0]!.enemies.pop();
+    expect(crossCheck(d).join()).toContain('one per board cell');
+  });
+  it('a boss fight with no boss enemy', () => {
+    const d = clone();
+    for (const en of d.fights.fights[9]!.enemies) delete en.boss;
+    expect(crossCheck(d).join()).toContain('exactly one boss enemy');
+  });
   it('an enemy that does not exist', () => {
     const d = clone();
     d.fights.fights[0]!.enemies[0]!.element = 'plasma';

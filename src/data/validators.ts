@@ -79,6 +79,14 @@ export function crossCheck(data: GameData): string[] {
   fights.fights.forEach((f, i) => {
     if (f.level !== i + 1) problems.push(`fight at index ${i} has level ${f.level}, expected ${i + 1}`);
     if (f.boss !== (f.level % 10 === 0)) problems.push(`fight ${f.level}: boss flag should be ${f.level % 10 === 0}`);
+    // Board against board: one enemy per cell of the player's board at that fight level.
+    let size = { cols: board.start.cols, rows: board.start.rows };
+    for (const g of board.growth) if (f.level >= g.atFightLevel) size = { cols: g.cols, rows: g.rows };
+    if (f.enemies.length !== size.cols * size.rows) problems.push(`fight ${f.level}: ${f.enemies.length} enemies, expected ${size.cols * size.rows} (one per board cell)`);
+    const bossCount = f.enemies.filter((en) => en.boss === true).length;
+    if (bossCount > 1) problems.push(`fight ${f.level}: ${bossCount} boss enemies, expected at most 1`);
+    if (f.boss && bossCount !== 1) problems.push(`fight ${f.level}: a boss fight needs exactly one boss enemy`);
+    if (!f.boss && bossCount > 0) problems.push(`fight ${f.level}: has a boss enemy but is not a boss fight`);
     for (const en of f.enemies) {
       if (!elementIds.has(en.element)) problems.push(`fight ${f.level}: unknown enemy element ${en.element}`);
       if (en.level > maxLevel) problems.push(`fight ${f.level}: enemy level ${en.level} above max ${maxLevel}`);

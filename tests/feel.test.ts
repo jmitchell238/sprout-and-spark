@@ -1,7 +1,12 @@
+import { loadGameData } from '../src/data/load';
+import { createBoard } from '../src/sim/board';
+import { creaturePower, enemyTeamFor, simulateFight } from '../src/sim/fight';
+import { mulberry32 } from '../src/sim/rng';
+import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, type Rect } from '../src/render/feel';
+import { cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, ENEMY_BOSS_R, ENEMY_MARKER, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -328,7 +333,7 @@ describe('boardLayout enemy row', () => {
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (let w = 1600; w <= 2800; w += 200) {
     for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
-      for (const [count, boss] of [[1, false], [3, false], [6, false], [12, false], [1, true], [3, true]] as [number, boolean][]) {
+      for (const [count, boss] of [[1, false], [3, false], [6, false], [12, false], [1, true], [3, true], [7, true], [7, false]] as [number, boolean][]) {
         it(`${count}${boss ? ' boss' : ''} enemies at ${w}, ${cols}x${rows}`, () => {
           const l = boardLayout(w, cols, rows, count, boss);
           const g = l.grid;
@@ -522,5 +527,58 @@ describe('revealLayout and timing', () => {
 
   it('fits in the time limit', () => {
     expect(REVEAL_GROW_MS + REVEAL_BOUNCE_MS + REVEAL_SHRINK_MS).toBeLessThanOrEqual(REVEAL_MS);
+  });
+});
+
+describe('fight boards', () => {
+  const boards: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5]];
+  for (const w of [1600, 2000, 2425, 2800]) {
+    for (const [cols, rows] of boards) {
+      it(`${cols}x${rows} against ${cols}x${rows} at width ${w}: inside the screen, apart, and no fighter touches another`, () => {
+        const { player, enemy } = fightBoardLayout(w, cols, rows);
+        expect(player.cell).toBe(enemy.cell);
+        for (const g of [player, enemy]) {
+          expect(g.left).toBeGreaterThanOrEqual(0);
+          expect(g.left + g.cell * cols).toBeLessThanOrEqual(w);
+          expect(g.top).toBeGreaterThanOrEqual(190);
+          expect(g.top + g.cell * rows).toBeLessThanOrEqual(1090);
+        }
+        expect(enemy.left - (player.left + player.cell * cols)).toBeGreaterThanOrEqual(100);
+        for (const [grow, label] of [[1, 'normal'], [1.3, 'boss']] as [number, string][]) {
+          const r = fighterRadius(player.cell, grow);
+          const pic = r * FIGHTER_PICTURE_PER_RADIUS;
+          expect(r, label).toBeGreaterThan(20);
+          // a fighter plus its hp bar stays inside its own cell, so neighbors (a cell apart) never overlap
+          expect(pic + 40, label).toBeLessThanOrEqual(player.cell);
+          expect(pic, label).toBeLessThanOrEqual(player.cell);
+        }
+      });
+    }
+  }
+  it('cell centers of the two boards mirror each other and the player pieces keep their cells', () => {
+    const { player, enemy } = fightBoardLayout(2000, 5, 5);
+    const a = cellCenter(player, 7);
+    const b = cellCenter(enemy, 7);
+    expect(a.y).toBe(b.y);
+    expect(b.x).toBeGreaterThan(a.x);
+  });
+});
+
+describe('25 against 25 fight playback', () => {
+  const rules = rulesFromData(loadGameData());
+  it('every hit and knockout fits the timeline within 10 seconds', () => {
+    const board = createBoard(5, 5);
+    board.cells = board.cells.map((_, i) => ({ kind: ['fire', 'water', 'earth', 'air', 'fire'][i % 5]!, level: 3 + (i % 5) }));
+    for (const level of [14, 20, 25, 30]) {
+      const fight = simulateFight(board, level, mulberry32(level), rules);
+      const hp = {
+        player: board.cells.map((c) => creaturePower(c!.kind, c!.level, rules) * rules.fight.fightSeconds),
+        enemy: enemyTeamFor(level, rules).enemies.map((e) => e.power * rules.fight.fightSeconds),
+      };
+      const t = fightTimeline(fight.events, fight.ticks, hp);
+      expect(t.totalMs).toBeLessThanOrEqual(10000);
+      expect(t.attackMs).toBeGreaterThanOrEqual(120);
+      for (const step of t.steps) expect(step.atMs).toBeLessThanOrEqual(t.totalMs);
+    }
   });
 });

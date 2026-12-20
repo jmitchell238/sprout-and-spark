@@ -377,6 +377,34 @@ export function fightPositions(count: number, area: Rect, cellMax: number): { ce
   return { cell, points };
 }
 
+export const FIGHT_AREA_TOP = 190;
+export const FIGHT_AREA_H = 900;
+/** Empty space kept between the two boards (the face-off gap) and at the screen edges. */
+export const FIGHT_BOARD_GAP = 140;
+export const FIGHT_EDGE = 40;
+export const FIGHT_CELL_MAX = 300;
+
+export interface FightBoards {
+  /** The player's board, on the left half, same shape as their merge board. */
+  player: GridLayout;
+  /** The enemy board, on the right half, same shape. */
+  enemy: GridLayout;
+}
+
+/**
+ * Two boards facing each other for a fight: the player's `cols` x `rows` grid on the left half, the enemy grid of the
+ * same shape on the right half. Both use the same cell size (as big as fits, up to 300) and sit next to the middle gap.
+ */
+export function fightBoardLayout(worldW: number, cols: number, rows: number): FightBoards {
+  const half = worldW / 2 - FIGHT_BOARD_GAP / 2 - FIGHT_EDGE;
+  const cell = Math.max(1, Math.min(FIGHT_CELL_MAX, Math.floor(half / cols), Math.floor(FIGHT_AREA_H / rows)));
+  const top = FIGHT_AREA_TOP + (FIGHT_AREA_H - cell * rows) / 2;
+  return {
+    player: { cols, rows, cell, left: worldW / 2 - FIGHT_BOARD_GAP / 2 - cell * cols, top },
+    enemy: { cols, rows, cell, left: worldW / 2 + FIGHT_BOARD_GAP / 2, top },
+  };
+}
+
 /** X of the n-th of `count` items centered in a row `spacing` apart. */
 export function rowCenterX(worldW: number, count: number, n: number, spacing: number): number {
   return worldW / 2 + (n - (count - 1) / 2) * spacing;

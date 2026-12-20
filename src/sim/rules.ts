@@ -7,6 +7,8 @@ export const HYBRID_POWER_FACTOR = 1.5;
 export interface FightEnemyDef {
   element: string;
   level: number;
+  /** Marks the boss in a team of many. When any enemy has it, the level's powerMultiplier applies only to those enemies. */
+  boss?: boolean;
 }
 
 export interface FightLevelDef {

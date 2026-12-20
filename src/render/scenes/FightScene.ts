@@ -4,11 +4,17 @@ import type { Piece } from '../../sim/board';
 import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
 import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE } from '../draw';
-import { STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightPositions, fightTimeline, fighterRadius } from '../feel';
+import { STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, cellCenter, fightBoardLayout, fightTimeline, fighterRadius, type GridLayout } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 
 export interface FightSceneData {
+  /** The player's creatures in board cell order (this is the sim's team order). */
   team: Piece[];
+  /** The board cell each team creature sits in (same length as `team`). */
+  cells: number[];
+  /** The shape of the player's board; the enemy board has the same shape. */
+  cols: number;
+  rows: number;
   enemy: EnemyTeam;
   fight: FightResult;
   rules: FightRules;
@@ -26,6 +32,7 @@ interface Fighter {
   bar: Phaser.GameObjects.Rectangle;
   barBack: Phaser.GameObjects.Rectangle;
   radius: number;
+  boss: boolean;
   maxHp: number;
   hp: number;
   homeX: number;
@@ -35,13 +42,15 @@ interface Fighter {
 
 /**
  * The fight, shown on top of the board. It only plays back the events the sim already made; it changes nothing.
- * Player team on the left, enemies on the right, an hp bar under each (no numbers). The skip button is always there.
+ * The player's board on the left and the enemy board (same shape) on the right, facing each other, every creature in
+ * its own cell, an hp bar under each (no numbers). The skip button is always there.
  * When it ends it stops itself, resumes the board and tells it the result ('fight-done').
  */
 export class FightScene extends Phaser.Scene {
   private fightData!: FightSceneData;
   private data_!: GameData;
   private background!: Phaser.GameObjects.Rectangle;
+  private slotLayer!: Phaser.GameObjects.Graphics;
   private fighterLayer!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
   private resultLayer!: Phaser.GameObjects.Container;
@@ -74,6 +83,7 @@ export class FightScene extends Phaser.Scene {
     this.enemies = [];
     this.generation++;
     this.background = this.add.rectangle(0, 0, 10, 10, 0xe3f2fd).setInteractive(); // also swallows taps meant for the board
+    this.slotLayer = this.add.graphics();
     this.fighterLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
     this.resultLayer = this.add.container(0, 0);
@@ -95,7 +105,7 @@ export class FightScene extends Phaser.Scene {
     const { team, enemy, rules } = this.fightData;
     const seconds = rules.fight.fightSeconds;
     team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, creaturePower(p.kind, p.level, rules) * seconds, false)));
-    enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, enemy.boss)));
+    enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, e.boss)));
   }
 
   private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean): Fighter {
@@ -104,7 +114,7 @@ export class FightScene extends Phaser.Scene {
     const bar = this.add.rectangle(0, 0, 100, BAR_H, 0x66bb6a).setOrigin(0, 0.5);
     const container = this.add.container(0, 0, [dot, barBack, bar]);
     this.fighterLayer.add(container);
-    return { side, kind, container, bar, barBack, radius: 50, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
+    return { side, kind, container, bar, barBack, radius: 50, boss, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
   }
 
   /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
@@ -112,20 +122,35 @@ export class FightScene extends Phaser.Scene {
     const w = this.scale.width;
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     if (this.background.input) (this.background.input.hitArea as Phaser.Geom.Rectangle).setSize(w, WORLD_HEIGHT);
-    const side = Math.min(w * 0.4, 900);
-    this.place(this.players, { x: w / 2 - 120 - side, y: 190, w: side, h: 900 }, 230, 1);
-    this.place(this.enemies, { x: w / 2 + 120, y: 190, w: side, h: 900 }, 330, this.fightData.enemy.boss ? 1.5 : 1.15);
+    const boards = fightBoardLayout(w, this.fightData.cols, this.fightData.rows);
+    this.drawSlots(boards);
+    this.place(this.players, boards.player, this.fightData.cells);
+    this.place(this.enemies, boards.enemy, this.enemies.map((_, i) => i));
     this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
     this.starText.setPosition(STAR_TOTAL_X + STAR_TEXT_DX, STAR_TOTAL_Y);
     this.skip.setPosition(w - 20 - SKIP_SIZE / 2, 20 + SKIP_SIZE / 2);
     this.resultLayer.setPosition(w / 2, WORLD_HEIGHT / 2);
   }
 
-  private place(team: Fighter[], area: { x: number; y: number; w: number; h: number }, cellMax: number, grow: number): void {
-    const { cell, points } = fightPositions(team.length, area, cellMax);
-    const radius = fighterRadius(cell, grow);
+  /** Faint slots for every cell of both boards, so empty cells still show the board's shape. */
+  private drawSlots(boards: { player: GridLayout; enemy: GridLayout }): void {
+    const g = this.slotLayer;
+    g.clear();
+    for (const grid of [boards.player, boards.enemy]) {
+      const color = grid === boards.player ? 0x90caf9 : 0xef9a9a;
+      for (let i = 0; i < grid.cols * grid.rows; i++) {
+        const c = cellCenter(grid, i);
+        const inset = grid.cell * 0.06;
+        g.fillStyle(color, 0.22).fillRoundedRect(c.x - grid.cell / 2 + inset, c.y - grid.cell / 2 + inset, grid.cell - inset * 2, grid.cell - inset * 2, grid.cell * 0.12);
+      }
+    }
+  }
+
+  /** Fighter i stands in board cell `cellOf[i]` of `grid`. */
+  private place(team: Fighter[], grid: GridLayout, cellOf: number[]): void {
     team.forEach((f, i) => {
-      const p = points[i]!;
+      const p = cellCenter(grid, cellOf[i] ?? i);
+      const radius = fighterRadius(grid.cell, f.boss ? 1.3 : 1);
       f.homeX = p.x;
       f.homeY = p.y;
       f.radius = radius;
@@ -301,13 +326,8 @@ export class FightScene extends Phaser.Scene {
         ring(7, (a, i) => this.add.rectangle(x, y, r * 0.3, r * 0.24, i % 2 ? 0x8d6e63 : 0x66bb6a).setStrokeStyle(3, 0x4e342e).setAngle(a * 57), reach * 0.8, r * 0.8, 560);
         break;
       default: {
-        // air: two lavender gusts swirl outward
-        for (let i = 0; i < 2; i++) {
-          const g = this.add.arc(x, y, r * 0.5, i * 180, i * 180 + 240, false, color, 0).setStrokeStyle(10, color);
-          this.fxLayer.add(g);
-          this.expire(g, 600);
-          this.tweens.add({ targets: g, scale: 2.2, angle: 200 + i * 40, alpha: 0, duration: 520, ease: 'Quad.Out', onComplete: () => g.destroy() });
-        }
+        // air: soft lavender puffs swirl outward (an arc outline is not used: Phaser closes it with a chord, which read as a "no" sign)
+        ring(8, (_a, i) => this.add.circle(x, y, r * (i % 2 ? 0.14 : 0.2), i % 2 ? 0xffffff : color, 0.9).setStrokeStyle(3, 0x9575cd), reach * 0.85, r * 0.7, 560);
       }
     }
   }

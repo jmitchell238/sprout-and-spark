@@ -3,10 +3,14 @@ import { loadGameData } from '../src/data/load';
 import { createBoard, type Board, type Piece } from '../src/sim/board';
 import { TICK_SECONDS, creaturePower, enemyTeamFor, simulateFight, strengthMultiplier } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
-import { rulesFromData } from '../src/sim/rules';
+import { gridForFightLevel } from '../src/sim/board';
+import { rulesFromData, type FightRules } from '../src/sim/rules';
+import originalFights from '../data/fights.original.json';
 
 const data = loadGameData();
-const rules = rulesFromData(data);
+const realRules = rulesFromData(data);
+/** The pre-board-battle fight levels (1-4 enemies each); the sim tests below were written against them. */
+const rules: FightRules = { ...realRules, fight: { ...realRules.fight, levels: originalFights.fights } };
 const maxTicks = Math.round(rules.fight.fightSeconds / TICK_SECONDS);
 
 function boardOf(...pieces: Piece[]): Board {
@@ -48,7 +52,7 @@ describe('strength wheel', () => {
 
 describe('enemy teams', () => {
   it('level 1 is one water level 1', () => {
-    expect(enemyTeamFor(1, rules)).toEqual({ boss: false, enemies: [{ kind: 'water', level: 1, power: 1 }] });
+    expect(enemyTeamFor(1, rules)).toEqual({ boss: false, enemies: [{ kind: 'water', level: 1, power: 1, boss: false }] });
   });
   it('boss enemies have 3x power', () => {
     const t = enemyTeamFor(10, rules);
@@ -156,5 +160,74 @@ describe('simulateFight', () => {
     const r = simulateFight(boardOf(p('fire', 5), p('earth', 5), p('water', 5)), 13, mulberry32(9), rules);
     const keys = r.events.filter((e) => e.type === 'down').map((e) => (e.type === 'down' ? `${e.side}${e.index}` : ''));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('board against board fights (the real data)', () => {
+  const { start, growth } = data.board;
+  const cells = (level: number): number => {
+    const g = gridForFightLevel(start, growth, level);
+    return g.cols * g.rows;
+  };
+  const total = (fight: (typeof originalFights.fights)[number]): number => fight.enemies.reduce((s, e) => s + 2 ** (e.level - 1) * fight.powerMultiplier, 0);
+  const power = (level: number): number => enemyTeamFor(level, realRules).enemies.reduce((s, e) => s + e.power, 0);
+
+  it('every fight 1..30 has one enemy per cell of the board at that level', () => {
+    for (let level = 1; level <= 30; level++) expect(enemyTeamFor(level, realRules).enemies).toHaveLength(cells(level));
+  });
+  it('every element shows up in every fight and none has more than half the cells', () => {
+    for (let level = 1; level <= 30; level++) {
+      const enemies = enemyTeamFor(level, realRules).enemies;
+      const counts = new Map<string, number>();
+      for (const e of enemies) counts.set(e.kind, (counts.get(e.kind) ?? 0) + 1);
+      expect(counts.size).toBe(4);
+      expect(Math.max(...counts.values())).toBeLessThanOrEqual(Math.ceil(enemies.length / 2));
+    }
+  });
+  it('total power is at least the old total and at most max(old x 1.1, one per cell)', () => {
+    originalFights.fights.forEach((old) => {
+      const now = power(old.level);
+      expect(now).toBeGreaterThanOrEqual(total(old) - 1e-9);
+      expect(now).toBeLessThanOrEqual(Math.max(total(old) * 1.1, cells(old.level)) + 1e-9);
+    });
+  });
+  it('enemy levels stay between 1 and 10', () => {
+    for (let level = 1; level <= 30; level++) for (const e of enemyTeamFor(level, realRules).enemies) expect(e.level >= 1 && e.level <= 10).toBe(true);
+  });
+  it('boss levels have exactly one boss, in the middle cell, with 3x power; helpers have 1x', () => {
+    for (const level of [10, 20, 30]) {
+      const team = enemyTeamFor(level, realRules);
+      expect(team.boss).toBe(true);
+      expect(team.enemies.filter((e) => e.boss)).toHaveLength(1);
+      const mid = Math.floor(team.enemies.length / 2);
+      expect(team.enemies[mid]!.boss).toBe(true);
+      expect(team.enemies[mid]!.power).toBe(creaturePower(team.enemies[mid]!.kind, team.enemies[mid]!.level, realRules) * 3);
+      team.enemies.forEach((e, i) => {
+        if (i !== mid) expect(e.power).toBe(creaturePower(e.kind, e.level, realRules));
+      });
+    }
+  });
+  it('non-boss levels have no boss enemy', () => {
+    for (const level of [1, 9, 11, 29]) expect(enemyTeamFor(level, realRules).enemies.some((e) => e.boss)).toBe(false);
+  });
+  it('endless levels still work: same shape, +0.1 power per lap, boss carried over', () => {
+    const base = enemyTeamFor(21, realRules);
+    const lap = enemyTeamFor(31, realRules);
+    expect(lap.enemies).toHaveLength(25);
+    lap.enemies.forEach((e, i) => {
+      expect([e.kind, e.level, e.boss]).toEqual([base.enemies[i]!.kind, base.enemies[i]!.level, base.enemies[i]!.boss]);
+      expect(e.power).toBeCloseTo(base.enemies[i]!.power * 1.1);
+    });
+    const bossLap = enemyTeamFor(40, realRules);
+    expect(bossLap.boss).toBe(true);
+    expect(bossLap.enemies.filter((e) => e.boss)).toHaveLength(1);
+    expect(bossLap.enemies.filter((e) => e.boss)[0]!.power).toBeCloseTo(enemyTeamFor(30, realRules).enemies.filter((e) => e.boss)[0]!.power * 1.1);
+  });
+  it('a full 25 board fights a 25 enemy board with matching indexes', () => {
+    const b = createBoard(5, 5);
+    b.cells = b.cells.map((_, i) => ({ kind: ['fire', 'water', 'earth', 'air'][i % 4]!, level: 6 }));
+    const r = simulateFight(b, 14, mulberry32(7), realRules);
+    expect(r.events.every((e) => (e.type === 'hit' ? e.from < 25 && e.to < 25 : e.index < 25))).toBe(true);
+    expect(r.ticks).toBeLessThanOrEqual(maxTicks);
   });
 });

@@ -26,6 +26,8 @@ export interface EnemyFighter {
   kind: string;
   level: number;
   power: number;
+  /** True for the boss of the team (drawn bigger and crowned). */
+  boss: boolean;
 }
 
 export interface EnemyTeam {
@@ -57,13 +59,19 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
     bonus = 1 + powerBonusPerLevel * (Math.floor(over / repeatLast) + 1);
   }
   const def = levels[index]!;
+  // With a per-enemy boss flag the multiplier is for the boss only; without one it applies to everybody.
+  const perEnemy = def.enemies.some((e) => e.boss === true);
   return {
     boss: def.boss,
-    enemies: def.enemies.map((e) => ({
-      kind: e.element,
-      level: e.level,
-      power: creaturePower(e.element, e.level, rules) * def.powerMultiplier * bonus,
-    })),
+    enemies: def.enemies.map((e) => {
+      const mult = !perEnemy || e.boss === true ? def.powerMultiplier : 1;
+      return {
+        kind: e.element,
+        level: e.level,
+        power: creaturePower(e.element, e.level, rules) * mult * bonus,
+        boss: e.boss === true || (!perEnemy && def.boss),
+      };
+    }),
   };
 }
 

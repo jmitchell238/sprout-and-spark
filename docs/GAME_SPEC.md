@@ -77,10 +77,10 @@ One big egg button (`data/eggs.json`, starter - James to approve):
 
 (Starter - James to approve.)
 
-- Big sword-picture button. The team is the creatures on the board, and the enemy team shows small at the top.
+- Big sword-picture button. Fights are **board against board**: the player's creatures stand on their board (left) in the cells they sit in, and the enemy board of the same shape (right) has one enemy in every cell. The player watches the two boards attack back and forth. At the top of the merge board a small preview shows the boss (if any) and up to 5 enemy faces with an "xN" count.
 - About **10 seconds** of automatic battle at fast speed. A skip button is always there.
 - Strength wheel: **water > fire > earth > air > water**. The stronger side deals 1.5x damage. Shown with big, clear effects, no text.
-- Enemy teams for fight levels 1..30 are in `data/fights.json`: about 1 enemy at the start up to 4, enemy creature level rising 1 every 3 fights to 10, and a **boss every 10** (one enemy, one level higher, 3x power). After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap.
+- Enemy teams for fight levels 1..30 are in `data/fights.json`, made by `tools/gen-fights.mjs` from `data/fights.original.json` (James approved the **even split** 2026-12-19): every fight has one enemy per cell of the player's board at that level (12, 16, 20, then 25), and each level's enemy total power is its old total split evenly over those creatures (total from the old total up to 1.1x; where the old total is smaller than the cell count, every enemy is level 1). Enemy levels are 1 to 10, mixing all four elements. A **boss every 10**: one enemy marked `boss` in the middle cell with 3x power and about half the total, the rest are normal helpers. After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap.
 - **Win:** stars and the next fight level on the map.
 - **Too weak:** the child gets one free lucky egg and can try again. Nothing is lost, nobody sees "you lose".
 

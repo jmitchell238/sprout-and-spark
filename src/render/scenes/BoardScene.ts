@@ -113,6 +113,13 @@ function pieceKey(p: Piece): string {
   return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}`;
 }
 
+/** The enemies the top row shows: the boss (if any) first, then up to 5 others; the rest are only counted. */
+function previewEnemies(team: EnemyTeam): EnemyTeam['enemies'] {
+  const boss = team.enemies.filter((e) => e.boss);
+  const rest = team.enemies.filter((e) => !e.boss);
+  return [...boss, ...rest.slice(0, 5)];
+}
+
 /**
  * The merge board with placeholder art: colored circles with the level written inside.
  * Tap a creature (or drag it onto another) to merge. The big egg fills every empty cell. Painted art comes later.
@@ -243,7 +250,9 @@ export class BoardScene extends Phaser.Scene {
   private placeFixtures(): void {
     const w = this.scale.width;
     const enemyTeam = enemyTeamFor(this.saved.fightLevel, this.rules);
-    const l = boardLayout(w, this.board.cols, this.board.rows, enemyTeam.enemies.length, enemyTeam.boss);
+    const shown = previewEnemies(enemyTeam);
+    // One extra slot after the faces holds the "xN" count.
+    const l = boardLayout(w, this.board.cols, this.board.rows, shown.length + 1, shown.some((e) => e.boss));
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
     this.faceButton.setPosition(l.face.x, l.face.y);
@@ -284,11 +293,15 @@ export class BoardScene extends Phaser.Scene {
     this.enemyLayer.removeAll(true);
     const marker = makeSwordArt(this).setPosition(l.enemyMarker.x, l.enemyMarker.y).setScale(l.enemyMarker.w / SWORD_ART);
     this.enemyLayer.add(marker);
-    team.enemies.forEach((e, i) => {
-      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, l.enemyRadius, { boss: team.boss });
-      dot.setPosition(l.enemyX + (i - (team.enemies.length - 1) / 2) * l.enemySpacing, l.enemyY);
+    const shown = previewEnemies(team);
+    const slots = shown.length + 1;
+    shown.forEach((e, i) => {
+      const dot = makeCreatureArt(this, this.data_, e.kind, e.level, l.enemyRadius, { boss: e.boss });
+      dot.setPosition(l.enemyX + (i - (slots - 1) / 2) * l.enemySpacing, l.enemyY);
       this.enemyLayer.add(dot);
     });
+    const count = this.add.text(l.enemyX + (shown.length - (slots - 1) / 2) * l.enemySpacing, l.enemyY, `x${team.enemies.length}`, { fontFamily: 'Arial, sans-serif', fontSize: '52px', fontStyle: 'bold', color: '#5d4037' }).setOrigin(0.5);
+    this.enemyLayer.add(count);
   }
 
   /** The current player's face, top-left. Tapping it goes back to the picker (to switch player or add one). */
@@ -351,7 +364,14 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.swordButton);
     this.swordPulse = null;
     this.swordButton.setAngle(0).setScale(1);
-    const team = this.board.cells.filter((c): c is Piece => c !== null);
+    const team: Piece[] = [];
+    const teamCells: number[] = [];
+    this.board.cells.forEach((c, i) => {
+      if (c) {
+        team.push(c);
+        teamCells.push(i);
+      }
+    });
     if (team.length === 0) {
       this.tweens.add({ targets: this.swordButton, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => this.swordButton.setAngle(0) });
       return;
@@ -359,6 +379,9 @@ export class BoardScene extends Phaser.Scene {
     const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules);
     const payload: FightSceneData = {
       team: team.map((p) => ({ ...p })),
+      cells: teamCells,
+      cols: this.board.cols,
+      rows: this.board.rows,
       enemy: enemyTeamFor(this.saved.fightLevel, this.rules),
       fight,
       rules: this.rules,

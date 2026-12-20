@@ -61,7 +61,7 @@ export const FightsFileSchema = z.object({
       level: z.number().int().min(1),
       boss: z.boolean(),
       powerMultiplier: z.number().positive(),
-      enemies: z.array(z.object({ element: z.string(), level: z.number().int().min(1) })).min(1),
+      enemies: z.array(z.object({ element: z.string(), level: z.number().int().min(1), boss: z.boolean().optional() })).min(1),
     }),
   ),
 });

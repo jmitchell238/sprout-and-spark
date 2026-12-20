@@ -1,0 +1,528 @@
+{
+  "_note": "starter - James to approve. Fight level 1..30 by hand; after 30 it is endless: repeat the last 10 with powerBonusPerLevel added.",
+  "fightSeconds": 10,
+  "endless": {
+    "repeatLast": 10,
+    "powerBonusPerLevel": 0.1
+  },
+  "fights": [
+    {
+      "level": 1,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "level": 4,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "level": 5,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "level": 6,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "level": 7,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 3
+        },
+        {
+          "element": "fire",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "level": 8,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 3
+        },
+        {
+          "element": "water",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "level": 9,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 3
+        },
+        {
+          "element": "earth",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "level": 10,
+      "boss": true,
+      "powerMultiplier": 3,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 5
+        }
+      ]
+    },
+    {
+      "level": 11,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 4
+        },
+        {
+          "element": "fire",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "level": 12,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 4
+        },
+        {
+          "element": "water",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "level": 13,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 5
+        },
+        {
+          "element": "earth",
+          "level": 5
+        },
+        {
+          "element": "air",
+          "level": 5
+        }
+      ]
+    },
+    {
+      "level": 14,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 5
+        },
+        {
+          "element": "air",
+          "level": 5
+        },
+        {
+          "element": "fire",
+          "level": 5
+        }
+      ]
+    },
+    {
+      "level": 15,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 5
+        },
+        {
+          "element": "fire",
+          "level": 5
+        },
+        {
+          "element": "water",
+          "level": 5
+        }
+      ]
+    },
+    {
+      "level": 16,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 6
+        },
+        {
+          "element": "water",
+          "level": 6
+        },
+        {
+          "element": "earth",
+          "level": 6
+        }
+      ]
+    },
+    {
+      "level": 17,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 6
+        },
+        {
+          "element": "earth",
+          "level": 6
+        },
+        {
+          "element": "air",
+          "level": 6
+        }
+      ]
+    },
+    {
+      "level": 18,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 6
+        },
+        {
+          "element": "air",
+          "level": 6
+        },
+        {
+          "element": "fire",
+          "level": 6
+        }
+      ]
+    },
+    {
+      "level": 19,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 7
+        },
+        {
+          "element": "fire",
+          "level": 7
+        },
+        {
+          "element": "water",
+          "level": 7
+        },
+        {
+          "element": "earth",
+          "level": 7
+        }
+      ]
+    },
+    {
+      "level": 20,
+      "boss": true,
+      "powerMultiplier": 3,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 8
+        }
+      ]
+    },
+    {
+      "level": 21,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 7
+        },
+        {
+          "element": "earth",
+          "level": 7
+        },
+        {
+          "element": "air",
+          "level": 7
+        },
+        {
+          "element": "fire",
+          "level": 7
+        }
+      ]
+    },
+    {
+      "level": 22,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 8
+        },
+        {
+          "element": "air",
+          "level": 8
+        },
+        {
+          "element": "fire",
+          "level": 8
+        },
+        {
+          "element": "water",
+          "level": 8
+        }
+      ]
+    },
+    {
+      "level": 23,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 8
+        },
+        {
+          "element": "fire",
+          "level": 8
+        },
+        {
+          "element": "water",
+          "level": 8
+        },
+        {
+          "element": "earth",
+          "level": 8
+        }
+      ]
+    },
+    {
+      "level": 24,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 8
+        },
+        {
+          "element": "water",
+          "level": 8
+        },
+        {
+          "element": "earth",
+          "level": 8
+        },
+        {
+          "element": "air",
+          "level": 8
+        }
+      ]
+    },
+    {
+      "level": 25,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 9
+        },
+        {
+          "element": "earth",
+          "level": 9
+        },
+        {
+          "element": "air",
+          "level": 9
+        },
+        {
+          "element": "fire",
+          "level": 9
+        }
+      ]
+    },
+    {
+      "level": 26,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 9
+        },
+        {
+          "element": "air",
+          "level": 9
+        },
+        {
+          "element": "fire",
+          "level": 9
+        },
+        {
+          "element": "water",
+          "level": 9
+        }
+      ]
+    },
+    {
+      "level": 27,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "air",
+          "level": 9
+        },
+        {
+          "element": "fire",
+          "level": 9
+        },
+        {
+          "element": "water",
+          "level": 9
+        },
+        {
+          "element": "earth",
+          "level": 9
+        }
+      ]
+    },
+    {
+      "level": 28,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "fire",
+          "level": 10
+        },
+        {
+          "element": "water",
+          "level": 10
+        },
+        {
+          "element": "earth",
+          "level": 10
+        },
+        {
+          "element": "air",
+          "level": 10
+        }
+      ]
+    },
+    {
+      "level": 29,
+      "boss": false,
+      "powerMultiplier": 1,
+      "enemies": [
+        {
+          "element": "water",
+          "level": 10
+        },
+        {
+          "element": "earth",
+          "level": 10
+        },
+        {
+          "element": "air",
+          "level": 10
+        },
+        {
+          "element": "fire",
+          "level": 10
+        }
+      ]
+    },
+    {
+      "level": 30,
+      "boss": true,
+      "powerMultiplier": 3,
+      "enemies": [
+        {
+          "element": "earth",
+          "level": 10
+        }
+      ]
+    }
+  ]
+}
