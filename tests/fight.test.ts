@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { createBoard, type Board, type Piece } from '../src/sim/board';
+import { createBoard, resizeBoard, type Board, type Piece } from '../src/sim/board';
 import { TICK_SECONDS, creaturePower, enemyTeamFor, simulateFight, strengthMultiplier } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
 import { gridForFightLevel } from '../src/sim/board';
@@ -229,5 +229,44 @@ describe('board against board fights (the real data)', () => {
     const r = simulateFight(b, 14, mulberry32(7), realRules);
     expect(r.events.every((e) => (e.type === 'hit' ? e.from < 25 && e.to < 25 : e.index < 25))).toBe(true);
     expect(r.ticks).toBeLessThanOrEqual(maxTicks);
+  });
+});
+
+describe('grid growth and endless levels (real data)', () => {
+  it('grows at each configured fight level and keeps every piece in place', () => {
+    const { start, growth } = data.board;
+    let board = createBoard(start.cols, start.rows);
+    board.cells[0] = { kind: 'fire', level: 2 };
+    board.cells[start.cols + 1] = { kind: 'water', level: 3 };
+    const before = board.cells.filter((c) => c !== null).length;
+    let prev = start;
+    for (const g of growth) {
+      expect(gridForFightLevel(start, growth, g.atFightLevel - 1)).toEqual(prev);
+      const grid = gridForFightLevel(start, growth, g.atFightLevel);
+      expect(grid).toEqual({ cols: g.cols, rows: g.rows });
+      const next = resizeBoard(board, grid.cols, grid.rows);
+      expect(next.cols).toBe(grid.cols);
+      expect(next.rows).toBe(grid.rows);
+      expect(next.cells.filter((c) => c !== null)).toHaveLength(before);
+      expect(next.cells[0]).toEqual({ kind: 'fire', level: 2 });
+      expect(next.cells[1 * next.cols + 1]).toEqual({ kind: 'water', level: 3 });
+      board = next;
+      prev = grid;
+    }
+  });
+  it('endless levels past the hand-made ones give valid enemy teams', () => {
+    const last = realRules.fight.levels.length;
+    for (const level of [last + 1, last + 7, last + 10, last + 27, 57, 100, 250]) {
+      const t = enemyTeamFor(level, realRules);
+      expect(t.enemies.length).toBeGreaterThan(0);
+      expect(t.boss).toBe(level % 10 === 0);
+      for (const e of t.enemies) {
+        expect(e.kind in realRules.beats).toBe(true);
+        expect(e.level).toBeGreaterThanOrEqual(1);
+        expect(Number.isFinite(e.power)).toBe(true);
+        expect(e.power).toBeGreaterThan(0);
+      }
+      expect(t.enemies.some((e) => e.boss)).toBe(t.boss);
+    }
   });
 });

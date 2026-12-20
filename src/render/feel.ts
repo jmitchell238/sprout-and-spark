@@ -252,6 +252,8 @@ export interface BoardLayout {
   starY: number;
   /** The book button, top bar between the star total and the enemy row: center and tap size (at least 110). */
   book: Rect;
+  /** The map button, top bar just right of the book button (at least 110). */
+  map: Rect;
   versionX: number;
   versionY: number;
 }
@@ -277,8 +279,12 @@ const ENEMY_MARKER_GAP = 24;
 export const BOOK_SIZE = 130;
 export const BOOK_X = STAR_TOTAL_X + STAR_TEXT_DX + STAR_TEXT_W + 20 + BOOK_SIZE / 2;
 export const BOOK_Y = FACE_Y;
-/** Leftmost x the enemy group may start at: just right of the book button. */
-export const ENEMY_LEFT_MIN = BOOK_X + BOOK_SIZE / 2 + 40;
+/** The map button sits right of the book button. */
+export const MAP_SIZE = 130;
+export const MAP_X = BOOK_X + BOOK_SIZE / 2 + 20 + MAP_SIZE / 2;
+export const MAP_Y = FACE_Y;
+/** Leftmost x the enemy group may start at: just right of the map button. */
+export const ENEMY_LEFT_MIN = MAP_X + MAP_SIZE / 2 + 40;
 export const BOARD_GRID_TOP = 170;
 /** Lowest edge of the grid; the rest (80 units) is a safe margin so the bottom row is never clipped. */
 export const BOARD_BOTTOM = 1120;
@@ -341,6 +347,7 @@ export function boardLayout(worldW: number, cols: number, rows: number, enemyCou
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
     book: { x: BOOK_X, y: BOOK_Y, w: BOOK_SIZE, h: BOOK_SIZE },
+    map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
     versionX: worldW - 20,
     versionY: WORLD_H - 16,
   };

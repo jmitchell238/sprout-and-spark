@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BoardScene } from './render/scenes/BoardScene';
 import { BookScene } from './render/scenes/BookScene';
+import { MapScene } from './render/scenes/MapScene';
 import { FightScene } from './render/scenes/FightScene';
 import { BootScene } from './render/scenes/BootScene';
 import { PickerScene } from './render/scenes/PickerScene';
@@ -13,7 +14,7 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#fff3d6',
   banner: false,
   scale: fitScale(),
-  scene: [BootScene, PickerScene, BoardScene, FightScene, BookScene],
+  scene: [BootScene, PickerScene, BoardScene, FightScene, BookScene, MapScene],
 };
 
 const game = new Phaser.Game(config);

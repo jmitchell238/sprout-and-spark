@@ -24,7 +24,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, simulateFight, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { BOOK_ART, FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeBookArt, makeFaceArt, makePropImage, makeStar, makeSwordArt } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, hasCreatureArt, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makePropImage, makeStar, makeSwordArt } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
@@ -157,6 +157,10 @@ export class BoardScene extends Phaser.Scene {
   private faceScaler!: Phaser.GameObjects.Container;
   private bookButton!: Phaser.GameObjects.Container;
   private bookScaler!: Phaser.GameObjects.Container;
+  private mapButton!: Phaser.GameObjects.Container;
+  private mapScaler!: Phaser.GameObjects.Container;
+  /** Set when the map sent the player here to fight: the fight starts as soon as the board is up. */
+  private startFight = false;
   /** True once the face button was tapped and the scene is on its way to the picker. */
   private leaving = false;
   private swordButton!: Phaser.GameObjects.Container;
@@ -180,8 +184,9 @@ export class BoardScene extends Phaser.Scene {
     super('Board');
   }
 
-  init(data: { save?: SaveData }): void {
+  init(data: { save?: SaveData; startFight?: boolean }): void {
     this.saved = data?.save ?? defaultSave();
+    this.startFight = data?.startFight === true;
   }
 
   create(): void {
@@ -216,6 +221,7 @@ export class BoardScene extends Phaser.Scene {
     this.makeSwordButton();
     this.makeFaceButton();
     this.makeBookButton();
+    this.makeMapButton();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -226,6 +232,11 @@ export class BoardScene extends Phaser.Scene {
     this.scale.on('resize', this.onResize, this);
     this.events.on('fight-done', this.onFightDone, this);
     this.swordPulse = null;
+    if (this.startFight) {
+      this.startFight = false;
+      // Same path as tapping the sword; a beat later so the board is on screen first.
+      this.time.delayedCall(250, () => this.onSword());
+    }
     this.events.once('shutdown', () => {
       this.swordPulse = null;
       this.scale.off('resize', this.onResize, this);
@@ -265,6 +276,11 @@ export class BoardScene extends Phaser.Scene {
     this.bookButton.removeInteractive();
     this.bookButton.setSize(l.book.w, l.book.h);
     this.bookButton.setInteractive({ useHandCursor: true });
+    this.mapButton.setPosition(l.map.x, l.map.y);
+    this.mapScaler.setScale(l.map.w / MAP_ART);
+    this.mapButton.removeInteractive();
+    this.mapButton.setSize(l.map.w, l.map.h);
+    this.mapButton.setInteractive({ useHandCursor: true });
     this.starText.setPosition(l.starX + STAR_TEXT_DX, l.starY).setText(String(this.saved.stars));
     this.swordButton.setPosition(l.sword.x, l.sword.y);
     this.swordScaler.setScale(Math.min(l.sword.w, l.sword.h) / SWORD_ART);
@@ -345,6 +361,27 @@ export class BoardScene extends Phaser.Scene {
     await this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Book', { save });
+  }
+
+  /** The map button, top bar. */
+  private makeMapButton(): void {
+    this.mapScaler = this.add.container(0, 0, [makeMapArt(this)]);
+    this.mapButton = this.add.container(0, 0, [this.mapScaler]);
+    this.mapButton.setSize(MAP_ART, MAP_ART);
+    this.mapButton.setInteractive({ useHandCursor: true });
+    this.mapButton.on('pointerdown', () => void this.onMap());
+  }
+
+  /** Map tap: settle the pictures, write the save, then open the level map with this player's progress. */
+  private async onMap(): Promise<void> {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    this.persist();
+    this.tweens.add({ targets: this.mapButton, scale: 1.1, duration: 80, yoyo: true });
+    await this.store?.flush();
+    const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
+    this.scene.start('Map', { save });
   }
 
   private makeSwordButton(): void {

@@ -229,6 +229,12 @@ describe('boardLayout book button', () => {
           const enemyW = enemies * l.enemySpacing;
           const enemyRow: Rect = { x: l.enemyX, y: l.enemyY, w: enemyW, h: l.enemyRadius * 2 };
           for (const r of [l.face, star, l.enemyMarker, enemyRow, gridRect, l.sword, l.egg]) expect(overlap(l.book, r)).toBe(false);
+          // the map button: big enough, inside the world, and clear of everything including the book
+          expect(l.map.w).toBeGreaterThanOrEqual(110);
+          expect(l.map.h).toBeGreaterThanOrEqual(110);
+          expect(l.map.x + l.map.w / 2).toBeLessThanOrEqual(w);
+          expect(l.map.y - l.map.h / 2).toBeGreaterThanOrEqual(0);
+          for (const r of [l.face, star, l.book, l.enemyMarker, enemyRow, gridRect, l.sword, l.egg]) expect(overlap(l.map, r)).toBe(false);
         });
       }
     }
@@ -352,7 +358,7 @@ describe('boardLayout enemy row', () => {
           expect(overlap(row, l.enemyMarker)).toBe(false);
           expect(l.enemyMarker.w).toBe(ENEMY_MARKER);
           expect(l.enemyRadius).toBeLessThanOrEqual(ENEMY_BOSS_R);
-          expect(l.enemyRadius).toBeGreaterThan(30);
+          expect(l.enemyRadius).toBeGreaterThan(count <= 7 ? 30 : 24);
         });
       }
     }

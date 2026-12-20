@@ -179,3 +179,25 @@ export function makeBookArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const star = makeStar(scene, 20).setPosition(6, 0);
   return scene.add.container(0, 0, [pages, cover, spine, star]);
 }
+
+/** Side of the map picture made by makeMapArt. */
+export const MAP_ART = 130;
+
+/** A folded map: a parchment with fold lines, a dotted path and a little red flag. MAP_ART across. */
+export function makeMapArt(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const w = MAP_ART * 0.92;
+  const h = MAP_ART * 0.78;
+  const paper = scene.add.rectangle(0, 0, w, h, 0xfff3c4).setStrokeStyle(6, INK);
+  const fold = scene.add.graphics();
+  fold.lineStyle(3, 0xd7b98e, 1);
+  fold.lineBetween(-w / 6, -h / 2, -w / 6, h / 2);
+  fold.lineBetween(w / 6, -h / 2, w / 6, h / 2);
+  const dots = scene.add.graphics();
+  dots.fillStyle(0x6d4c41, 1);
+  for (const [x, y] of [[-0.36, 0.22], [-0.22, 0.05], [-0.06, 0.2], [0.08, 0.02], [0.2, -0.1]]) dots.fillCircle(x! * w, y! * h, 4.5);
+  const pole = scene.add.rectangle(0.3 * w, -0.2 * h, 4, h * 0.42, INK);
+  const flag = scene.add.graphics();
+  flag.fillStyle(0xe53935, 1);
+  flag.fillTriangle(0.3 * w + 2, -0.4 * h, 0.3 * w + 2, -0.16 * h, 0.3 * w + w * 0.2, -0.28 * h);
+  return scene.add.container(0, 0, [paper, fold, dots, pole, flag]);
+}
