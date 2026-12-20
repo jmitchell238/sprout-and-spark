@@ -25,8 +25,10 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 
 ## Sound and music
 
-Sound effects are generated with ElevenLabs from our own prompts (`data/sounds.json`, `tools/make-sound.mjs`), original, and used under the account's terms. The synthesized fallbacks in `src/audio/` are original code (WebAudio oscillators and hand-written note data); the music is still this synthesized code (ElevenLabs Music needs a paid plan). There are no samples or borrowed melodies.
+Sound effects are generated with ElevenLabs from our own prompts (`data/sounds.json`, `tools/make-sound.mjs`), original, and used under the account's terms. The synthesized fallbacks in `src/audio/` are original code (WebAudio oscillators and hand-written note data); the two music tracks are CC0 recordings by other authors (rows below), converted to 128 kbps mp3 and loudness-normalised. If a music file fails to load, the synthesized tunes play instead.
 
 | Asset | Files | Source | Date |
 |---|---|---|---|
 | Sound effects (16 cues) | `public/audio/sfx/*.mp3` | ElevenLabs Sound Effects, generated original, used under the account's terms | 2026-12-20 |
+| Music: Meadow loop | `public/audio/music/meadow.mp3` | "Cozy Puzzle In-Game 3" by MintoDog, https://opengameart.org/content/cozy-puzzle-in-game-3 , CC0 (public domain dedication); normalised to -18 LUFS, 1.5 s fade-in | 2026-12-20 |
+| Music: Battle loop | `public/audio/music/battle.mp3` | "Children's March Theme" by Cleyton Kauffman, https://opengameart.org/content/childrens-march-theme , CC0 (public domain dedication); normalised to -18 LUFS, 1.5 s fade-in | 2026-12-20 |

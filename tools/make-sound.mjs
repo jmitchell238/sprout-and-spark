@@ -3,6 +3,7 @@
 //   node tools/make-sound.mjs                  make every clip that is missing
 //   node tools/make-sound.mjs --force          redo every clip
 //   node tools/make-sound.mjs --only merge     redo one id
+// Items marked "external": true in data/sounds.json are hand-placed files (CC0 music); they are never generated or overwritten, only listed in the manifest.
 // Needs env ELEVENLABS_API_KEY (never put it in a file).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -69,6 +70,10 @@ const failed = [];
 for (const item of todo) {
   const path = join(outDir, item.file);
   if (!force && !only && existsSync(path)) continue;
+  if (item.external) {
+    console.log(`skip ${item.file}: external (CC0 file, see CREDITS.md); never regenerated.`);
+    continue;
+  }
   const response = await request(item);
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 400);

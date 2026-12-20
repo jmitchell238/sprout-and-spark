@@ -81,5 +81,16 @@
       "bytes": 13835
     }
   },
-  "music": {}
+  "music": {
+    "meadow": {
+      "file": "music/meadow.mp3",
+      "gain": 1,
+      "bytes": 1992121
+    },
+    "battle": {
+      "file": "music/battle.mp3",
+      "gain": 1,
+      "bytes": 1024879
+    }
+  }
 }

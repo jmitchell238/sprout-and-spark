@@ -19,7 +19,7 @@
     { "id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.8 }
   ],
   "music": [
-    { "id": "meadow", "prompt": "Gentle cozy instrumental children's adventure music: warm acoustic guitar, soft marimba and glockenspiel, light strings, calm and sunny, relaxed 92 bpm, seamless loop, no vocals, no drums build-up, not intense", "lengthMs": 75000, "gain": 1 },
-    { "id": "battle", "prompt": "Playful bouncy upbeat cartoon adventure instrumental: pizzicato strings, marimba, glockenspiel, light hand percussion, cheerful and energetic but friendly, around 112 bpm, seamless loop, no vocals, not intense or scary", "lengthMs": 75000, "gain": 1 }
+    { "id": "meadow", "external": true, "prompt": "Gentle cozy instrumental children's adventure music: warm acoustic guitar, soft marimba and glockenspiel, light strings, calm and sunny, relaxed 92 bpm, seamless loop, no vocals, no drums build-up, not intense", "lengthMs": 75000, "gain": 1 },
+    { "id": "battle", "external": true, "prompt": "Playful bouncy upbeat cartoon adventure instrumental: pizzicato strings, marimba, glockenspiel, light hand percussion, cheerful and energetic but friendly, around 112 bpm, seamless loop, no vocals, not intense or scary", "lengthMs": 75000, "gain": 1 }
   ]
 }
