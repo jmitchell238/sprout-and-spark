@@ -7,6 +7,8 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { enemyTeamFor, giantsUnlocked, isGiantBossLevel, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground, preloadWorldArt } from '../art';
+import { makeBuddy } from '../hatchArt';
+import { valleyGiants, valleyOpen } from '../valley';
 import { FACE_ART, GOLD, GOLD_EDGE, INK, makeCreatureArt, makeFaceArt, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 import { MAP_TAP_SLOP, clampScroll, mapNodes, mapScrollFor, mapWorldWidth, type MapNode } from '../map';
@@ -14,6 +16,8 @@ import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
 const BACK = { x: 85, y: 80, w: 130, h: 130 };
+/** Where the button to Giant Valley sits: `right` from the right edge. */
+const VALLEY_BUTTON = { right: 135, y: 135, r: 105 };
 
 /**
  * The level map: a winding dotted path with one node per fight level. Drag sideways to look around (works with touch).
@@ -32,7 +36,7 @@ export class MapScene extends Phaser.Scene {
   private nodes: MapNode[] = [];
   private nodeViews = new Map<number, Phaser.GameObjects.Container>();
   private leaving = false;
-  private press: { id: number; x: number; y: number; scroll: number; dragging: boolean; onBack: boolean } | null = null;
+  private press: { id: number; x: number; y: number; scroll: number; dragging: boolean; onBack: boolean; onValley: boolean } | null = null;
 
   constructor() {
     super('Map');
@@ -99,6 +103,7 @@ export class MapScene extends Phaser.Scene {
     this.drawPath();
     for (const node of this.nodes) this.drawNode(node);
     this.drawBack();
+    this.drawValleyButton();
     this.cameras.main.setScroll(clampScroll(scroll, worldW, w), 0);
   }
 
@@ -217,6 +222,22 @@ export class MapScene extends Phaser.Scene {
     this.fixed.add(btn);
   }
 
+  /** The way to Giant Valley: his first giant's picture, top right. Not there before he has a giant. */
+  private drawValleyButton(): void {
+    const kind = valleyGiants(this.saved, this.data_)[0];
+    if (!kind) return;
+    const btn = this.add.container(this.scale.width - VALLEY_BUTTON.right, VALLEY_BUTTON.y);
+    const g = this.add.graphics();
+    g.fillStyle(0xfff8e6, 1).fillCircle(0, 0, VALLEY_BUTTON.r);
+    g.lineStyle(10, 0x8d5a3b, 1).strokeCircle(0, 0, VALLEY_BUTTON.r);
+    btn.add([g, makeBuddy(this, this.data_.full, kind, VALLEY_BUTTON.r * 1.75).setY(VALLEY_BUTTON.r * 0.84)]);
+    this.fixed.add(btn);
+  }
+
+  private overValley(p: Phaser.Input.Pointer): boolean {
+    return valleyOpen(this.saved, this.data_) && Math.hypot(p.x - (this.scale.width - VALLEY_BUTTON.right), p.y - VALLEY_BUTTON.y) <= VALLEY_BUTTON.r + 10;
+  }
+
   // ---------------------------------------------------------------- input
 
   private overBack(p: Phaser.Input.Pointer): boolean {
@@ -225,14 +246,14 @@ export class MapScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.leaving || this.press) return;
-    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.cameras.main.scrollX, dragging: false, onBack: this.overBack(p) };
+    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.cameras.main.scrollX, dragging: false, onBack: this.overBack(p), onValley: this.overValley(p) };
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
     const s = this.press;
     if (!s || s.id !== p.id || !p.isDown) return;
     if (Math.hypot(p.x - s.x, p.y - s.y) > MAP_TAP_SLOP) s.dragging = true;
-    if (!s.dragging || s.onBack) return;
+    if (!s.dragging || s.onBack || s.onValley) return;
     this.cameras.main.scrollX = clampScroll(s.scroll - (p.x - s.x), mapWorldWidth(this.nodes), this.scale.width);
   }
 
@@ -243,6 +264,12 @@ export class MapScene extends Phaser.Scene {
     if (this.leaving || s.dragging) return;
     if (s.onBack && this.overBack(p)) {
       void this.goBack();
+      return;
+    }
+    if (s.onValley && this.overValley(p)) {
+      this.leaving = true;
+      audioBus.play('button');
+      this.scene.start('Valley', { save: this.saved });
       return;
     }
     const hit = this.nodes.find((n) => {

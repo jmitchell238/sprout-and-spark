@@ -232,3 +232,10 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Later worlds** have enemies `enemies` times as strong (`data/worlds.json`, 2 in Snowy Peaks), growing into it over the first 20 fight levels, so the reward of the Big Hatch is felt first.
 - **Kindness:** each loss in a row takes 12% off that same fight, down to 30% of it at the least; a win puts it back. The tug-of-war bar shows it. The count is `losses` in the save. A loss still gives a lucky egg.
 - Checked by the simulated player (`tests/full-game.test.ts`): his team is 1 to 4 times the enemy and never loses more than 6 in a row.
+
+## Giant Valley (0.0.053)
+
+- A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.
+- **Who lives there** (`src/render/valley.ts`): every giant found in any world, with the look of his best Mega level; every kind of champion made, with a crown; the baby giants; and one small creature he has found for every 3 wishes granted, up to 30. Nothing in the valley is ever lost by a Big Hatch.
+- A finger slides along the valley. Tapping a giant makes him roar and stomp by turns, the screen shakes a little and the small ones near him hop. Anybody else jumps when tapped. It changes nothing in the save.
+- Decorations he can place are not built yet.
