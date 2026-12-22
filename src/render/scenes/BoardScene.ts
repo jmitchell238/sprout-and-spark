@@ -35,7 +35,7 @@ import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
-import { enemyStrength, enemyTeamFor, simulateFight, teamStrength } from '../../sim/fight';
+import { enemyTeamFor, giantsUnlocked, simulateFight, teamStrength, type EnemyTeam } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
@@ -74,6 +74,7 @@ import {
   FRAME_PAD,
   RIBBON_RIGHT,
   TUG_FIST,
+  TUG_GIANT,
   TUG_TEXT_W,
   shortNumber,
   tugShare,
@@ -248,6 +249,7 @@ export class BoardScene extends Phaser.Scene {
   private tugSword!: Phaser.GameObjects.Container;
   private tugMineFist!: Phaser.GameObjects.Container;
   private tugEnemyFist!: Phaser.GameObjects.Container;
+  private tugGiant: { kind: string; art: Phaser.GameObjects.Container } | null = null;
   private tugMineText!: Phaser.GameObjects.Text;
   private tugEnemyText!: Phaser.GameObjects.Text;
   private tugHit!: Phaser.GameObjects.Zone;
@@ -354,6 +356,7 @@ export class BoardScene extends Phaser.Scene {
     this.tugHit.on('pointerdown', () => this.onSword());
     this.tugLayer.add([this.tugBar, this.tugSword, this.tugMineFist, this.tugMineText, this.tugEnemyFist, this.tugEnemyText, this.tugHit]);
     this.tugShown = null;
+    this.tugGiant = null;
     this.tugMine = null;
     this.tugTween = null;
     // A star's bounding box is centred 0.095 r below its circle centre's top point, so nudge it down to centre it on the row.
@@ -516,14 +519,17 @@ export class BoardScene extends Phaser.Scene {
    */
   private updateTug(): void {
     const mine = teamStrength(this.board, this.rules);
-    const theirs = enemyStrength(this.saved.fightLevel, this.rules);
+    const team = this.nextEnemy();
+    const theirs = team.enemies.reduce((sum, e) => sum + e.power, 0);
+    this.showTugGiant(team);
     this.setTugText(this.tugMineText, shortNumber(mine));
     this.setTugText(this.tugEnemyText, shortNumber(theirs));
     // Lay the bar out between the measured ends of the two numbers (so short numbers give the bar more room).
-    const t = tugLayout(this.scale.width, this.tugMineText.displayWidth, this.tugEnemyText.displayWidth);
+    const t = tugLayout(this.scale.width, this.tugMineText.displayWidth, this.tugEnemyText.displayWidth, this.tugGiant ? TUG_GIANT : TUG_FIST);
     this.tugRect = t.bar;
     this.tugMineFist.setPosition(t.mineFist.x, t.mineFist.y);
     this.tugEnemyFist.setPosition(t.enemyFist.x, t.enemyFist.y);
+    this.tugGiant?.art.setPosition(t.enemyFist.x, t.enemyFist.y);
     this.tugMineText.setPosition(t.mineText.x, t.mineText.y);
     this.tugEnemyText.setPosition(t.enemyText.x, t.enemyText.y);
     const target = tugShare(mine, theirs);
@@ -540,6 +546,29 @@ export class BoardScene extends Phaser.Scene {
     }
     this.tugMine = mine;
     this.drawTug();
+  }
+
+  /**
+   * The next fight's enemy team. The one place the board asks, so the preview, the strength numbers, the fight itself and
+   * its reward always agree on whether it is a giant boss.
+   */
+  private nextEnemy(): EnemyTeam {
+    return enemyTeamFor(this.saved.fightLevel, this.rules, this.secretUnlocked());
+  }
+
+  /** When the next fight is a giant boss, his picture stands where the red fist is. */
+  private showTugGiant(team: EnemyTeam): void {
+    const giant = team.giant ? team.enemies[0]! : null;
+    if (this.tugGiant?.kind !== giant?.kind) {
+      this.tugGiant?.art.destroy();
+      this.tugGiant = null;
+      if (giant) {
+        const art = makeCreatureArt(this, this.data_, giant.kind, giant.level, TUG_GIANT / 1.95, { plain: true });
+        this.tugLayer.addAt(art, this.tugLayer.getIndex(this.tugHit));
+        this.tugGiant = { kind: giant.kind, art };
+      }
+    }
+    this.tugEnemyFist.setVisible(!giant);
   }
 
   /** Cream numbers, shrunk if needed so even "120M" stays inside its reserved width. */
@@ -782,13 +811,13 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: this.swordButton, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => this.swordButton.setAngle(0) });
       return;
     }
-    const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules);
+    const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules, this.secretUnlocked());
     const payload: FightSceneData = {
       team: team.map((p) => ({ ...p })),
       cells: teamCells,
       cols: this.board.cols,
       rows: this.board.rows,
-      enemy: enemyTeamFor(this.saved.fightLevel, this.rules),
+      enemy: this.nextEnemy(),
       fight,
       rules: this.rules,
       stars: this.saved.stars,
@@ -801,7 +830,8 @@ export class BoardScene extends Phaser.Scene {
   private onFightDone(result: 'win' | 'tooWeak'): void {
     this.settle();
     setSafe(!this.busy); // the fight scene marked it unsafe
-    const earned = fightCoins(result, this.saved.fightLevel, enemyTeamFor(this.saved.fightLevel, this.rules).boss, this.rules);
+    const beaten = this.nextEnemy();
+    const earned = fightCoins(result, this.saved.fightLevel, beaten.boss, this.rules, beaten.giant);
     const swordAt = { x: this.swordButton.x, y: this.swordButton.y };
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
@@ -1349,8 +1379,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** True once this player has found the unlock form; until then the other secret combos do nothing. */
   private secretUnlocked(): boolean {
-    const secret = this.rules.secret;
-    return secret !== undefined && this.found.has(`${secret.unlock}:${secret.level}`);
+    return giantsUnlocked(this.found, this.rules);
   }
 
   /** Update the sim right away, then let the pictures catch up. The pictures are settled to the old board first. */
@@ -1381,6 +1410,8 @@ export class BoardScene extends Phaser.Scene {
     // Secrets have their own entrance instead of the reveal.
     this.pendingReveal = newlyFound(events.filter((e) => e.type !== 'secret' && e.type !== 'mega'), this.found);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
+    // The first unlock form opens the giant bosses, so the next fight may just have changed.
+    if (firstSecret) this.updateTug();
     this.persist();
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;

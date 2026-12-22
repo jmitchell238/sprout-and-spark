@@ -102,6 +102,11 @@ export const SecretFileSchema = z.object({
   finale: z.object({ id: z.string().min(1), name: z.string().min(1), color: hexColor }),
   /** A giant gains a Mega level for each champion it eats: the most it can have, and the fight power each one adds. */
   mega: z.object({ max: z.number().int().min(1).max(20), powerPerLevel: z.number().positive().finite() }),
+  /**
+   * Giant bosses: a wild giant alone on every fight level from `from` up that is a multiple of `every`, with `strength`
+   * times the power of a normal level there; beating him pays `coins` times a normal boss win.
+   */
+  bosses: z.object({ every: z.number().int().min(1), from: z.number().int().min(1), strength: z.number().positive().finite(), coins: z.number().int().min(1) }),
 });
 
 export type ElementDef = z.infer<typeof ElementSchema>;

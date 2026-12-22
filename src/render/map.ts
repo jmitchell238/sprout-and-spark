@@ -7,8 +7,10 @@ export type NodeState = 'done' | 'current' | 'locked';
 export interface MapNode {
   level: number;
   state: NodeState;
-  /** A boss level (every 10th). */
+  /** A boss level (every 10th, or a giant's). */
   boss: boolean;
+  /** A giant boss level (only for a player who has unlocked them). */
+  giant: boolean;
   x: number;
   y: number;
   /** Side of the tap target (at least 110; a boss is bigger). */
@@ -41,19 +43,21 @@ export function nextBossLevel(level: number): number {
  * Nodes from `currentLevel - 6` (at least 1) up to `currentLevel + count` (at least 12 ahead, and always through the
  * next boss). Done before the current level, locked after it.
  */
-export function mapNodes(currentLevel: number, count = MAP_AHEAD): MapNode[] {
+export function mapNodes(currentLevel: number, count = MAP_AHEAD, isGiant: (level: number) => boolean = () => false): MapNode[] {
   const current = Math.max(1, Math.floor(currentLevel));
   const first = Math.max(1, current - MAP_BEHIND);
   const last = Math.max(current + Math.max(count, MAP_AHEAD), nextBossLevel(current + 1));
   const nodes: MapNode[] = [];
   for (let level = first; level <= last; level++) {
     const i = level - first;
-    const boss = isBossLevel(level);
+    const giant = isGiant(level);
+    const boss = giant || isBossLevel(level);
     const state: NodeState = level < current ? 'done' : level === current ? 'current' : 'locked';
     nodes.push({
       level,
       state,
       boss,
+      giant,
       x: MAP_MARGIN + i * MAP_SPACING,
       y: MAP_MID_Y + Math.sin(i * 0.85) * MAP_WAVE,
       size: boss ? MAP_BOSS_SIZE : state === 'current' ? MAP_CURRENT_SIZE : MAP_NODE_SIZE,

@@ -1,6 +1,8 @@
 import type { GameData } from '../data/schema';
 import { bookPages } from '../render/book';
 import { createBoard, gridForFightLevel, resizeBoard } from '../sim/board';
+import { nextGiantBossLevel } from '../sim/fight';
+import { rulesFromData } from '../sim/rules';
 import { defaultSave, migrateSave, type SaveData } from './types';
 
 /**
@@ -80,6 +82,17 @@ export function placeMegaTest(save: SaveData, data: GameData): SaveData {
   const key = `${form.id}:${data.secret.level}`;
   const found = save.found.includes(key) ? save.found : [...save.found, key];
   return clean({ ...save, board: { ...base, cells }, found });
+}
+
+/**
+ * For testing giant bosses: the fight level goes to the next giant boss level (50, then 75, ...), and the unlock form is
+ * counted as found, without which there are no giant bosses.
+ */
+export function giantBossTest(save: SaveData, data: GameData): SaveData {
+  const rules = rulesFromData(data);
+  const key = `${data.secret.unlock}:${data.secret.level}`;
+  const found = save.found.includes(key) ? save.found : [...save.found, key];
+  return clean({ ...save, fightLevel: nextGiantBossLevel(save.fightLevel, rules), found });
 }
 
 /** A brand new save (the player keeps their face and slot). */

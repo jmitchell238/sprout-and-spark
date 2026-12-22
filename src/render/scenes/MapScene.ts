@@ -3,7 +3,7 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
-import { enemyTeamFor } from '../../sim/fight';
+import { enemyTeamFor, giantsUnlocked, isGiantBossLevel, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
 import { makeBackground, fitBackground } from '../art';
 import { FACE_ART, GOLD, GOLD_EDGE, INK, makeCreatureArt, makeFaceArt, makeStar } from '../draw';
@@ -84,7 +84,8 @@ export class MapScene extends Phaser.Scene {
     this.content.removeAll(true);
     this.fixed.removeAll(true);
     this.nodeViews.clear();
-    this.nodes = mapNodes(this.saved.fightLevel);
+    const giants = this.giants();
+    this.nodes = mapNodes(this.saved.fightLevel, undefined, (level) => giants && isGiantBossLevel(level, this.rules));
     const worldW = mapWorldWidth(this.nodes);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_H);
@@ -129,6 +130,15 @@ export class MapScene extends Phaser.Scene {
     return this.add.container(0, y, [bg, num]);
   }
 
+  /** Has this player unlocked giant bosses? Until then nothing on the map hints at them. */
+  private giants(): boolean {
+    return giantsUnlocked(this.saved.found, this.rules);
+  }
+
+  private enemyAt(level: number): EnemyTeam {
+    return enemyTeamFor(level, this.rules, this.giants());
+  }
+
   private drawNode(node: MapNode): void {
     const view = this.add.container(node.x, node.y);
     this.content.add(view);
@@ -145,9 +155,11 @@ export class MapScene extends Phaser.Scene {
     const edge = node.state === 'done' ? 0x43a047 : node.state === 'current' ? GOLD_EDGE : 0xbdbdbd;
     parts.push(this.add.circle(0, 0, r, fill).setStrokeStyle(node.boss ? 12 : 8, edge));
     if (node.boss) {
-      const boss = enemyTeamFor(node.level, this.rules).enemies.find((e) => e.boss) ?? enemyTeamFor(node.level, this.rules).enemies[0];
+      const team = this.enemyAt(node.level);
+      const boss = team.enemies.find((e) => e.boss) ?? team.enemies[0];
       if (boss) {
-        const art = makeCreatureArt(this, this.data_, boss.kind, boss.level, r * 0.62, { boss: true });
+        // A giant's picture is drawn plain (no crown, ring or sparkles), big enough to fill the node.
+        const art = makeCreatureArt(this, this.data_, boss.kind, boss.level, r * (node.giant ? 0.8 : 0.62), { boss: true, plain: node.giant });
         if (locked) art.setAlpha(0.7);
         parts.push(art);
       }
@@ -172,10 +184,15 @@ export class MapScene extends Phaser.Scene {
 
   /** A small preview above the current node: the first enemy and how many there are. */
   private enemyPreview(r: number): Phaser.GameObjects.Container {
-    const team = enemyTeamFor(this.saved.fightLevel, this.rules);
+    const team = this.enemyAt(this.saved.fightLevel);
     const first = team.enemies[0];
     const row = this.add.container(0, -r - 70);
     if (!first) return row;
+    if (team.giant) {
+      // He comes alone: just his face, no count.
+      row.add(makeCreatureArt(this, this.data_, first.kind, first.level, 46, { plain: true }));
+      return row;
+    }
     const face = makeCreatureArt(this, this.data_, first.kind, first.level, 36, { boss: first.boss });
     face.setPosition(-30, 0);
     const count = this.add.text(30, 0, `x${team.enemies.length}`, { fontFamily: 'Arial, sans-serif', fontSize: '44px', fontStyle: 'bold', color: '#5d4037' }).setOrigin(0, 0.5);

@@ -79,6 +79,9 @@ export function crossCheck(data: GameData): string[] {
   }
   if (!secret.forms.some((f) => f.id === secret.unlock)) problems.push(`secret unlock ${secret.unlock} is not a form`);
 
+  // Giant bosses live on the endless levels only (their strength is worked out from the endless curve).
+  if (secret.bosses.from <= fights.fights.length) problems.push(`giant bosses must start after the ${fights.fights.length} hand-made fights`);
+
   // Eggs.
   for (const e of Object.keys(eggs.elementWeights)) if (!elementIds.has(e)) problems.push(`egg weight for unknown element ${e}`);
   if (![...elementIds].some((e) => (eggs.elementWeights[e] ?? 0) > 0)) problems.push('no element can hatch from an egg');

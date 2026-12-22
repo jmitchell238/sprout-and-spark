@@ -57,6 +57,8 @@ export interface SecretRules {
   finale: { id: string; name: string; color: string };
   /** Mega levels: the most a giant can have, and how much fight power each adds (0.25 = a quarter of the base). */
   mega: { max: number; powerPerLevel: number };
+  /** Giant bosses: which fight levels, how strong against a normal level, and how many times a boss win's coins. */
+  bosses: { every: number; from: number; strength: number; coins: number };
 }
 
 export interface Rules {

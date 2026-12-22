@@ -28,10 +28,14 @@ export interface EnemyFighter {
   power: number;
   /** True for the boss of the team (drawn bigger and crowned). */
   boss: boolean;
+  /** A giant boss's Mega level (left out when 0). */
+  mega?: number;
 }
 
 export interface EnemyTeam {
   boss: boolean;
+  /** Set on a giant boss fight: one wild secret monster, alone. */
+  giant?: boolean;
   enemies: EnemyFighter[];
 }
 
@@ -127,14 +131,60 @@ function scaleTeam(enemies: EnemyFighter[], target: number, rules: FightRules): 
   return best.map((e) => ({ ...e, power: e.power * factor }));
 }
 
+/** True once a player has found the unlock form (`found` holds "kind:level" keys). Giant bosses come only then. */
+export function giantsUnlocked(found: Iterable<string>, rules: FightRules): boolean {
+  const secret = rules.secret;
+  if (!secret) return false;
+  const key = `${secret.unlock}:${secret.level}`;
+  for (const k of found) if (k === key) return true;
+  return false;
+}
+
+/** True when this fight level is a giant boss's (for a player who has unlocked them). */
+export function isGiantBossLevel(fightLevel: number, rules: FightRules): boolean {
+  const bosses = rules.secret?.bosses;
+  return bosses !== undefined && fightLevel >= bosses.from && fightLevel % bosses.every === 0;
+}
+
+/** The first giant boss level after `fightLevel`. */
+export function nextGiantBossLevel(fightLevel: number, rules: FightRules): number {
+  const { every, from } = rules.secret!.bosses;
+  return Math.ceil(Math.max(from, Math.floor(fightLevel) + 1) / every) * every;
+}
+
+/** Whose turn it is on a giant boss level: the forms in data order, then the finale, and around again. */
+export function giantBossKind(fightLevel: number, rules: FightRules): string {
+  const { forms, finale, bosses } = rules.secret!;
+  const turns = [...forms.map((f) => f.id), finale.id];
+  const first = Math.ceil(bosses.from / bosses.every);
+  return turns[(Math.floor(fightLevel / bosses.every) - first) % turns.length]!;
+}
+
+/**
+ * One wild giant alone: `strength` times a normal level's power. His Mega level is the one that power is worth, so the
+ * number on his badge is honest.
+ */
+function giantBossTeam(level: number, rules: FightRules): EnemyTeam {
+  const secret = rules.secret!;
+  const kind = giantBossKind(level, rules);
+  const power = endlessTarget(level, false, rules) * secret.bosses.strength;
+  const worth = Math.round((power / creaturePower(kind, secret.level, rules) - 1) / secret.mega.powerPerLevel);
+  const mega = Math.min(secret.mega.max, Math.max(0, worth));
+  return { boss: true, giant: true, enemies: [{ kind, level: secret.level, power, boss: true, ...(mega > 0 ? { mega } : {}) }] };
+}
+
 /**
  * The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` teams repeat, each filled
  * to one enemy per cell of the board and then set to that level's strength.
+ *
+ * `giants` says the player has unlocked giant bosses (`giantsUnlocked`); then their levels are one wild giant instead.
+ * Everything about one fight must pass the same value.
  */
-export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
+export function enemyTeamFor(fightLevel: number, rules: FightRules, giants = false): EnemyTeam {
   const last = rules.fight.levels.length;
   const { repeatLast } = rules.fight.endless;
   const level = Math.max(1, Math.floor(fightLevel));
+  if (giants && isGiantBossLevel(level, rules)) return giantBossTeam(level, rules);
   const index = level <= last ? level - 1 : last - repeatLast + ((level - last - 1) % repeatLast);
   const team = handMadeTeam(index, rules);
   // `index + 1` is the hand-made level this team was built for.
@@ -163,8 +213,8 @@ export function teamStrength(board: Board, rules: FightRules): number {
 }
 
 /** The enemy team's whole strength for a fight level: the sum of its fighters' power. */
-export function enemyStrength(fightLevel: number, rules: FightRules): number {
-  return totalPower(enemyTeamFor(fightLevel, rules).enemies);
+export function enemyStrength(fightLevel: number, rules: FightRules, giants = false): number {
+  return totalPower(enemyTeamFor(fightLevel, rules, giants).enemies);
 }
 
 interface Fighter {
@@ -174,7 +224,7 @@ interface Fighter {
 }
 
 /** Run a fight. The board is only read; it is never changed. */
-export function simulateFight(board: Board, fightLevel: number, rng: () => number, rules: FightRules): FightResult {
+export function simulateFight(board: Board, fightLevel: number, rng: () => number, rules: FightRules, giants = false): FightResult {
   const seconds = rules.fight.fightSeconds;
   const players: Fighter[] = [];
   for (const cell of board.cells) {
@@ -185,7 +235,7 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
   }
   if (players.length === 0) return { result: 'tooWeak', ticks: 0, events: [] };
 
-  const enemies: Fighter[] = enemyTeamFor(fightLevel, rules).enemies.map((e) => ({
+  const enemies: Fighter[] = enemyTeamFor(fightLevel, rules, giants).enemies.map((e) => ({
     kind: e.kind,
     power: e.power,
     hp: e.power * seconds,

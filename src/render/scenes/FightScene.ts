@@ -11,7 +11,7 @@ import { monsterDef } from '../anim/monsterDefs';
 import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
 import { megaBadge, megaFit, megaPoints, megaScale } from '../megaLook';
 import { ERUPTION_MS, makeEruption } from '../eruption';
-import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming } from '../feel';
+import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, FIGHT2_S_MAX } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
 import { audioBus } from '../../audio/audio';
@@ -42,6 +42,13 @@ const SWORDS_SIZE = 128;
 const LOB_TOP_Y = 270;
 /** A top Mega giant's second eruption starts this long after the first, and ends with it. */
 const SECOND_ERUPTION_MS = 150;
+/** A giant boss is wild: his painting, a shade darker. */
+const WILD_TINT = 0xa294b8;
+/** A giant boss's heart bar is drawn like that of a fighter in a slot this wide. */
+const GIANT_BAR_SIZE = 440;
+const GIANT_BADGE_D = 120;
+/** A giant boss takes many hits; he lights up at most this often, so he never strobes. */
+const GIANT_FLASH_EVERY_MS = 500;
 const GREEN = 0x4caf50;
 const RED = 0xe53935;
 
@@ -112,10 +119,13 @@ export class FightScene extends Phaser.Scene {
   private generation = 0;
   /** Projectiles in flight (destroyed when they land, or all at once on skip). */
   private flying = new Set<Phaser.GameObjects.GameObject>();
+  /** The one wild giant of a giant boss fight (also `enemies[0]`), or null. */
+  private giant: Fighter | null = null;
+  private giantFlashAt = 0;
 
   /** Keeps the secret monsters breathing and roaring. */
   override update(_time: number, delta: number): void {
-    for (const f of this.players) {
+    for (const f of [...this.players, ...this.enemies]) {
       f.sprite?.update(delta);
       f.megaArt?.update(delta);
     }
@@ -138,6 +148,8 @@ export class FightScene extends Phaser.Scene {
     this.stars = this.fightData.stars;
     this.players = [];
     this.enemies = [];
+    this.giant = null;
+    this.giantFlashAt = 0;
     this.generation++;
     this.flying.clear();
     this.background = this.add.rectangle(0, 0, 10, 10, 0x9ccc65).setInteractive(); // also swallows taps meant for the board
@@ -192,7 +204,8 @@ export class FightScene extends Phaser.Scene {
     const { team, enemy, rules } = this.fightData;
     const seconds = rules.fight.fightSeconds;
     team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, pieceFightPower(p, rules) * seconds, false, p.champion === true, megaOf(p))));
-    enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, e.boss)));
+    enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, e.boss, false, e.mega ?? 0)));
+    if (enemy.giant) this.makeWild(this.enemies[0]!);
   }
 
   private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false, mega = 0): Fighter {
@@ -231,6 +244,15 @@ export class FightScene extends Phaser.Scene {
     return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, secret, sprite, mega, megaArt, badge, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
   }
 
+  /** A giant boss: tinted wild, on a ground shadow instead of a stump. */
+  private makeWild(f: Fighter): void {
+    this.giant = f;
+    f.sprite?.image.setTint(WILD_TINT);
+    f.stand.destroy();
+    f.stand = this.add.ellipse(0, 0, 100, 50, 0x1b0f0a, 0.35);
+    this.standLayer.add(f.stand);
+  }
+
   /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
   private layout(): void {
     const w = this.scale.width;
@@ -239,7 +261,8 @@ export class FightScene extends Phaser.Scene {
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
     const l = fightLayout(w, this.players.length, this.enemies.length);
     this.place(this.players, l.player.points, l.s);
-    this.place(this.enemies, l.enemy.points, l.s);
+    if (this.giant) this.placeGiant(this.giant);
+    else this.place(this.enemies, l.enemy.points, l.s);
     this.banner.setPosition(w / 2, BANNER_Y);
     this.updateDots();
     this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
@@ -300,21 +323,63 @@ export class FightScene extends Phaser.Scene {
         f.badge.setPosition(s * 0.34, feetOff - d * 0.35).setScale(d / 100);
       }
       f.barGroup.setPosition(0, -(barBottomUp + bh / 2 - box.centerUp));
-      this.setBox(f.barBack, bw, bh);
-      f.barBack.setStrokeStyle(Math.max(3, bh * 0.2), 0x5d4037);
-      f.bar.setPosition(-bw / 2, 0);
-      const hr = bh * 0.62;
-      const hc = f.side === 'player' ? GREEN : RED;
-      f.heart.clear().lineStyle(Math.max(2, bh * 0.12), 0xffffff).fillStyle(hc);
-      const hx = -bw / 2;
-      for (const dx of [-hr * 0.5, hr * 0.5]) {
-        f.heart.fillCircle(hx + dx, -hr * 0.2, hr * 0.55);
-        f.heart.strokeCircle(hx + dx, -hr * 0.2, hr * 0.55);
-      }
-      f.heart.fillTriangle(hx - hr * 1.02, -hr * 0.05, hx + hr * 1.02, -hr * 0.05, hx, hr * 1.1);
-      this.updateBar(f);
+      this.drawBar(f, bw, bh);
       if (this.introDone) f.container.setPosition(p.x, centerY);
     });
+  }
+
+  /** The bar's back and heart at its size, then its fill. */
+  private drawBar(f: Fighter, bw: number, bh: number): void {
+    this.setBox(f.barBack, bw, bh);
+    f.barBack.setStrokeStyle(Math.max(3, bh * 0.2), 0x5d4037);
+    f.bar.setPosition(-bw / 2, 0);
+    const hr = bh * 0.62;
+    const hc = f.side === 'player' ? GREEN : RED;
+    f.heart.clear().lineStyle(Math.max(2, bh * 0.12), 0xffffff).fillStyle(hc);
+    const hx = -bw / 2;
+    for (const dx of [-hr * 0.5, hr * 0.5]) {
+      f.heart.fillCircle(hx + dx, -hr * 0.2, hr * 0.55);
+      f.heart.strokeCircle(hx + dx, -hr * 0.2, hr * 0.55);
+    }
+    f.heart.fillTriangle(hx - hr * 1.02, -hr * 0.05, hx + hr * 1.02, -hr * 0.05, hx, hr * 1.1);
+    this.updateBar(f);
+  }
+
+  /**
+   * A giant boss stands alone, huge, feet on the ground, facing left. His container sits at the middle of his body (what
+   * the shots aim at); the bar and the badge go over his head (and crown).
+   */
+  private placeGiant(f: Fighter): void {
+    // Without a sheet, his still picture stands in as a square body.
+    const anchors = monsterDef(f.kind)?.anchors ?? { bodyHeight: 100, bodyWidth: 100, bodyLeft: 50 };
+    const at = giantBossLayout(this.scale.width, anchors.bodyHeight, anchors.bodyWidth, anchors.bodyLeft);
+    f.homeX = at.centerX;
+    f.homeY = at.centerY;
+    f.size = GIANT_BAR_SIZE;
+    f.radius = 100;
+    const feet = at.feetY - at.centerY;
+    f.holder.setPosition(0, feet);
+    let tall = at.height;
+    if (f.sprite) {
+      f.sprite.setScale(at.scale);
+      f.pic.setPosition(at.feetX - at.centerX, 0).setScale(1);
+      const crown = f.mega >= this.data_.secret.mega.max ? megaPoints(f.kind, 'idle', 0)!.crown : null;
+      if (crown) tall = Math.max(tall, (crown.w * CROWN_ASPECT - crown.y) * at.scale);
+    } else {
+      // The still picture is drawn about 2.95 radii across, its feet 0.45 of that below its middle.
+      const size = at.height / 0.87;
+      f.pic.setPosition(0, -size * 0.45).setScale(size / (50 * 2.95));
+    }
+    f.megaArt?.update(0);
+    f.stand.setPosition(at.centerX, at.feetY - 6);
+    f.stand.setDisplaySize(at.width * 0.9, 90);
+    const bw = f.size * 0.74;
+    const bh = f.size * 0.13;
+    const barY = at.feetY - tall - bh / 2 - 16 - at.centerY;
+    f.barGroup.setPosition(0, barY);
+    f.badge?.setPosition(bw / 2 + GIANT_BADGE_D * 0.62, barY).setScale(GIANT_BADGE_D / 100);
+    this.drawBar(f, bw, bh);
+    if (this.introDone) f.container.setPosition(at.centerX, at.centerY);
   }
 
   /** Resize a shape and refresh its origin (Phaser keeps the old origin offset after setSize, which shifted the bars). */
@@ -404,7 +469,8 @@ export class FightScene extends Phaser.Scene {
   private playIntro(): void {
     const w = this.scale.width;
     const gen = this.generation;
-    const all = [...this.players, ...this.enemies];
+    const all = this.giant ? this.players : [...this.players, ...this.enemies];
+    if (this.giant) this.giantEnters(this.giant);
     all.forEach((f, i) => {
       const fromX = f.side === 'player' ? -f.radius * 3 : w + f.radius * 3;
       f.container.setPosition(fromX, f.homeY);
@@ -429,6 +495,31 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
+  /** A giant boss stomps in from the right and roars, all within the usual intro. */
+  private giantEnters(f: Fighter): void {
+    const gen = this.generation;
+    f.container.setPosition(this.scale.width * 1.35, f.homeY);
+    f.sprite?.play('stomp', { rate: 1.3 });
+    this.tweens.add({
+      targets: f.container,
+      x: f.homeX,
+      duration: 500,
+      ease: 'Quad.Out',
+      onComplete: () => {
+        if (gen !== this.generation) return;
+        audioBus.play('roar');
+        this.cameras.main.shake(260, 0.009);
+        f.sprite?.play('roar', { rate: 1.2 });
+        const y = f.homeY + f.holder.y;
+        for (let i = 0; i < 10; i++) {
+          const side = i < 5 ? -1 : 1;
+          const dust = this.add.circle(f.homeX + side * (90 + (i % 5) * 50), y - 12, 26 + (i % 3) * 10, 0xd7ccc8, 0.8);
+          this.fly(dust, side * 90, -30 - (i % 4) * 18, 420, { scale: 1.6 });
+        }
+      },
+    });
+  }
+
   /**
    * The attacker hops back a little (wind-up, ~120 ms, it never leaves its stand), then shoots its element at the
    * target. When the shot lands the target shakes, flashes and loses health, with a burst.
@@ -437,7 +528,8 @@ export class FightScene extends Phaser.Scene {
     const attacker = this.team(ev.side)[ev.from];
     const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];
     if (!attacker || !target) return;
-    const dist = Math.hypot(target.homeX - attacker.homeX, target.homeY - attacker.homeY);
+    const at = this.aimAt(target, ev.from);
+    const dist = Math.hypot(at.x - attacker.homeX, at.y - attacker.homeY);
     const hybrid = this.data_.creatures.hybrids.find((h) => h.id === attacker.kind);
     const style = projectileStyle(attacker.kind, hybrid?.parents);
     const timing = attackTiming(dist, style.shape === 'bolt');
@@ -470,8 +562,14 @@ export class FightScene extends Phaser.Scene {
     this.time.delayedCall(timing.windupMs, () => {
       if (gen !== this.generation) return;
       audioBus.play('shoot', shotBend);
-      this.shoot(attacker, target, style, timing.flightMs, gen, () => this.impact(attacker, target, style, ev, attackMs));
+      this.shoot(attacker, at, style, timing.flightMs, gen, () => this.impact(attacker, target, at, style, ev, attackMs));
     });
+  }
+
+  /** Where a shot lands: the middle of the target. A giant boss is so big that each attacker gets its own spot on him. */
+  private aimAt(target: Fighter, from: number): { x: number; y: number } {
+    if (target !== this.giant) return { x: target.homeX, y: target.homeY };
+    return { x: target.homeX + (((from * 5) % 9) - 4) * 42, y: target.homeY + (((from * 3) % 7) - 3) * 48 };
   }
 
   /**
@@ -502,7 +600,7 @@ export class FightScene extends Phaser.Scene {
       this.lob(attacker, aimed.map((a) => a.target), color, timing.flightMs, () => {
         audioBus.play('hit');
         for (const { ev, target } of aimed) {
-          makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, target.size);
+          makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, Math.min(target.size, FIGHT2_S_MAX));
           this.hurt(target, ev.damage, attackMs);
         }
         // A giant at the top Mega level: a second, bigger eruption a moment later (pictures only).
@@ -510,7 +608,7 @@ export class FightScene extends Phaser.Scene {
           this.time.delayedCall(SECOND_ERUPTION_MS, () => {
             if (gen !== this.generation) return;
             for (const { target } of aimed) {
-              makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, target.size * 1.4, ERUPTION_MS - SECOND_ERUPTION_MS);
+              makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, Math.min(target.size, FIGHT2_S_MAX) * 1.4, ERUPTION_MS - SECOND_ERUPTION_MS);
             }
           });
         }
@@ -547,7 +645,8 @@ export class FightScene extends Phaser.Scene {
     const y2 = targets.reduce((sum, t) => sum + t.homeY, 0) / targets.length;
     // A high lob, but its top stays under the banner.
     const arc = Math.max(40, Math.min(300, Math.abs(x2 - x1) * 0.3, (y1 + y2) / 2 - LOB_TOP_Y));
-    const d = Math.max(70, attacker.size * 0.5);
+    // A giant boss's boulder is sized for the creatures it is aimed at, not for him.
+    const d = attacker === this.giant ? Math.min(170, Math.max(110, targets[0]!.size)) : Math.max(70, attacker.size * 0.5);
     const boulder = makeBoulder(this, color, d).setPosition(x1, y1).setScale(0.4);
     this.fxLayer.add(boulder);
     this.flying.add(boulder);
@@ -578,11 +677,11 @@ export class FightScene extends Phaser.Scene {
   }
 
   /** Fly a projectile (or flash a bolt) from attacker to target, destroy it on landing, then call `landed`. */
-  private shoot(attacker: Fighter, target: Fighter, style: ProjectileStyle, flightMs: number, gen: number, landed: () => void): void {
+  private shoot(attacker: Fighter, at: { x: number; y: number }, style: ProjectileStyle, flightMs: number, gen: number, landed: () => void): void {
     const x1 = attacker.homeX;
     const y1 = attacker.homeY;
-    const x2 = target.homeX;
-    const y2 = target.homeY;
+    const x2 = at.x;
+    const y2 = at.y;
     const big = projectileSize(attacker.radius, attacker.champion, attacker.boss);
     const track = { t: 0 };
     if (style.shape === 'bolt') {
@@ -642,11 +741,10 @@ export class FightScene extends Phaser.Scene {
   }
 
   /** The shot has landed: health drops, the target shakes and flashes, and an element-coloured burst goes off. */
-  private impact(attacker: Fighter, target: Fighter, style: ProjectileStyle, ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
+  private impact(attacker: Fighter, target: Fighter, at: { x: number; y: number }, style: ProjectileStyle, ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
     audioBus.play('hit');
     this.hurt(target, ev.damage, attackMs);
-    const x = target.homeX;
-    const y = target.homeY;
+    const { x, y } = at;
     this.burst(x, y, target.radius * PROJECTILE_SCALE, style.burst, ev.strong);
     const n = ev.strong ? 12 : 7;
     for (let i = 0; i < n; i++) {
@@ -666,8 +764,20 @@ export class FightScene extends Phaser.Scene {
     if (target.down) return;
     this.tweens.killTweensOf(target.holder);
     target.holder.setX(0);
-    this.tweens.add({ targets: target.holder, x: target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
-    this.flashPicture(target.pic);
+    this.tweens.add({ targets: target.holder, x: target === this.giant ? 12 : target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
+    if (target === this.giant) this.flashGiant(target);
+    else this.flashPicture(target.pic);
+  }
+
+  /** A hit on a giant boss shows his true colors for a moment (a white silhouette that big would be far too much). */
+  private flashGiant(f: Fighter): void {
+    const image = f.sprite?.image;
+    if (!image || this.time.now < this.giantFlashAt) return;
+    this.giantFlashAt = this.time.now + GIANT_FLASH_EVERY_MS;
+    image.clearTint();
+    this.time.delayedCall(120, () => {
+      if (image.scene) image.setTint(WILD_TINT);
+    });
   }
 
   private playDown(ev: Extract<FightEvent, { type: 'down' }>): void {
@@ -680,9 +790,17 @@ export class FightScene extends Phaser.Scene {
     this.tweens.killTweensOf(f.holder);
     f.holder.setX(0);
     // Tips over onto its back (away from the middle) and fades; the stand stays.
-    this.tweens.add({ targets: f.holder, angle: f.side === 'player' ? -80 : 80, alpha: 0, duration: 450, ease: 'Quad.In' });
+    // A giant boss is too big to tip over: he sags and fades away, shadow and all.
+    if (f === this.giant) this.tweens.add({ targets: [f.holder, f.stand], alpha: 0, duration: 800, ease: 'Quad.In' });
+    this.tweens.add({ targets: f.holder, ...this.downPose(f), duration: f === this.giant ? 800 : 450, ease: 'Quad.In' });
     this.tweens.add({ targets: f.barGroup, alpha: 0, duration: 250, onComplete: () => f.barGroup.setVisible(false) });
     if (f.badge) this.tweens.add({ targets: f.badge, alpha: 0, duration: 250 });
+  }
+
+  /** How a beaten fighter ends up. */
+  private downPose(f: Fighter): { angle: number; scaleY: number; alpha: number } {
+    if (f === this.giant) return { angle: 6, scaleY: 0.75, alpha: 0 };
+    return { angle: f.side === 'player' ? -80 : 80, scaleY: 1, alpha: 0 };
   }
 
   /** A big star-shaped spark where an attack lands: white core, a colored star behind it, spikes flying out. */
@@ -777,6 +895,8 @@ export class FightScene extends Phaser.Scene {
       this.generation++; // late fight callbacks do nothing
       this.time.removeAllEvents();
       this.tweens.killAll();
+      this.cameras.main.resetFX();
+      this.giant?.sprite?.image.setTint(WILD_TINT);
       for (const o of this.flying) o.destroy();
       this.flying.clear();
       this.fxLayer.removeAll(true);
@@ -805,7 +925,9 @@ export class FightScene extends Phaser.Scene {
     }
     for (const f of [...this.players, ...this.enemies]) {
       this.updateBar(f);
-      f.holder.setX(0).setAngle(f.down ? (f.side === 'player' ? -80 : 80) : 0).setAlpha(f.down ? 0 : 1);
+      const pose = f.down ? this.downPose(f) : { angle: 0, scaleY: 1, alpha: 1 };
+      f.holder.setX(0).setAngle(pose.angle).setScale(1, pose.scaleY).setAlpha(pose.alpha);
+      if (f === this.giant) f.stand.setAlpha(pose.alpha);
       f.barGroup.setAlpha(f.down ? 0 : 1).setVisible(!f.down);
       f.badge?.setAlpha(f.down ? 0 : 1);
       f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);

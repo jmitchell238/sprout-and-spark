@@ -3,7 +3,7 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { Player } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { addCoins, addLuckyEggs, fillBoard, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
+import { addCoins, addLuckyEggs, fillBoard, giantBossTest, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
@@ -114,6 +114,8 @@ export class DebugScene extends Phaser.Scene {
     this.fightText = this.add.text(bx(1) - 40, this.row(2), '', { fontFamily: 'Arial, sans-serif', fontSize: '44px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
     this.button(bx(2) - 80, this.row(2), 110, '+', () => this.apply(setFightLevel(this.save, this.save.fightLevel + 1)));
     this.button(bx(3) - 80, this.row(2), 170, '+10', () => this.apply(setFightLevel(this.save, this.save.fightLevel + 10)));
+
+    this.button(bx(3) + 200, this.row(2), 320, 'Giant boss', () => this.apply(giantBossTest(this.save, this.data_)), 0xce93d8);
 
     this.label(left, this.row(3), 'Collection book');
     this.button(bx(1) + 40, this.row(3), 560, 'Unlock the whole book', () => this.apply(unlockBook(this.save, this.data_)));

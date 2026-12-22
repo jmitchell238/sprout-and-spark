@@ -81,8 +81,10 @@ export function rulesFromData(data: GameData): FightRules {
 }
 
 /** Coins for a finished fight: a win pays base + perFightLevel x level (times the boss multiplier for a boss fight); a loss pays a small flat amount. */
-export function fightCoins(result: 'win' | 'tooWeak', fightLevel: number, boss: boolean, rules: FightRules): number {
+export function fightCoins(result: 'win' | 'tooWeak', fightLevel: number, boss: boolean, rules: FightRules, giant = false): number {
   if (result !== 'win') return rules.coins.fightLoss;
   const pay = rules.coins.fightWin.base + rules.coins.fightWin.perFightLevel * fightLevel;
-  return Math.round(boss ? pay * rules.coins.bossMultiplier : pay);
+  const won = Math.round(boss ? pay * rules.coins.bossMultiplier : pay);
+  // A giant boss pays several times a normal boss.
+  return giant ? won * (rules.secret?.bosses.coins ?? 1) : won;
 }

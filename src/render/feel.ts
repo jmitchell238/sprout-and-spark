@@ -345,6 +345,8 @@ const TUG_PAD_L = 0;
 const TUG_PAD_R = 0;
 export const TUG_SWORD = 64;
 export const TUG_FIST = 40;
+/** A giant boss's picture stands in the red fist's place, this big. */
+export const TUG_GIANT = 80;
 /** Each strength number is drawn with its left edge at `...Text.x` and is reserved this wide (up to "120k"). */
 export const TUG_TEXT_W = 88;
 /** Height of a strength number's box (38 px bold text plus its outline). */
@@ -373,7 +375,7 @@ export interface TugLayout {
  * Where every piece of the tug-of-war goes for a world `worldW` wide. `mineW` and `enemyW` are the measured widths of the
  * two numbers (each at most TUG_TEXT_W; default is the 4-character reserve, like "1.2M"). The bar fills the tray between them.
  */
-export function tugLayout(worldW: number, mineW = TUG_TEXT_W, enemyW = TUG_TEXT_W): TugLayout {
+export function tugLayout(worldW: number, mineW = TUG_TEXT_W, enemyW = TUG_TEXT_W, enemyIcon = TUG_FIST): TugLayout {
   const left = TUG_LEFT;
   const right = Math.min(worldW - 10, left + TUG_MAX_W);
   const y = TUG_Y;
@@ -392,9 +394,9 @@ export function tugLayout(worldW: number, mineW = TUG_TEXT_W, enemyW = TUG_TEXT_
   const mineEnd = mineText.x + mw;
   // Enemy side, right to left: number, then his fist. (The red fist alone says "enemy"; there is no flag.)
   const enemyText = { x: innerR - TUG_PAD_R - ew, y };
-  const enemyFist = rect(enemyText.x - TUG_FIST_GAP - TUG_FIST, TUG_FIST);
+  const enemyFist = rect(enemyText.x - TUG_FIST_GAP - enemyIcon, enemyIcon);
   const barL = mineEnd + TUG_GAP;
-  const barR = enemyFist.x - TUG_FIST / 2 - TUG_GAP;
+  const barR = enemyFist.x - enemyIcon / 2 - TUG_GAP;
   return {
     shelf: { x: (left + right) / 2, y: SHELF_Y, w: right - left, h: TUG_SHELF_H },
     inner,
@@ -693,6 +695,44 @@ export function fightLayout(worldW: number, nPlayer: number, nEnemy: number): Fi
     player: packSide(nPlayer, s, colsFor(nPlayer), FIGHT2_EDGE, halfW),
     enemy: packSide(nEnemy, s, colsFor(nEnemy), worldW / 2 + FIGHT2_MID_GAP / 2, halfW),
   };
+}
+
+/** A giant boss stands this much of the world's height, or as much of it as fits his side of the screen. */
+export const GIANT_BOSS_HEIGHT = 0.6;
+/** Where his feet are, near the bottom of the screen. */
+export const GIANT_BOSS_FEET_Y = 1140;
+/** Room left at the middle of the screen and at its right edge. */
+const GIANT_BOSS_MID = 20;
+const GIANT_BOSS_EDGE = 30;
+
+export interface GiantBossLayout {
+  /** Scale of his sprite sheet. */
+  scale: number;
+  /** Where his feet go. */
+  feetX: number;
+  feetY: number;
+  /** The middle of his body (what the player's creatures shoot at). */
+  centerX: number;
+  centerY: number;
+  /** His standing body's size. */
+  width: number;
+  height: number;
+}
+
+/**
+ * Where a giant boss stands: alone and very big in the enemy half, facing left, tail and all on screen. `bodyHeight`,
+ * `bodyWidth` and `bodyLeft` are his sheet's (`bodyLeft` is how far he reaches behind his feet).
+ */
+export function giantBossLayout(worldW: number, bodyHeight: number, bodyWidth: number, bodyLeft: number): GiantBossLayout {
+  const left = worldW / 2 + GIANT_BOSS_MID;
+  const right = worldW - GIANT_BOSS_EDGE;
+  const scale = Math.min((GIANT_BOSS_HEIGHT * WORLD_H) / bodyHeight, (right - left) / bodyWidth);
+  const width = bodyWidth * scale;
+  const height = bodyHeight * scale;
+  const centerX = (left + right) / 2;
+  // Facing left, his tail is on the right: the body runs from `feetX - (width - tail)` to `feetX + tail`.
+  const feetX = centerX - (bodyLeft * scale - width / 2);
+  return { scale, feetX, feetY: GIANT_BOSS_FEET_Y, centerX, centerY: GIANT_BOSS_FEET_Y - height * 0.45, width, height };
 }
 
 /** How many dots to show for a team of `n` (one each up to 10, then ten), and how many of them are still lit when `alive` of `n` stand. */
