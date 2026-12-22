@@ -50,12 +50,12 @@ describe('world 1 is unchanged', () => {
   it('pacing bot, 20 seeds', () => {
     const ctx = createPacingContext();
     const runs = Array.from({ length: 20 }, (_, i) => runBot(i + 1, ctx, { maxTaps: 3000 }));
-    expect(hash(runs)).toBe('18290e3f');
+    expect(hash(runs)).toBe('adc6d000');
   });
 
   it('enemy teams, levels 1 to 200, with and without giant bosses', () => {
     const teams = Array.from({ length: 200 }, (_, i) => [enemyTeamFor(i + 1, rules, false), enemyTeamFor(i + 1, rules, true)]);
-    expect(hash(teams)).toBe('efc42fe0');
+    expect(hash(teams)).toBe('b7153ec3');
   });
 
   it('fights and team strength', () => {
@@ -64,7 +64,7 @@ describe('world 1 is unchanged', () => {
       const rng = mulberry32(1000 + i);
       return [teamStrength(board, rules), simulateFight(board, 1 + i * 3, rng, rules, i % 2 === 0), rng()];
     });
-    expect(hash(out)).toBe('9a45778a');
+    expect(hash(out)).toBe('09a2d5a5');
   });
 
   it('eggs, gift eggs and rescue', () => {

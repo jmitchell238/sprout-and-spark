@@ -108,7 +108,8 @@ export function curveTarget(fightLevel: number, rules: FightRules): number | nul
   const next = points.findIndex(([level]) => level > fightLevel);
   if (next > 0) {
     const [[l0, p0], [l1, p1]] = [points[next - 1]!, points[next]!];
-    return world * p0 * (p1 / p0) ** ((fightLevel - l0) / (l1 - l0));
+    // Whole numbers: the last decimals of a power differ between machines, and a fight must be the same on all of them.
+    return world * Math.round(p0 * (p1 / p0) ** ((fightLevel - l0) / (l1 - l0)));
   }
   const [[l0, p0], [l1, p1]] = [points[points.length - 2]!, points[points.length - 1]!];
   return world * (p1 + ((p1 - p0) / (l1 - l0)) * (fightLevel - l1));
