@@ -23,6 +23,8 @@ export interface FullRun {
   firstMinute: { merges: number; found: number };
   /** His strength over the enemy's at each fight he won, by fight level. */
   edge: Record<number, number>;
+  /** The strongest his team has been by the end of each minute. */
+  strength: number[];
   fights: number;
   lost: number;
   requestsDone: number;
@@ -30,11 +32,11 @@ export interface FullRun {
   longestGap: number;
 }
 
-export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000): FullRun {
+export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minutes = 0): FullRun {
   const rng = mulberry32(seed);
   const grid = gridForFightLevel(rules.grid.start, rules.grid.growth, 1);
   let save: SaveData = { ...defaultSave(), board: createBoard(grid.cols, grid.rows) };
-  const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, fights: 0, lost: 0, requestsDone: 0, longestGap: 0 };
+  const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, requestsDone: 0, longestGap: 0 };
   const secret = rules.secret!;
   let taps = 0;
   let sinceFight = 0;
@@ -108,7 +110,10 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000): Ful
     apply(sell(save.board!, extra.i, rules));
   };
 
-  while (run.at.egg === undefined && taps < maxTaps) {
+  // To the egg, or for `minutes` when given.
+  while ((minutes > 0 ? now() < minutes : run.at.egg === undefined) && taps < maxTaps) {
+    const minute = Math.floor(now());
+    run.strength[minute] = Math.max(run.strength[minute] ?? run.strength[minute - 1] ?? 0, teamStrength(save.board!, rules));
     taps++;
     sinceFight++;
     if (sinceFight < FIGHT_EVERY || emptyCount(save.board!) > save.board!.cells.length / 2) {
