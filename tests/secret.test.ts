@@ -21,6 +21,7 @@ import { rulesFromData, type FightRules } from '../src/sim/rules';
 import { planAnimation } from '../src/render/feel';
 import { TICK_SECONDS, creaturePower, simulateFight, teamStrength, type FightEvent } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
+import { monsterDef } from '../src/render/anim/monsterDefs';
 import { entranceTimeline, secretSpriteFit } from '../src/render/entranceTimeline';
 
 const data = loadGameData();
@@ -292,5 +293,17 @@ describe('the monster on the board', () => {
       expect(body * fit.scale).toBeLessThanOrEqual(200 * 1.36);
       expect(width * fit.scale).toBeLessThanOrEqual(400);
     }
+  });
+});
+
+describe('how big the giants stand', () => {
+  const tall = (id: string): number => {
+    const a = monsterDef(id)!.anchors;
+    return a.bodyHeight * secretSpriteFit(1, a.bodyHeight, a.bodyWidth, id === data.secret.finale.id).scale;
+  };
+
+  it('every form is the same height and the finale is the biggest', () => {
+    for (const f of data.secret.forms) expect(tall(f.id), f.id).toBeCloseTo(1.29, 5);
+    expect(tall(data.secret.finale.id)).toBeCloseTo(1.5, 5);
   });
 });

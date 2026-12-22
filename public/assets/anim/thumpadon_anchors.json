@@ -4,6 +4,8 @@
     "h": 294
   },
   "bodyHeight": 264.0,
+  "bodyWidth": 262.5,
+  "bodyLeft": 153.1,
   "actions": {
     "idle": {
       "frames": 4,

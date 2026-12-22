@@ -160,7 +160,7 @@ export function playSecretEntrance(scene: Phaser.Scene, o: EntranceOptions): voi
   at(t.shrinkAt, () => {
     if (!monster) return;
     const duration = t.endMs - t.shrinkAt;
-    const fit = sheet ? secretSpriteFit(o.cell.size, sheet.anchors.bodyHeight, sheet.anchors.cell.w) : null;
+    const fit = sheet ? secretSpriteFit(o.cell.size, sheet.anchors.bodyHeight, sheet.anchors.bodyWidth, o.kind === o.data.secret.finale.id) : null;
     const scale = fit ? fit.scale / bigScale : (o.pieceRadius * STILL_PER_RADIUS) / stillSize;
     const y = fit ? o.cell.y + fit.feetY : o.cell.y + stillSize * 0.47 * scale;
     scene.tweens.add({ targets: monster, x: o.cell.x, y, scale, duration, ease: 'Sine.InOut' });

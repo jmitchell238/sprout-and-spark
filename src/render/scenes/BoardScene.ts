@@ -1014,7 +1014,7 @@ export class BoardScene extends Phaser.Scene {
   private makeMonster(kind: string): MonsterSprite | null {
     const def = ART_ENABLED ? monsterDef(kind) : null;
     if (!def || !this.textures.exists(def.key)) return null;
-    const fit = secretSpriteFit(this.layout.cell, def.anchors.bodyHeight, def.anchors.cell.w);
+    const fit = secretSpriteFit(this.layout.cell, def.anchors.bodyHeight, def.anchors.bodyWidth, kind === this.data_.secret.finale.id);
     return new MonsterSprite(this, 0, fit.feetY, fit.scale, def);
   }
 

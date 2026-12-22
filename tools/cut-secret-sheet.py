@@ -166,6 +166,8 @@ def cut(monster):
     refs = [left, right]
     pin_x, pin_y = (left[0] + right[0]) / 2, max(left[1], right[1])
     body_h = float(np.median([mains[0, n][2][3] - mains[0, n][2][1] for n in range(COLS)]))
+    body_w = float(np.median([mains[0, n][2][2] - mains[0, n][2][0] for n in range(COLS)]))
+    body_left = float(max(n * cell_w + pin_x - mains[0, n][2][0] for n in range(COLS)))
 
     frames = []
     for r, action in enumerate(ACTIONS):
@@ -241,7 +243,7 @@ def cut(monster):
     with open(os.path.join(OUT, monster + '.json'), 'w', newline='\n') as f:
         json.dump({'frames': atlas, 'meta': meta}, f, indent=2)
     with open(os.path.join(OUT, monster + '_anchors.json'), 'w', newline='\n') as f:
-        json.dump({'cell': {'w': cw, 'h': ch}, 'bodyHeight': round(body_h * scale, 1), 'actions': anchors}, f, indent=2)
+        json.dump({'cell': {'w': cw, 'h': ch}, 'bodyHeight': round(body_h * scale, 1), 'bodyWidth': round(body_w * scale, 1), 'bodyLeft': round(body_left * scale, 1), 'actions': anchors}, f, indent=2)
     print(monster, 'cell', cw, 'x', ch, 'baseline', base_y, 'scale', round(scale, 3), 'atlas', sheet.size, os.path.getsize(png) // 1024, 'KB')
 
 

@@ -12,6 +12,10 @@ export interface Anchors {
   cell: { w: number; h: number };
   /** Height of the standing monster in atlas pixels, for choosing a draw scale. */
   bodyHeight: number;
+  /** Width of the standing monster, tail included, in atlas pixels (the frame itself is wider: it has room to move). */
+  bodyWidth: number;
+  /** How far the standing monster reaches behind his feet point, in atlas pixels. */
+  bodyLeft: number;
   actions: Record<string, { frames: number; release: number | null; launch: { x: number; y: number }[] }>;
 }
 

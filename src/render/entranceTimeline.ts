@@ -42,12 +42,14 @@ export function entranceTimeline(first: boolean): EntranceTimeline {
 
 /** A secret monster stands this many cells tall (about 1.35x a level 10 creature, which is about one cell). */
 const BODY_CELLS = 1.29;
-/** His picture, tail included, is never wider than this many cells. */
+/** The finale is the biggest of them all. */
+const FINALE_CELLS = 1.5;
+/** Standing, tail included, he is never wider than this many cells. */
 const MAX_WIDTH_CELLS = 1.9;
 /** His feet, below the middle of the cell (share of a cell). */
 const FEET_CELLS = 0.44;
 
 /** How to draw a monster sheet in a cell of side `cell`: the scale, and the feet's height below the cell's center. */
-export function secretSpriteFit(cell: number, bodyHeight: number, frameWidth: number): { scale: number; feetY: number } {
-  return { scale: Math.min((cell * BODY_CELLS) / bodyHeight, (cell * MAX_WIDTH_CELLS) / frameWidth), feetY: cell * FEET_CELLS };
+export function secretSpriteFit(cell: number, bodyHeight: number, bodyWidth: number, finale = false): { scale: number; feetY: number } {
+  return { scale: Math.min((cell * (finale ? FINALE_CELLS : BODY_CELLS)) / bodyHeight, (cell * MAX_WIDTH_CELLS) / bodyWidth), feetY: cell * FEET_CELLS };
 }

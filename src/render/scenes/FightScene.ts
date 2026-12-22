@@ -254,10 +254,11 @@ export class FightScene extends Phaser.Scene {
       if (f.sprite) {
         // The sheet's origin is his feet, so it sits at the holder (which is at his feet on the stump).
         const def = monsterDef(f.kind)!;
-        const fit = secretSpriteFit(s, def.anchors.bodyHeight, def.anchors.cell.w);
-        const scale = Math.min(fit.scale, (2 * p.x) / def.anchors.cell.w); // never off the left edge
+        const fit = secretSpriteFit(s, def.anchors.bodyHeight, def.anchors.bodyWidth, f.kind === this.data_.secret.finale.id);
+        const scale = fit.scale;
         f.sprite.setScale(scale);
-        f.pic.setPosition(0, 0).setScale(1);
+        // Near the left edge he steps right a little, so his tail stays on screen and he keeps his full size.
+        f.pic.setPosition(Math.max(0, def.anchors.bodyLeft * scale - p.x), 0).setScale(1);
         barBottomUp = box.feetUp + def.anchors.bodyHeight * scale;
       } else {
         // A secret's still picture is drawn 1.35x as big: lift it so its feet stay on the stump.
@@ -497,7 +498,7 @@ export class FightScene extends Phaser.Scene {
     const gen = this.generation;
     const feet = { x: attacker.homeX, y: attacker.homeY + attacker.holder.y };
     const mouth = attacker.sprite?.launchPoint() ?? { x: attacker.size * 0.35, y: -attacker.size * 0.8 };
-    const x1 = feet.x + mouth.x;
+    const x1 = feet.x + attacker.pic.x + mouth.x;
     const y1 = feet.y + mouth.y;
     const x2 = targets.reduce((sum, t) => sum + t.homeX, 0) / targets.length;
     const y2 = targets.reduce((sum, t) => sum + t.homeY, 0) / targets.length;
