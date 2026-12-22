@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
+import { worldView } from '../../data/worlds';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { enemyTeamFor, giantsUnlocked, isGiantBossLevel, type EnemyTeam } from '../../sim/fight';
@@ -44,7 +45,7 @@ export class MapScene extends Phaser.Scene {
   create(): void {
     setSafe(false);
     audioBus.enterScene('Map');
-    this.data_ = this.registry.get('data') as GameData;
+    this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
     this.rules = rulesFromData(this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
     this.leaving = false;

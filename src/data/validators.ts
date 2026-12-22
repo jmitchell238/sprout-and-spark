@@ -1,8 +1,65 @@
 import { allArtKeys, ART_PROPS } from '../render/artKey';
 import type { GameData } from './schema';
+import { worldDef, worldView } from './worlds';
+
+const pairKey = (a: string, b: string): string => [a, b].sort().join('+');
 
 /** Cross-file checks the schemas cannot do. Returns a list of problems; empty means the data is consistent. */
 export function crossCheck(data: GameData): string[] {
+  const problems = checkWorld(data);
+  const worldIds = new Set<string>();
+  data.worlds.forEach((world, i) => {
+    if (worldIds.has(world.id)) problems.push(`duplicate world id ${world.id}`);
+    worldIds.add(world.id);
+    for (const e of world.elements) if (!data.full.elements.elements.some((x) => x.id === e)) problems.push(`world ${world.id}: unknown element ${e}`);
+    if (new Set(world.elements).size !== world.elements.length) problems.push(`world ${world.id}: an element is listed twice`);
+    if (i + 1 !== data.world) problems.push(...checkWorld(worldView(data, i + 1)).map((p) => `world ${world.id}: ${p}`));
+  });
+  return [...problems, ...checkFull(data), ...checkJournal(data)];
+}
+
+/** What no single world's view would show: references to things that do not exist, and content no world has. */
+function checkFull(data: GameData): string[] {
+  const problems: string[] = [];
+  const { elements, creatures, mixes, secret } = data.full;
+  const elementIds = new Set(elements.elements.map((e) => e.id));
+  const hybridIds = new Set(creatures.hybrids.map((h) => h.id));
+  const ids = new Set<string>();
+  for (const c of [...creatures.creatures, ...creatures.hybrids, ...secret.forms, secret.finale]) {
+    if (ids.has(c.id)) problems.push(`duplicate creature id ${c.id}`);
+    ids.add(c.id);
+  }
+  for (const c of creatures.creatures) if (!elementIds.has(c.element)) problems.push(`creature ${c.id} has unknown element ${c.element}`);
+  for (const e of elementIds) if (!data.worlds.some((w) => w.elements.includes(e))) problems.push(`element ${e} is in no world`);
+  for (const m of mixes.mixes) {
+    if (!elementIds.has(m.a) || !elementIds.has(m.b)) problems.push(`mix ${m.a}+${m.b} uses an unknown element`);
+    if (!hybridIds.has(m.result)) problems.push(`mix ${m.a}+${m.b} makes unknown hybrid ${m.result}`);
+  }
+  for (const h of hybridIds) if (!mixes.mixes.some((m) => m.result === h && data.worlds.some((w) => w.elements.includes(m.a) && w.elements.includes(m.b)))) problems.push(`hybrid ${h} is made in no world`);
+  for (const f of secret.forms) for (const parent of [f.a, f.b]) if (!elementIds.has(parent) && !hybridIds.has(parent)) problems.push(`secret form ${f.id} has unknown parent ${parent}`);
+  for (const e of Object.keys(data.full.eggs.elementWeights)) if (!elementIds.has(e)) problems.push(`egg weight for unknown element ${e}`);
+  return problems;
+}
+
+/** Journal: one entry for every creature picture and nothing else; element and giant names match their own files. */
+function checkJournal(data: GameData): string[] {
+  const problems: string[] = [];
+  const { creatures, secret, full } = data;
+  const { entries } = data.journal;
+  const written = new Set(Object.keys(entries));
+  const pictures = new Set(allArtKeys().filter((k) => !(ART_PROPS as readonly string[]).includes(k)));
+  for (const key of pictures) if (!written.has(key)) problems.push(`no journal entry for ${key}`);
+  for (const key of written) if (!pictures.has(key)) problems.push(`unknown journal entry ${key}`);
+  const named = new Set([...creatures.creatures, ...secret.forms, secret.finale, ...full.creatures.creatures, ...full.secret.forms]);
+  for (const c of named) {
+    const entry = entries[c.id];
+    if (entry && entry.name !== c.name) problems.push(`journal name of ${c.id} is "${entry.name}", expected "${c.name}"`);
+  }
+  return problems;
+}
+
+/** One world's view on its own. */
+function checkWorld(data: GameData): string[] {
   const problems: string[] = [];
   const { elements, creatures, mixes, eggs, board, fights, secret } = data;
   const elementIds = new Set(elements.elements.map((e) => e.id));
@@ -42,7 +99,6 @@ export function crossCheck(data: GameData): string[] {
     if (h.element !== 'hybrid') problems.push(`hybrid ${h.id} must have element 'hybrid'`);
     if (!h.parents) problems.push(`hybrid ${h.id} has no parents`);
   }
-  const pairKey = (a: string, b: string): string => [a, b].sort().join('+');
   const seenPairs = new Set<string>();
   const usedResults = new Set<string>();
   for (const m of mixes.mixes) {
@@ -78,18 +134,8 @@ export function crossCheck(data: GameData): string[] {
       usedChampions.add(parent);
     }
   }
-  if (!secret.forms.some((f) => f.id === secret.unlock)) problems.push(`secret unlock ${secret.unlock} is not a form`);
-
-  // Journal: one entry for every creature picture and nothing else; element and giant names match their own files.
-  const { entries } = data.journal;
-  const written = new Set(Object.keys(entries));
-  const pictures = new Set(allArtKeys().filter((k) => !(ART_PROPS as readonly string[]).includes(k)));
-  for (const key of pictures) if (!written.has(key)) problems.push(`no journal entry for ${key}`);
-  for (const key of written) if (!pictures.has(key)) problems.push(`unknown journal entry ${key}`);
-  for (const c of [...creatures.creatures, ...secret.forms, secret.finale]) {
-    const entry = entries[c.id];
-    if (entry && entry.name !== c.name) problems.push(`journal name of ${c.id} is "${entry.name}", expected "${c.name}"`);
-  }
+  // A world with no unlock giant of its own yet leans on the first world's.
+  if (worldDef(data).unlockGiant !== null && !secret.forms.some((f) => f.id === secret.unlock)) problems.push(`secret unlock ${secret.unlock} is not a form: the unlock giant cannot be made in this world`);
 
   // Giant bosses live on the endless levels only (their strength is worked out from the endless curve).
   if (secret.bosses.from <= fights.fights.length) problems.push(`giant bosses must start after the ${fights.fights.length} hand-made fights`);

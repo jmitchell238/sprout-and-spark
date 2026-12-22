@@ -45,6 +45,24 @@ export function makeProjectile(scene: Phaser.Scene, style: ProjectileStyle, d: n
       g.lineStyle(Math.max(3, r * 0.1), 0x0277bd).strokeCircle(0, 0, r * 0.88);
       g.fillStyle(style.accent).fillCircle(r * 0.25, -r * 0.3, r * 0.26);
       break;
+    case 'shard': {
+      faces = true;
+      // A pointed ice crystal, with two little ones beside it.
+      const crystal = [[r * 1.3, 0], [r * 0.35, -r * 0.6], [-r * 0.9, -r * 0.4], [-r * 1.3, 0], [-r * 0.9, r * 0.4], [r * 0.35, r * 0.6]].map(([x, y]) => new Phaser.Math.Vector2(x!, y!));
+      g.fillStyle(style.color).fillPoints(crystal, true);
+      g.lineStyle(Math.max(3, r * 0.1), 0x0277bd).strokePoints(crystal, true);
+      g.fillStyle(style.accent).fillTriangle(r * 1.15, 0, -r * 0.8, -r * 0.28, -r * 0.8, 0);
+      for (const side of [-1, 1]) g.fillStyle(style.accent).fillTriangle(-r * 0.6, side * r * 0.45, -r * 1.7, side * r * 0.75, -r * 0.9, side * r * 0.2);
+      break;
+    }
+    case 'snowball':
+      spin = 5;
+      g.fillStyle(style.color).fillCircle(0, 0, r * 0.95);
+      g.fillStyle(0xcfe4f2).fillCircle(r * 0.22, r * 0.25, r * 0.55);
+      g.fillStyle(style.color).fillCircle(-r * 0.08, -r * 0.08, r * 0.6);
+      g.lineStyle(Math.max(3, r * 0.1), 0x5b7f99).strokeCircle(0, 0, r * 0.95);
+      for (const [x, y, k] of [[-0.5, 0.45, 0.22], [0.55, -0.4, 0.17]] as const) g.fillStyle(style.accent).fillCircle(x * r, y * r, k * r);
+      break;
     case 'rock': {
       spin = 5;
       const pts = poly(r * 0.95, 8, 0.28, 1);
@@ -168,6 +186,8 @@ export function makeBit(scene: Phaser.Scene, style: ProjectileStyle, x: number, 
       return scene.add.circle(x, y, size * 0.7, 0xffffff, 0.75);
     case 'spark':
       return scene.add.star(x, y, 4, size * 0.15, size * 0.5, odd ? 0xffeb3b : 0xffffff);
+    case 'snow':
+      return scene.add.star(x, y, 6, size * (odd ? 0.16 : 0.22), size * (odd ? 0.4 : 0.55), odd ? 0xffffff : 0xe1f5fe).setStrokeStyle(2, 0x4a90b8);
     case 'rain':
       return scene.add.ellipse(x, y, size * 0.3, size * 0.7, 0x4fc3f7);
     case 'dust':

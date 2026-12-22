@@ -70,7 +70,7 @@ function secretPage(data: GameData): BookPage {
   const [a, b] = [{ kind: forms[0]!.id, level }, { kind: forms[1]!.id, level }];
   return {
     id: 'secret',
-    tab: { kind: data.secret.unlock, level },
+    tab: { kind: forms.some((f) => f.id === data.secret.unlock) ? data.secret.unlock : forms[0]!.id, level },
     cols: 3,
     rows: 2,
     mixRows: false,
@@ -134,6 +134,11 @@ export function bookPages(data: GameData, found?: ReadonlySet<string>): BookPage
   return pages;
 }
 
+/** The world the book's flip button turns to from `shown`, or null (no button) while only one world is reached. */
+export function nextBookWorld(shown: number, reached: number): number | null {
+  return reached > 1 ? (shown % reached) + 1 : null;
+}
+
 /** True when the creature in this slot has been made (any level in its range). `found` holds "kind:level" keys. */
 export function slotFound(slot: BookSlot, found: ReadonlySet<string>): boolean {
   for (let lv = slot.levels[0]; lv <= slot.levels[1]; lv++) if (found.has(`${slot.kind}:${lv}`)) return true;
@@ -155,6 +160,8 @@ export function pageProgress(page: BookPage, found: ReadonlySet<string>): { foun
 export const BOOK_BUTTON = 130;
 export const BOOK_TAB_SPACING = 170;
 const TOP_Y = 90;
+/** The flip button's middle, right of the back button's: far enough that a small finger does not hit the wrong one. */
+const FLIP_OFFSET = 165;
 const GRID_TOP = 210;
 const GRID_BOTTOM = 1130;
 const MARGIN = 60;
@@ -190,6 +197,8 @@ export interface BookSlotLayout {
 
 export interface BookLayout {
   back: Rect;
+  /** The button to another world's pages, when there is one. */
+  flip?: Rect;
   tabs: Rect[];
   /** Star and "found/total" for the current page, top-right. */
   progress: Rect;
@@ -205,11 +214,13 @@ export interface BookLayout {
 }
 
 /** Everything's place for a world `worldW` wide (1200 high), a page with `tabCount` tabs and `slotCount` slots in `cols` x `rows`. */
-export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false, starRow = false): BookLayout {
+export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false, starRow = false, flipper = false): BookLayout {
   const back: Rect = { x: 85, y: 80, w: BOOK_BUTTON, h: BOOK_BUTTON };
   const progress: Rect = { x: worldW - MARGIN - 110, y: TOP_Y, w: 220, h: 100 };
   // Tabs close up when one more page would run them into the back button or the star count.
-  const half = Math.min(worldW / 2 - (back.x + back.w / 2), progress.x - progress.w / 2 - worldW / 2);
+  const flip: Rect | undefined = flipper ? { x: back.x + FLIP_OFFSET, y: TOP_Y, w: BOOK_BUTTON, h: BOOK_BUTTON } : undefined;
+  const leftEnd = flip ?? back;
+  const half = Math.min(worldW / 2 - (leftEnd.x + leftEnd.w / 2), progress.x - progress.w / 2 - worldW / 2);
   const spacing = Math.min(BOOK_TAB_SPACING, Math.floor(((half - BOOK_BUTTON / 2 - 1) * 2) / Math.max(1, tabCount - 1)));
   const tabs: Rect[] = Array.from({ length: tabCount }, (_, i) => ({
     x: worldW / 2 + (i - (tabCount - 1) / 2) * spacing,
@@ -217,7 +228,7 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
     w: BOOK_BUTTON,
     h: BOOK_BUTTON,
   }));
-  if (mixRows) return mixLayout(worldW, back, tabs, progress, slotCount, cols, rows);
+  if (mixRows) return { ...mixLayout(worldW, back, tabs, progress, slotCount, cols, rows), ...(flip ? { flip } : {}) };
   const cellW = Math.min(cols >= 5 ? 300 : 400, (worldW - 2 * MARGIN) / cols);
   const cellH = (GRID_BOTTOM - GRID_TOP) / rows;
   const icon = Math.floor(Math.min(ICON_MAX, cellW * 0.3));
@@ -242,7 +253,7 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
       recipe: { x: cx, y: top + head + starH + ARROW_H + ARROW_GAP + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
     });
   }
-  return { back, tabs, progress, slots, rowRecipes: [], rowArrows: [], icon, plus, iconGap };
+  return { back, ...(flip ? { flip } : {}), tabs, progress, slots, rowRecipes: [], rowArrows: [], icon, plus, iconGap };
 }
 
 const MIX_ICON = 80;

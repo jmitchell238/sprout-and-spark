@@ -21,17 +21,23 @@ export interface SaveData {
   champions: string[];
   /** Best Mega level reached per giant kind, for the book's stars. */
   mega: Record<string, number>;
+  /** Which world the player is in (1 and up). */
+  world: number;
+  /** The furthest world reached: the book shows the pages of these. */
+  worldsSeen: number;
   board: Board | null;
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, board: null };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, world: 1, worldsSeen: 1, board: null };
 }
 
 const MAX_SIDE = 12;
 const MAX_LEVEL = 99;
 /** The top Mega level; must equal `mega.max` in data/secret.json (a test checks). */
 export const MAX_MEGA = 8;
+/** How many worlds there are; must equal the list in data/worlds.json (a test checks). */
+export const WORLD_COUNT = 2;
 /** Keys that must never be written into a plain object from stored data. */
 const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
 
@@ -124,6 +130,10 @@ export function migrateSave(raw: unknown): SaveData | null {
   save.coins = wholeNumber(raw.coins, 0, 1_000_000_000) ?? 0;
   save.luckyEggs = wholeNumber(raw.luckyEggs, 0, 1_000_000) ?? 0;
   save.lastGift = readDate(raw.lastGift);
+  // An unusable world is world 1; one past the last is the last.
+  const world = (value: unknown): number => Math.min(WORLD_COUNT, wholeNumber(value, 1, 1_000_000) ?? 1);
+  save.world = world(raw.world);
+  save.worldsSeen = Math.max(save.world, world(raw.worldsSeen));
   save.board = readBoard(raw.board);
   return save;
 }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
+import { worldView } from '../../data/worlds';
 import { isSecret, megaOf, type Piece } from '../../sim/board';
 import { pieceFightPower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
@@ -28,6 +29,8 @@ export interface FightSceneData {
   enemy: EnemyTeam;
   fight: FightResult;
   rules: FightRules;
+  /** The world the fight is in (its colors and looks). */
+  world: number;
   /** Star total before this fight (shown top-left; a win flies one more star to it). */
   stars: number;
 }
@@ -142,7 +145,7 @@ export class FightScene extends Phaser.Scene {
   create(): void {
     setSafe(false);
     audioBus.enterScene('Fight');
-    this.data_ = this.registry.get('data') as GameData;
+    this.data_ = worldView(this.registry.get('data') as GameData, this.fightData.world);
     this.mode = 'fight';
     this.introDone = false;
     this.stars = this.fightData.stars;
@@ -869,6 +872,9 @@ export class FightScene extends Phaser.Scene {
     switch (kind) {
       case 'water':
         ring(8, (a, i) => this.add.circle(x, y, r * (i % 2 ? 0.14 : 0.2), 0x4fc3f7).setStrokeStyle(3, 0x0277bd), reach, r * 0.6, 520);
+        break;
+      case 'ice':
+        ring(8, (a, i) => this.add.triangle(x, y, -r * 0.1, r * 0.22, r * 0.1, r * 0.22, 0, -r * 0.3, i % 2 ? 0xffffff : 0x81d4fa).setStrokeStyle(3, 0x0277bd).setRotation(a + Math.PI / 2), reach, r * 0.4, 500);
         break;
       case 'fire': {
         const core = this.add.circle(x, y, r * 0.6, 0xffeb3b, 0).setStrokeStyle(Math.max(6, r * 0.14), 0xffeb3b);

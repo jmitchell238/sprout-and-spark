@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
+import type { GameData } from '../../data/schema';
+import { backgroundFor, worldView } from '../../data/worlds';
 import type { SaveStore } from '../../save/saveStore';
 import { settingsNow, toggleSetting, type SettingName } from '../../save/settings';
 import { defaultSave, type SaveData } from '../../save/types';
@@ -46,7 +48,7 @@ export class SettingsScene extends Phaser.Scene {
     audioBus.enterScene('Settings');
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
-    this.paintedBg = makeBackground(this, this.from === 'Board' ? 'board' : 'title', this.scale.width, WORLD_H);
+    this.paintedBg = makeBackground(this, this.from === 'Board' ? backgroundFor(worldView(this.registry.get('data') as GameData, this.saved.world), 'board') : 'title', this.scale.width, WORLD_H);
     this.layer = this.add.container(0, 0);
     this.render();
     this.scale.on('resize', this.render, this);

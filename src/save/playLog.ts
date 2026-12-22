@@ -96,7 +96,7 @@ function creatureName(data: GameData, kind: string, level: number): string {
   const key = artKey(
     kind,
     level,
-    data.creatures.hybrids.map((h) => h.id),
+    data.full.creatures.hybrids.map((h) => h.id),
   );
   return (key && data.journal.entries[key]?.name) || kind;
 }

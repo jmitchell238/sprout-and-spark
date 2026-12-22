@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
+import { worldDef, worldView } from '../../data/worlds';
 import type { Player } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { addCoins, addLuckyEggs, fillBoard, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
+import { addCoins, addLuckyEggs, fillBoard, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, resetSave, setFightLevel, setWorld, unlockBook } from '../../save/debug';
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
@@ -20,7 +21,9 @@ const INK = '#4e342e';
  * Reset needs a hold of about 1.5 s so it cannot be tapped by accident.
  */
 export class DebugScene extends Phaser.Scene {
-  private data_!: GameData;
+  /** Everything, as world 1 sees it; `view` is the current player's world. */
+  private base!: GameData;
+  private worldText!: Phaser.GameObjects.Text;
   private store!: SaveStore;
   private player: Player | null = null;
   private save: SaveData = defaultSave();
@@ -41,7 +44,7 @@ export class DebugScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
-    this.data_ = this.registry.get('data') as GameData;
+    this.base = this.registry.get('data') as GameData;
     this.store = this.registry.get('saveStore') as SaveStore;
     this.leaving = false;
     this.ready = false;
@@ -67,6 +70,10 @@ export class DebugScene extends Phaser.Scene {
       this.ready = true;
       this.refresh();
     });
+  }
+
+  private get data_(): GameData {
+    return worldView(this.base, this.save.world);
   }
 
   private onResize(): void {
@@ -97,7 +104,8 @@ export class DebugScene extends Phaser.Scene {
     const left = Math.max(60, w / 2 - 700);
     const bx = (i: number): number => left + 420 + i * 190; // button column positions
     const maxLevel = this.data_.elements.maxLevel;
-    const elements = this.data_.elements.elements;
+    // Every world has four elements.
+    const count = this.data_.elements.elements.length;
 
     this.label(left, this.row(0), 'Coins');
     this.button(bx(0), this.row(0), 170, '+100', () => this.apply(addCoins(this.save, 100)));
@@ -125,7 +133,7 @@ export class DebugScene extends Phaser.Scene {
 
     this.label(left, this.row(4), 'Fill the board');
     this.button(bx(0) + 20, this.row(4), 210, '', () => {
-      this.fillElement = (this.fillElement + 1) % elements.length;
+      this.fillElement = (this.fillElement + 1) % count;
       this.refresh();
     });
     this.elementText = this.add.text(bx(0) + 20, this.row(4), '', { fontFamily: 'Arial, sans-serif', fontSize: '38px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
@@ -138,7 +146,7 @@ export class DebugScene extends Phaser.Scene {
       this.fillLevel = Math.min(maxLevel, this.fillLevel + 1);
       this.refresh();
     });
-    this.button(bx(3) + 130, this.row(4), 170, 'Fill', () => this.apply(fillBoard(this.save, this.data_, elements[this.fillElement]!.id, this.fillLevel)), 0xa5d6a7);
+    this.button(bx(3) + 130, this.row(4), 170, 'Fill', () => this.apply(fillBoard(this.save, this.data_, this.data_.elements.elements[this.fillElement]!.id, this.fillLevel)), 0xa5d6a7);
 
     this.label(left, this.row(5), 'Reset this player');
     const reset = this.button(bx(1) + 40, this.row(5), 560, `Hold ${(HOLD_MS / 1000).toFixed(1)} seconds to reset`, () => undefined, 0xef9a9a);
@@ -152,6 +160,9 @@ export class DebugScene extends Phaser.Scene {
     };
     reset.on('pointerup', stop);
     reset.on('pointerout', stop);
+
+    this.button(bx(2) + 400, this.row(5), 340, '', () => this.apply(setWorld(this.save, this.base, (this.save.world % this.base.worlds.length) + 1)), 0xce93d8);
+    this.worldText = this.add.text(bx(2) + 400, this.row(5), 'World', { fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
 
     this.button(w / 2, this.row(6) + 10, 360, 'Close', () => void this.close(), 0xb3e5fc, true);
   }
@@ -184,6 +195,7 @@ export class DebugScene extends Phaser.Scene {
     this.fightText.setText(String(s.fightLevel));
     this.elementText.setText(this.data_.elements.elements[this.fillElement]!.name);
     this.levelText.setText(String(this.fillLevel));
+    this.worldText.setText(`World: ${worldDef(this.data_).name}`);
   }
 
   private async close(): Promise<void> {

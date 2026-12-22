@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
+import { backgroundFor, worldView } from '../../data/worlds';
 import { defaultSave, type SaveData } from '../../save/types';
-import { NAME_MAX, bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
+import { NAME_MAX, bookLayout, bookPages, nextBookWorld, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { ART_ENABLED, creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, SWORD_ART, colorForKind, makeCreatureArt, makeCrown, makeHeartArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import { WORLD_H } from '../feel';
@@ -67,21 +68,53 @@ export class BookScene extends Phaser.Scene {
 
   create(): void {
     setSafe(false);
-    this.data_ = this.registry.get('data') as GameData;
     this.found = new Set(this.saved.found);
-    this.pages = bookPages(this.data_, this.found);
     this.champions = new Set(this.saved.champions);
-    this.pageIndex = 0;
+    this.openWorld(this.saved.world);
     this.journal = null;
     audioBus.enterScene('Book');
     this.leaving = false;
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM);
-    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_H);
+    this.paintedBg = makeBackground(this, backgroundFor(this.data_, 'board'), this.scale.width, WORLD_H);
     this.content = this.add.container(0, 0);
     this.popup = this.add.container(0, 0).setDepth(1000);
     this.render();
     this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+  }
+
+  /** The pages of one world, from its first. */
+  private openWorld(world: number): void {
+    this.data_ = worldView(this.registry.get('data') as GameData, world);
+    this.pages = bookPages(this.data_, this.found);
+    this.pageIndex = 0;
+  }
+
+  /** The button to another reached world's pages: that world's first creature, with two arrows going round. */
+  private drawFlip(rect: Rect, world: number): void {
+    const to = worldView(this.data_, world);
+    const btn = this.button(rect, () => {
+      audioBus.play('page');
+      this.openWorld(world);
+      const key = `bg:${backgroundFor(this.data_, 'board')}`;
+      if (this.paintedBg && this.textures.exists(key)) this.paintedBg.setTexture(key);
+      this.render();
+    });
+    const r = rect.w / 2 - 6;
+    const arrows = this.add.graphics();
+    // Two arrows chasing round the ring.
+    for (const start of [0, Math.PI]) {
+      arrows.lineStyle(10, INK, 1);
+      arrows.beginPath();
+      arrows.arc(0, 0, r, start + 0.5, start + 2.3);
+      arrows.strokePath();
+      const end = start + 2.3;
+      const [x, y] = [Math.cos(end) * r, Math.sin(end) * r];
+      const [tx, ty] = [-Math.sin(end), Math.cos(end)];
+      arrows.fillStyle(INK, 1);
+      arrows.fillTriangle(x + tx * 24, y + ty * 24, x - ty * 15, y + tx * 15, x + ty * 15, y - tx * 15);
+    }
+    btn.add([this.add.circle(0, 0, r, 0xd6efff).setStrokeStyle(6, 0x6fa8dc), this.plainPicture(to.elements.elements[0]!.id, 1, rect.w * 0.66), arrows]);
   }
 
   private onResize(): void {
@@ -95,7 +128,8 @@ export class BookScene extends Phaser.Scene {
   private render(): void {
     const w = this.scale.width;
     const page = this.pages[this.pageIndex]!;
-    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows, page.mixRows, page.slots.some((s) => s.secret));
+    const flip = nextBookWorld(this.data_.world, this.saved.worldsSeen ?? 1);
+    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows, page.mixRows, page.slots.some((s) => s.secret), flip !== null);
     this.tweens.killAll();
     this.content.removeAll(true);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
@@ -108,6 +142,7 @@ export class BookScene extends Phaser.Scene {
     this.content.add(panel);
     this.drawBack(l);
     this.drawTabs(l);
+    if (l.flip && flip !== null) this.drawFlip(l.flip, flip);
     this.drawProgress(l, page);
     const names = this.pages.filter((p) => pageKind(p) === pageKind(page)).flatMap((p) => p.slots.map((s) => slotEntry(this.data_, s).name));
     const nameSize = fitFontSize(names, l.slots[0]!.name, { max: NAME_MAX, maxLines: 2 });

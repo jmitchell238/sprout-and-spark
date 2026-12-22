@@ -20,9 +20,10 @@ function hex(color: string): number {
 
 /** Color of an element, hybrid or secret monster id. */
 export function colorForKind(data: GameData, kind: string): number {
-  const element = data.elements.elements.find((e) => e.id === kind);
+  // Looked up in every world's content, so a creature from any world draws right.
+  const element = data.full.elements.elements.find((e) => e.id === kind);
   if (element) return hex(element.color);
-  const hybrid = data.creatures.hybrids.find((h) => h.id === kind);
+  const hybrid = data.full.creatures.hybrids.find((h) => h.id === kind);
   if (hybrid) return hex(hybrid.color);
   const secret = secretMonster(data, kind);
   return secret ? hex(secret.color) : 0x999999;
@@ -30,7 +31,7 @@ export function colorForKind(data: GameData, kind: string): number {
 
 /** The secret monster (a form or the finale) with this id, if any. */
 function secretMonster(data: GameData, kind: string): { color: string } | undefined {
-  return [...data.secret.forms, data.secret.finale].find((m) => m.id === kind);
+  return [...data.full.secret.forms, data.full.secret.finale].find((m) => m.id === kind);
 }
 
 /** True for the four pure elements (hybrids and anything else are false). */
@@ -365,6 +366,9 @@ function drawElementShape(g: Phaser.GameObjects.Graphics, shape: string, size: n
     case 'square':
       g.fillRoundedRect(-h * 0.85, -h * 0.85, size * 0.85, size * 0.85, 24);
       break;
+    case 'hexagon':
+      g.fillPoints(Array.from({ length: 6 }, (_, i) => new Phaser.Math.Vector2(Math.sin((i * Math.PI) / 3) * h, -Math.cos((i * Math.PI) / 3) * h)), true);
+      break;
     case 'diamond':
       g.fillPoints([new Phaser.Math.Vector2(0, -h), new Phaser.Math.Vector2(h * 0.85, 0), new Phaser.Math.Vector2(0, h), new Phaser.Math.Vector2(-h * 0.85, 0)], true);
       break;
@@ -375,7 +379,7 @@ function drawElementShape(g: Phaser.GameObjects.Graphics, shape: string, size: n
 
 /** A player face: the element's level-1 creature picture (or its colored shape) inside a white ring edged in `ringColor`. FACE_ART across; scale to fit. */
 export function makeFaceArt(scene: Phaser.Scene, data: GameData, face: string, ringColor: number): Phaser.GameObjects.Container {
-  const element = data.elements.elements.find((x) => x.id === face);
+  const element = data.full.elements.elements.find((x) => x.id === face);
   const color = element ? hex(element.color) : 0x999999;
   const ring = scene.add.circle(0, 0, 135, 0xffffff).setStrokeStyle(22, ringColor);
   const tex = creatureTexture(face, 1, scene);

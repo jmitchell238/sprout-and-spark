@@ -23,7 +23,7 @@ describe('journal order', () => {
     expect(order[10]).toEqual({ page: 1, slot: 0 });
     expect(order[69]).toEqual({ page: 6, slot: 5 });
     expect(order.map((p) => slotEntry(data, pages[p.page]!.slots[p.slot]!).name)).toHaveLength(70);
-    expect(new Set(order.map((p) => slotEntry(data, pages[p.page]!.slots[p.slot]!).name)).size).toBe(new Set(names).size);
+    expect(new Set(order.map((p) => slotEntry(data, pages[p.page]!.slots[p.slot]!).name)).size).toBe(70);
   });
 
   const found = new Set(['fire:2', 'water:1', 'thumpadon:10']);

@@ -257,6 +257,94 @@
       "name": "Sandstorm King",
       "text": "He wears a cape made of swirling sand. When he runs, a storm runs with him!"
     },
+    "ice_1": {
+      "name": "Flake",
+      "text": "A round little snowball with a snowflake on top. Flake is cold, but his smile is warm!"
+    },
+    "ice_2": {
+      "name": "Shiver",
+      "text": "Shiver has a swirl of snowy hair. Brrr! She still wants a great big hug."
+    },
+    "ice_3": {
+      "name": "Snowball",
+      "text": "Snowball grew icy spikes and two little feet. Stomp, stomp, roly-poly!"
+    },
+    "ice_4": {
+      "name": "Waddle",
+      "text": "This baby penguin wears a crown of ice. Waddle, waddle, whoops!"
+    },
+    "ice_5": {
+      "name": "Frostkit",
+      "text": "A fluffy white fox with a sparkly ice tail. She hides in the snow. Can you find her?"
+    },
+    "ice_6": {
+      "name": "Tusker",
+      "text": "This young walrus has two shiny icicle teeth. He loves to flop on the ice. Flop!"
+    },
+    "ice_7": {
+      "name": "Snowpaw",
+      "text": "A spotty snow leopard with blue gems on her chest. Her big paws never slip!"
+    },
+    "ice_8": {
+      "name": "Frostwing",
+      "text": "This snowy owl has wings like icicles. Hoo, hoo! She flies on the coldest nights."
+    },
+    "ice_9": {
+      "name": "Frostmammoth",
+      "text": "He is big and woolly, with curly ice tusks. His long trunk can blow snow!"
+    },
+    "ice_10": {
+      "name": "Blizzard Bear",
+      "text": "A mighty white bear with a mane of ice. He is the strongest snow friend of all!"
+    },
+    "slush_s1": {
+      "name": "Slushy",
+      "text": "Ice and water made a new friend! Slushy is squishy, chilly and very giggly."
+    },
+    "slush_s2": {
+      "name": "Chilly Squid",
+      "text": "She wears a big hat of ice crystals. Her curly arms love to tickle!"
+    },
+    "slush_s3": {
+      "name": "Frost Squid",
+      "text": "He is tall and pointy, with icy tips on his arms. Count them if you can!"
+    },
+    "slush_s4": {
+      "name": "Kraken King",
+      "text": "The king of the cold sea has a crown of ice and lots of curly arms. Big splash!"
+    },
+    "yeti_s1": {
+      "name": "Snowpal",
+      "text": "A snowman with a leaf hat, a carrot nose and stick arms. He waves hello!"
+    },
+    "yeti_s2": {
+      "name": "Yeti Cub",
+      "text": "This fuzzy cub has tiny horns and mossy toes. He is learning to roar. Rawr!"
+    },
+    "yeti_s3": {
+      "name": "Big Yeti",
+      "text": "He is big, white and fluffy, with mossy rocks on his shoulders. He gives bear hugs!"
+    },
+    "yeti_s4": {
+      "name": "Yeti King",
+      "text": "He has curly horns and little pine trees on his shoulders. He looks after the mountain."
+    },
+    "aurora_s1": {
+      "name": "Snowpuff",
+      "text": "A little cloud with a happy face. When she giggles, snowflakes fall!"
+    },
+    "aurora_s2": {
+      "name": "Frostling",
+      "text": "This baby dragon has soft feathery wings. He is still learning to fly. Flap!"
+    },
+    "aurora_s3": {
+      "name": "Frost Dragon",
+      "text": "She is long, white and sparkly, with a feathery tail. She glides over the snow."
+    },
+    "aurora_s4": {
+      "name": "Aurora Dragon",
+      "text": "Her big wings shine green and blue, like the lights in the winter sky. Wow!"
+    },
     "thumpadon": {
       "name": "Thumpadon",
       "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"

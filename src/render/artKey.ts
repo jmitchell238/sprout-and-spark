@@ -2,8 +2,8 @@
  * Pure key mapping for the painted creature art (no Phaser, so it can be tested in plain Node).
  * Files live in public/assets/creatures/<key>.png.
  */
-export const ART_ELEMENTS = ['fire', 'water', 'earth', 'air'] as const;
-export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', 'dust_bunny'] as const;
+export const ART_ELEMENTS = ['fire', 'water', 'earth', 'air', 'ice'] as const;
+export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', 'dust_bunny', 'slush', 'yeti', 'aurora'] as const;
 export const ART_PROPS = ['egg', 'egg_lucky', 'sword'] as const;
 export const ART_MAX_LEVEL = 10;
 /** The hidden giant monsters (ids from data/secret.json): one picture each. */

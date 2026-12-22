@@ -1,4 +1,5 @@
 import type { GameData } from '../data/schema';
+import { worldView } from '../data/worlds';
 import type { Rules, SellRules } from './board';
 import type { ShopRules } from './shop';
 
@@ -45,8 +46,9 @@ export interface FightRules extends Rules {
   };
 }
 
-/** Turn the loaded data files into the Rules the board and the fights use. */
-export function rulesFromData(data: GameData): FightRules {
+/** Turn the loaded data files into the Rules the board and the fights use, for one world. */
+export function rulesFromData(from: GameData, world: number = from.world): FightRules {
+  const data = worldView(from, world);
   const beats: Record<string, string> = {};
   for (const e of data.elements.elements) beats[e.id] = e.beats;
   // The data stores a level-1 hybrid power (1.5) next to a level-1 element power (1); the ratio is the factor.

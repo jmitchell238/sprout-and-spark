@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const shape = z.enum(['circle', 'triangle', 'square', 'diamond', 'star']);
+const shape = z.enum(['circle', 'triangle', 'square', 'diamond', 'star', 'hexagon']);
 
 export const ElementSchema = z.object({
   id: z.string().min(1),
@@ -109,6 +109,25 @@ export const SecretFileSchema = z.object({
   bosses: z.object({ every: z.number().int().min(1), from: z.number().int().min(1), strength: z.number().positive().finite(), coins: z.number().int().min(1) }),
 });
 
+/** The worlds (data/worlds.json), in order. World 1 is the first. */
+export const WorldsFileSchema = z.object({
+  worlds: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        elements: z.array(z.string().min(1)).length(4),
+        /** Changes to the strength wheel here: element id -> what it beats in this world. */
+        beats: z.record(z.string(), z.string()),
+        /** This world's own unlock giant, or null for none yet. */
+        unlockGiant: z.string().min(1).nullable(),
+        /** Screen name -> background picture used there instead. */
+        backgrounds: z.record(z.string(), z.string()),
+      }),
+    )
+    .min(1),
+});
+
 /** Names and storybook texts for the book, by picture key (data/journal.json). */
 export const JournalFileSchema = z.object({
   entries: z.record(z.string(), z.object({ name: z.string().trim().min(1), text: z.string().trim().min(1).max(120) })),
@@ -127,7 +146,27 @@ export type FightsFile = z.infer<typeof FightsFileSchema>;
 export type SecretFile = z.infer<typeof SecretFileSchema>;
 export type JournalFile = z.infer<typeof JournalFileSchema>;
 
+export type WorldDef = z.infer<typeof WorldsFileSchema>['worlds'][number];
+
+/** The files whose content differs by world, with everything of every world in them. */
+export interface FullContent {
+  elements: ElementsFile;
+  creatures: CreaturesFile;
+  mixes: MixesFile;
+  eggs: EggsFile;
+  fights: FightsFile;
+  secret: SecretFile;
+}
+
+/**
+ * The game as one world sees it (see worlds.ts): `elements`, `creatures`, `mixes`, `eggs`, `fights` and `secret` hold
+ * only what that world has. `full` holds everything.
+ */
 export interface GameData {
+  worlds: WorldDef[];
+  /** Which world this view is (1 and up). */
+  world: number;
+  full: FullContent;
   elements: ElementsFile;
   creatures: CreaturesFile;
   mixes: MixesFile;

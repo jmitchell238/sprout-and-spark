@@ -953,8 +953,8 @@ export function fightTimeline(
 
 // ---------------------------------------------------------------- fight projectiles
 
-export type ProjectileShape = 'fireball' | 'waterball' | 'rock' | 'gust' | 'puff' | 'lava' | 'bolt' | 'mud' | 'cloud' | 'dust' | 'star';
-export type TrailKind = 'ember' | 'drop' | 'leaf' | 'streak' | 'smoke' | 'spark' | 'rain' | 'dust' | 'star';
+export type ProjectileShape = 'fireball' | 'waterball' | 'rock' | 'gust' | 'puff' | 'lava' | 'bolt' | 'mud' | 'cloud' | 'dust' | 'star' | 'shard' | 'snowball';
+export type TrailKind = 'ember' | 'drop' | 'leaf' | 'streak' | 'smoke' | 'spark' | 'rain' | 'dust' | 'star' | 'snow';
 
 export interface ProjectileStyle {
   shape: ProjectileShape;
@@ -971,6 +971,10 @@ export interface ProjectileStyle {
 const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
   fire: { shape: 'fireball', color: 0xff7043, accent: 0xffeb3b, trail: 'ember', burst: 0xff9800 },
   water: { shape: 'waterball', color: 0x42a5f5, accent: 0xe1f5fe, trail: 'drop', burst: 0x4fc3f7 },
+  ice: { shape: 'shard', color: 0x81d4fa, accent: 0xe1f5fe, trail: 'snow', burst: 0xb3e5fc },
+  slush: { shape: 'waterball', color: 0x4dd0e1, accent: 0xffffff, trail: 'snow', burst: 0x80deea },
+  yeti: { shape: 'snowball', color: 0xf5fbff, accent: 0x7cb342, trail: 'snow', burst: 0xcfe8f5 },
+  aurora: { shape: 'star', color: 0x4db6ac, accent: 0x7ee8c0, trail: 'snow', burst: 0x7ee8c0 },
   earth: { shape: 'rock', color: 0x8d6e63, accent: 0x66bb6a, trail: 'leaf', burst: 0x8d6e63 },
   air: { shape: 'gust', color: 0xe3f2fd, accent: 0x90caf9, trail: 'streak', burst: 0xb3e5fc },
   steam: { shape: 'puff', color: 0xeceff1, accent: 0xb0bec5, trail: 'smoke', burst: 0xcfd8dc },

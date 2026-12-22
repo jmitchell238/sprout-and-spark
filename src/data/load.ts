@@ -8,6 +8,7 @@ import journalJson from '../../data/journal.json';
 import mixesJson from '../../data/mixes.json';
 import secretJson from '../../data/secret.json';
 import shopJson from '../../data/shop.json';
+import worldsJson from '../../data/worlds.json';
 import {
   BoardFileSchema,
   CoinsFileSchema,
@@ -19,24 +20,35 @@ import {
   MixesFileSchema,
   SecretFileSchema,
   ShopFileSchema,
+  WorldsFileSchema,
   type GameData,
 } from './schema';
 import { crossCheck } from './validators';
+import { buildView } from './worlds';
 
-/** Read every data/*.json, check the shapes, check the files agree with each other. Throws with all problems. */
+/**
+ * Read every data/*.json, check the shapes, check the files agree with each other. Throws with all problems. The result
+ * is world 1's view; `worldView` gives any other.
+ */
 export function loadGameData(): GameData {
-  const data: GameData = {
-    elements: ElementsFileSchema.parse(elementsJson),
-    creatures: CreaturesFileSchema.parse(creaturesJson),
-    mixes: MixesFileSchema.parse(mixesJson),
-    eggs: EggsFileSchema.parse(eggsJson),
-    board: BoardFileSchema.parse(boardJson),
-    fights: FightsFileSchema.parse(fightsJson),
-    coins: CoinsFileSchema.parse(coinsJson),
-    shop: ShopFileSchema.parse(shopJson),
-    secret: SecretFileSchema.parse(secretJson),
-    journal: JournalFileSchema.parse(journalJson),
-  };
+  const data = buildView(
+    {
+      worlds: WorldsFileSchema.parse(worldsJson).worlds,
+      full: {
+        elements: ElementsFileSchema.parse(elementsJson),
+        creatures: CreaturesFileSchema.parse(creaturesJson),
+        mixes: MixesFileSchema.parse(mixesJson),
+        eggs: EggsFileSchema.parse(eggsJson),
+        fights: FightsFileSchema.parse(fightsJson),
+        secret: SecretFileSchema.parse(secretJson),
+      },
+      board: BoardFileSchema.parse(boardJson),
+      coins: CoinsFileSchema.parse(coinsJson),
+      shop: ShopFileSchema.parse(shopJson),
+      journal: JournalFileSchema.parse(journalJson),
+    },
+    1,
+  );
   const problems = crossCheck(data);
   if (problems.length > 0) throw new Error(`Game data is inconsistent:\n- ${problems.join('\n- ')}`);
   return data;

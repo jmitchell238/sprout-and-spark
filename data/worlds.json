@@ -1,0 +1,21 @@
+{
+  "_note": "starter - James to approve. The worlds, in order. elements: four, in board and book order; each takes the place of the Meadow element at the same spot (in Snowy Peaks ice takes fire's place in the fight teams). beats: changes to the strength wheel of data/elements.json. unlockGiant: this world's own unlock giant (a form in data/secret.json whose parents can be made here), or null for none yet. backgrounds: pictures in public/assets/bg that replace a screen's usual one.",
+  "worlds": [
+    {
+      "id": "meadow",
+      "name": "Meadow",
+      "elements": ["fire", "water", "earth", "air"],
+      "beats": {},
+      "unlockGiant": "thumpadon",
+      "backgrounds": {}
+    },
+    {
+      "id": "snow",
+      "name": "Snowy Peaks",
+      "elements": ["ice", "water", "earth", "air"],
+      "beats": { "water": "ice" },
+      "unlockGiant": null,
+      "backgrounds": { "board": "board_snow" }
+    }
+  ]
+}

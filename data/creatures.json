@@ -360,6 +360,96 @@
       "power": 512,
       "color": "#b39ddb",
       "shape": "diamond"
+    },
+    {
+      "id": "ice_1",
+      "name": "Flake",
+      "element": "ice",
+      "level": 1,
+      "power": 1,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_2",
+      "name": "Shiver",
+      "element": "ice",
+      "level": 2,
+      "power": 2,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_3",
+      "name": "Snowball",
+      "element": "ice",
+      "level": 3,
+      "power": 4,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_4",
+      "name": "Waddle",
+      "element": "ice",
+      "level": 4,
+      "power": 8,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_5",
+      "name": "Frostkit",
+      "element": "ice",
+      "level": 5,
+      "power": 16,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_6",
+      "name": "Tusker",
+      "element": "ice",
+      "level": 6,
+      "power": 32,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_7",
+      "name": "Snowpaw",
+      "element": "ice",
+      "level": 7,
+      "power": 64,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_8",
+      "name": "Frostwing",
+      "element": "ice",
+      "level": 8,
+      "power": 128,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_9",
+      "name": "Frostmammoth",
+      "element": "ice",
+      "level": 9,
+      "power": 256,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
+    },
+    {
+      "id": "ice_10",
+      "name": "Blizzard Bear",
+      "element": "ice",
+      "level": 10,
+      "power": 512,
+      "color": "#a8dcf0",
+      "shape": "hexagon"
     }
   ],
   "hybrids": [
@@ -439,6 +529,45 @@
         "air"
       ],
       "color": "#d7ccc8",
+      "shape": "star"
+    },
+    {
+      "id": "slush",
+      "name": "Slush",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "ice",
+        "water"
+      ],
+      "color": "#4dd0e1",
+      "shape": "star"
+    },
+    {
+      "id": "yeti",
+      "name": "Yeti",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "ice",
+        "earth"
+      ],
+      "color": "#9bb5a5",
+      "shape": "star"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "ice",
+        "air"
+      ],
+      "color": "#5fd0b0",
       "shape": "star"
     }
   ]

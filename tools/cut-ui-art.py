@@ -12,8 +12,10 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_fast.png   -> fast.png  (one row of two: the golden one on the right is used)
   ui_crown.png  -> crown.png
   ui_gift.png   -> gift.png  (painted on magenta, not white)
+  bg_board_snow.png -> bg/board_snow.jpg  (Snowy Peaks)
 Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
-`crown` for only the crown, or `gift` for only the daily gift.
+`crown` for only the crown, or `gift` for only the daily gift,
+or `snow` for only the snowy board background.
 """
 import os
 import sys
@@ -115,10 +117,19 @@ def gift():
     save(trim(Image.fromarray(out, 'RGBA')), 'gift.png', 384)
 
 
+def background(source, name):
+    path = os.path.join(ROOT, 'public', 'assets', 'bg', name)
+    Image.open(os.path.join(GEN, source)).convert('RGB').resize((1600, 900), Image.LANCZOS).save(path, quality=82)
+    print('bg/' + name, 'written')
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if 'gift' in sys.argv[1:]:
         gift()
+        return
+    if 'snow' in sys.argv[1:]:
+        background('bg_board_snow.png', 'board_snow.jpg')
         return
     if 'crown' in sys.argv[1:]:
         crown()
@@ -150,8 +161,8 @@ def main():
     for (y0, y1), name in zip(rows, ['ribbon.png', 'shelf.png']):
         save(trim(key(bars.crop((0, y0 - 4, bars.width, y1 + 4)))), name, 1600)
 
-    Image.open(os.path.join(GEN, 'bg_board2.png')).convert('RGB').resize((1600, 900), Image.LANCZOS).save(os.path.join(ROOT, 'public', 'assets', 'bg', 'board.jpg'), quality=82)
-    print('bg/board.jpg replaced')
+    background('bg_board2.png', 'board.jpg')
+    background('bg_board_snow.png', 'board_snow.jpg')
 
     fight = Image.open(os.path.join(GEN, 'ui_fight.png'))
     cols = runs((np.asarray(key(fight).getchannel('A')) > 30).any(axis=0))

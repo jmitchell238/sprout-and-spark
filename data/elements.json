@@ -31,6 +31,13 @@
       "color": "#b39ddb",
       "shape": "diamond",
       "beats": "water"
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "color": "#a8dcf0",
+      "shape": "hexagon",
+      "beats": "earth"
     }
   ]
 }

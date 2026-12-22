@@ -189,3 +189,15 @@ No ads, purchases, accounts, trackers, streaks, pressure timers, loot-box feel o
 ## 12. Left to the builder (decided in the beads, James approves)
 
 Grid growth details, the enemy curve numbers, creature art and names, the sound, and how a hybrid is drawn at each level.
+
+## 13. Worlds
+
+(Starter - James to approve.) The game holds several worlds as data (`data/worlds.json`) and art. **World 1, Meadow** (fire, water, earth, air) is everything above, unchanged. **World 2, Snowy Peaks** (ice, water, earth, air) can be played but is reached only from the grown-up menu's "World" button until the Big Hatch is built.
+
+- **One world at a time.** A world has its four elements, the mixes whose two elements are both in it, and the giants whose parents can both be made there. `worldView` (`src/data/worlds.ts`) cuts the loaded data down to that, and board, fights, eggs, shop, book and map read the view. Elements, creatures, mixes and journal texts of every world sit together in the usual data files.
+- **Ice** takes fire's place: on the strength wheel water > ice > earth > air > water, and in every enemy team (same levels and power). Ice mixes: ice + water = **Slush**, ice + earth = **Yeti**, ice + air = **Aurora**. The ten ice creatures: Flake, Shiver, Snowball, Waddle, Frostkit, Tusker, Snowpaw, Frostwing, Frostmammoth, Blizzard Bear.
+- **Giants in Snowy Peaks:** Tidal, Grove and (from the two) Prism, for players who have found Thumpadon. A world's own unlock giant is `unlockGiant` in `worlds.json`; Snowy Peaks has none yet (a new ice giant comes later).
+- **Look:** the board, settings over the board and book use the world's board background (`bg/board_snow.jpg`); the other screens are the same everywhere.
+- **Save:** `world` (where the player is, default 1) and `worldsSeen` (the furthest reached). Unusable values are world 1; a number past the last world is the last. The collection, best levels, champions, Mega levels, coins and fight level are shared by all worlds.
+- **Book:** shows the current world's pages. Once a second world is reached, a round button beside the back arrow (that world's first creature inside two turning arrows) flips to its pages. Before that nothing hints at it.
+- **Changing world** in the grown-up menu clears the creatures that cannot exist there off the board (the book keeps them) and sizes the board for the fight level.

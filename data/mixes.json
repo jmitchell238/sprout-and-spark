@@ -30,6 +30,21 @@
       "a": "earth",
       "b": "air",
       "result": "dust_bunny"
+    },
+    {
+      "a": "ice",
+      "b": "water",
+      "result": "slush"
+    },
+    {
+      "a": "ice",
+      "b": "earth",
+      "result": "yeti"
+    },
+    {
+      "a": "ice",
+      "b": "air",
+      "result": "aurora"
     }
   ]
 }

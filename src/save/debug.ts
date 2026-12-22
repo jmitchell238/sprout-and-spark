@@ -1,4 +1,5 @@
 import type { GameData } from '../data/schema';
+import { worldView } from '../data/worlds';
 import { bookPages } from '../render/book';
 import { createBoard, gridForFightLevel, resizeBoard } from '../sim/board';
 import { nextGiantBossLevel } from '../sim/fight';
@@ -30,6 +31,21 @@ export function giftAgain(save: SaveData): SaveData {
 /** Set the fight level (at least 1). */
 export function setFightLevel(save: SaveData, level: number): SaveData {
   return clean({ ...save, fightLevel: Math.max(1, Math.floor(level)) });
+}
+
+/**
+ * Put the player in a world: pieces that cannot exist there are cleared off the board (the collection, best levels and
+ * coins stay) and the board is as big as the fight level says.
+ */
+export function setWorld(save: SaveData, data: GameData, world: number): SaveData {
+  const view = worldView(data, world);
+  const can = new Set([...view.elements.elements, ...view.creatures.hybrids, ...view.secret.forms, view.secret.finale].map((k) => k.id));
+  let board = save.board;
+  if (board) {
+    const grid = gridForFightLevel(view.board.start, view.board.growth, save.fightLevel);
+    board = resizeBoard({ ...board, cells: board.cells.map((c) => (c && can.has(c.kind) ? c : null)) }, grid.cols, grid.rows);
+  }
+  return clean({ ...save, world: view.world, worldsSeen: Math.max(save.worldsSeen, view.world), board });
 }
 
 /** Every "kind:level" key the book shows: elements at levels 1..max, and each hybrid at the first level of each growth stage. */
@@ -65,12 +81,23 @@ export function fillBoard(save: SaveData, data: GameData, kind: string, level: n
  * cells stay). Makes a board of this fight level's size when there is none.
  */
 export function placeSecretPair(save: SaveData, data: GameData): SaveData {
-  const form = data.secret.forms.find((f) => f.id === data.secret.unlock)!;
+  const form = testForm(data);
   const grid = gridForFightLevel(data.board.start, data.board.growth, save.fightLevel);
   const base = save.board ?? createBoard(grid.cols, grid.rows);
   const cells = [...base.cells];
   for (const [i, kind] of [form.a, form.b].entries()) cells[i] = { kind, level: data.elements.maxLevel, champion: true };
-  return clean({ ...save, board: { ...base, cells } });
+  // Where the unlock giant cannot be made, it counts as found so the pair works.
+  const found = form.id === data.secret.unlock ? save.found : withKey(save.found, `${data.secret.unlock}:${data.secret.level}`);
+  return clean({ ...save, board: { ...base, cells }, found });
+}
+
+/** The unlock giant, or this world's first when the unlock cannot be made here. */
+function testForm(data: GameData): GameData['secret']['forms'][number] {
+  return data.secret.forms.find((f) => f.id === data.secret.unlock) ?? data.secret.forms[0]!;
+}
+
+function withKey(found: string[], key: string): string[] {
+  return found.includes(key) ? found : [...found, key];
 }
 
 /**
@@ -78,14 +105,13 @@ export function placeSecretPair(save: SaveData, data: GameData): SaveData {
  * other cells stay), and the form counted as found. Makes a board of this fight level's size when there is none.
  */
 export function placeMegaTest(save: SaveData, data: GameData): SaveData {
-  const form = data.secret.forms.find((f) => f.id === data.secret.unlock)!;
+  const form = testForm(data);
   const grid = gridForFightLevel(data.board.start, data.board.growth, save.fightLevel);
   const base = save.board ?? createBoard(grid.cols, grid.rows);
   const cells = [...base.cells];
   cells[0] = { kind: form.id, level: data.secret.level };
   for (const [i, kind] of [form.a, form.b, 'water'].entries()) cells[i + 1] = { kind, level: data.elements.maxLevel, champion: true };
-  const key = `${form.id}:${data.secret.level}`;
-  const found = save.found.includes(key) ? save.found : [...save.found, key];
+  const found = withKey(withKey(save.found, `${data.secret.unlock}:${data.secret.level}`), `${form.id}:${data.secret.level}`);
   return clean({ ...save, board: { ...base, cells }, found });
 }
 

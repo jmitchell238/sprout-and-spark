@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { today } from '../../platform/today';
 import { setSafe } from '../../platform/update';
 import type { Creature, GameData } from '../../data/schema';
+import { backgroundFor, worldView } from '../../data/worlds';
 import {
   canTap,
   createBoard,
@@ -338,7 +339,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.data_ = this.registry.get('data') as GameData;
+    this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
     this.rules = rulesFromData(this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
     const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
@@ -354,7 +355,7 @@ export class BoardScene extends Phaser.Scene {
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
     this.background = this.add.rectangle(0, 0, 10, 10, 0xfff3d6);
-    this.paintedBg = makeBackground(this, 'board', this.scale.width, WORLD_HEIGHT);
+    this.paintedBg = makeBackground(this, backgroundFor(this.data_, 'board'), this.scale.width, WORLD_HEIGHT);
     this.ribbon = makeUiSlice(this, 'ribbon', 400, RIBBON_H, { x: BAR_CAP, y: 0 });
     this.shelf = makeUiSlice(this, 'shelf', 400, SHELF_H, { x: BAR_CAP, y: 0 });
     this.frame = makeUiSlice(this, 'frame', 600, 600, { x: FRAME_MARGIN, y: FRAME_MARGIN }, FRAME_SCALE);
@@ -945,6 +946,7 @@ export class BoardScene extends Phaser.Scene {
       fight,
       rules: this.rules,
       stars: this.saved.stars,
+      world: this.data_.world,
     };
     this.scene.pause();
     this.scene.launch('Fight', payload);
