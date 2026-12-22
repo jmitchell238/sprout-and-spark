@@ -706,18 +706,18 @@ export class BoardScene extends Phaser.Scene {
     this.shopButton.setInteractive({ useHandCursor: true });
     this.shopButton.on('pointerdown', () => {
       audioBus.play('button');
-      void this.onShop();
+      this.onShop();
     });
   }
 
-  /** Shop tap: settle the pictures, write the save, then open the shop with this player's coins and collection. */
-  private async onShop(): Promise<void> {
+  /** Shop tap: settle the pictures, start writing the save, and open the shop at once with this player's coins and collection. */
+  private onShop(): void {
     if (this.drag || this.leaving) return;
     this.leaving = true;
     this.settle();
     this.persist();
-    this.tweens.add({ targets: this.shopButton, scale: 1.1, duration: 80, yoyo: true });
-    await this.store?.flush();
+    // Not awaited: the shop gets the same state in memory, so the child need not wait for the write.
+    void this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Shop', { save });
   }

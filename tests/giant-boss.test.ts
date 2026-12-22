@@ -31,7 +31,7 @@ const boardOf = (n: number, piece: Piece): Board => ({ ...createBoard(n, 1), cel
 
 describe('giant boss data', () => {
   it('holds the numbers', () => {
-    expect(secret.bosses).toEqual({ every: 25, from: 50, strength: 3, coins: 3 });
+    expect(secret.bosses).toEqual({ every: 10, from: 40, strength: 3, coins: 3 });
     expect(rules.secret?.bosses).toEqual(secret.bosses);
   });
   it.each([
@@ -58,14 +58,14 @@ describe('giant boss data', () => {
 });
 
 describe('which levels', () => {
-  it('every 25th level from 50', () => {
-    for (let l = 1; l <= 300; l++) expect(isGiantBossLevel(l, rules)).toBe(l >= 50 && l % 25 === 0);
+  it('every 10th level from 40', () => {
+    for (let l = 1; l <= 300; l++) expect(isGiantBossLevel(l, rules)).toBe(l >= 40 && l % 10 === 0);
   });
   it('the next one is strictly after the level given', () => {
-    expect([1, 25, 49, 50, 51, 75, 199].map((l) => nextGiantBossLevel(l, rules))).toEqual([50, 50, 50, 75, 75, 100, 200]);
+    expect([1, 30, 39, 40, 41, 50, 199].map((l) => nextGiantBossLevel(l, rules))).toEqual([40, 40, 40, 50, 50, 60, 200]);
   });
   it('the forms take turns in data order, then the finale', () => {
-    expect([50, 75, 100, 125, 150, 175, 200, 225].map((l) => giantBossKind(l, rules))).toEqual([...TURNS, 'thumpadon', 'thumpadon_tidal']);
+    expect([40, 50, 60, 70, 80, 90, 100, 110].map((l) => giantBossKind(l, rules))).toEqual([...TURNS, 'thumpadon', 'thumpadon_tidal']);
   });
   it('knows when the secret is unlocked', () => {
     expect(giantsUnlocked([], rules)).toBe(false);
@@ -97,11 +97,11 @@ describe('not unlocked', () => {
 });
 
 describe('the giant boss team', () => {
-  it.each([25, 49, 51, 60])('level %i is an ordinary fight', (l) => {
+  it.each([25, 30, 39, 41, 75])('level %i is an ordinary fight', (l) => {
     expect(enemyTeamFor(l, rules, true).giant).toBeUndefined();
     expect(enemyTeamFor(l, rules, true).enemies.length).toBeGreaterThan(1);
   });
-  it.each([50, 75, 100, 125, 150, 175, 200])('level %i is one wild giant alone at three times a normal level', (l) => {
+  it.each([40, 50, 60, 70, 80, 90, 100, 200])('level %i is one wild giant alone at three times a normal level', (l) => {
     const team = enemyTeamFor(l, rules, true);
     expect(team.boss).toBe(true);
     expect(team.giant).toBe(true);
@@ -119,7 +119,7 @@ describe('the giant boss team', () => {
     let clampedLow = false;
     let clampedHigh = false;
     const last = new Map<string, number>();
-    for (let l = 50; l <= 1000; l += 25) {
+    for (let l = 40; l <= 1000; l += 10) {
       const g = enemyTeamFor(l, rules, true).enemies[0]!;
       const raw = Math.round((g.power / creaturePower(g.kind, g.level, rules) - 1) / secret.mega.powerPerLevel);
       const mega = g.mega ?? 0;
@@ -160,7 +160,7 @@ describe('the fight', () => {
 
 describe('coins', () => {
   it('a win pays three times a normal boss win; a loss pays the usual', () => {
-    for (const l of [50, 75, 200]) expect(fightCoins('win', l, true, rules, true)).toBe(3 * fightCoins('win', l, true, rules));
+    for (const l of [40, 50, 200]) expect(fightCoins('win', l, true, rules, true)).toBe(3 * fightCoins('win', l, true, rules));
     expect(fightCoins('tooWeak', 50, true, rules, true)).toBe(rules.coins.fightLoss);
     expect(fightCoins('win', 50, true, rules)).toBe(315);
   });
@@ -171,9 +171,10 @@ describe('the map', () => {
     const plain = mapNodes(70);
     expect(plain.some((n) => n.giant)).toBe(false);
     expect(plain.find((n) => n.level === 75)!.boss).toBe(false);
+    expect(plain.find((n) => n.level === 80)!.boss).toBe(true);
     const open = mapNodes(70, undefined, (l) => isGiantBossLevel(l, rules));
-    expect(open.filter((n) => n.giant).map((n) => n.level)).toEqual([75]);
-    expect(open.find((n) => n.level === 75)).toMatchObject({ boss: true, giant: true, size: plain.find((n) => n.level === 70)!.size });
+    expect(open.filter((n) => n.giant).map((n) => n.level)).toEqual([70, 80]);
+    expect(open.find((n) => n.level === 80)).toMatchObject({ boss: true, giant: true, size: plain.find((n) => n.level === 70)!.size });
     expect(open.map((n) => [n.x, n.y])).toEqual(plain.map((n) => [n.x, n.y]));
   });
 });
@@ -182,11 +183,11 @@ describe('grown-up tool', () => {
   it('goes to the next giant boss level and counts Thumpadon as found', () => {
     const save = { ...defaultSave(), fightLevel: 3, coins: 7 };
     const a = giantBossTest(save, data);
-    expect(a.fightLevel).toBe(50);
+    expect(a.fightLevel).toBe(40);
     expect(a.found).toContain('thumpadon:10');
     expect(a.coins).toBe(7);
     const b = giantBossTest(a, data);
-    expect(b.fightLevel).toBe(75);
+    expect(b.fightLevel).toBe(50);
     expect(b.found.filter((k) => k === 'thumpadon:10')).toHaveLength(1);
     expect(save.fightLevel).toBe(3);
   });

@@ -96,7 +96,7 @@ export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number)
  * ring when lucky, a crown for a boss, and a small level badge in the bottom-right corner. Without one: the placeholder
  * colored circle with the level inside. A secret monster is drawn bigger, with no level badge and no crown.
  */
-export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; champion?: boolean; labelPx?: number; plain?: boolean } = {}): Phaser.GameObjects.Container {
+export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; champion?: boolean; labelPx?: number; plain?: boolean; badge?: boolean } = {}): Phaser.GameObjects.Container {
   const champion = opts.champion === true;
   const secret = secretMonster(data, kind) !== undefined;
   const tex = creatureTexture(kind, level, scene);
@@ -141,7 +141,8 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
     stopTweensOnDestroy(scene, orbit);
     parts.push(orbit);
   }
-  if (secret) return scene.add.container(0, 0, parts);
+  // `badge: false` leaves the number off (the shop paints its own, shared between its cards).
+  if (secret || opts.badge === false) return scene.add.container(0, 0, parts);
   // The badge keeps today's size and corner (measured from the unscaled picture), so numbers stay readable at every level.
   const badgeD = base * 0.3 * look.badgeScale;
   const bx = base / 2 - (base * 0.3) / 2;

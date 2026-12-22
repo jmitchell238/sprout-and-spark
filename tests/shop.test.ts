@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { createBoard, type Board } from '../src/sim/board';
 import { rulesFromData } from '../src/sim/rules';
-import { buy, creaturePrice, nextGoal, shopItems, shopShelves } from '../src/sim/shop';
+import { buy, creaturePrice, shopItems, shopShelves } from '../src/sim/shop';
 
 const data = loadGameData();
 const rules = rulesFromData(data);
@@ -72,17 +72,6 @@ describe('shopShelves', () => {
   it('holds exactly what shopItems sells (same prices, nothing extra)', () => {
     const count = shelves.elements.reduce((n, e) => n + 1 + e.creatures.length, 0) + shelves.mixes.length;
     expect(count).toBe(shopItems(found, { fire: 6 }, rules).length);
-  });
-});
-
-describe('nextGoal', () => {
-  const items = shopItems(['fire:5', 'fire:1'], { fire: 6 }, rules);
-  it('is the cheapest item the child cannot afford', () => {
-    expect(nextGoal(items, 1)).toMatchObject({ price: 2 });
-    expect(nextGoal(items, 2)).toMatchObject({ price: 32 });
-  });
-  it('is null when everything is affordable', () => {
-    expect(nextGoal(items, 1000)).toBeNull();
   });
 });
 

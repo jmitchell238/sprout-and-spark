@@ -62,13 +62,6 @@ export function shopItems(found: readonly string[], best: BestLevels, rules: Sho
   return [...items, ...creatures];
 }
 
-/** The cheapest item the child cannot afford yet (the "next goal"), or null when they can afford everything. */
-export function nextGoal(items: readonly ShopItem[], coins: number): ShopItem | null {
-  let goal: ShopItem | null = null;
-  for (const item of items) if (item.price > coins && (goal === null || item.price < goal.price)) goal = item;
-  return goal;
-}
-
 /**
  * Buy an item. It lands in the first empty cell (row-major) as a 'hatch' event, so the board animates it like an egg.
  * An egg hatches at the normal egg level for its element, with the usual lucky roll (a lucky hatch can come out one
