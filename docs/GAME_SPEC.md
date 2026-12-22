@@ -129,11 +129,17 @@ A market stall with no words, for spending coins. Numbers are in `data/shop.json
 
 ## 9. Daily gift
 
-One lucky egg a day, no streak, nothing lost by missing days. The day comes from the device date, read by the platform layer, never by the sim.
+One lucky egg a day, no streak, nothing lost by missing days. The day comes from the device date, read by the platform layer (`src/platform/today.ts`), never by the sim.
+
+- **The picture.** While a gift is waiting, a golden egg wrapped with a red bow (`ui/gift.png`, or a drawn egg and ribbon with `?art=0`) stands on free meadow right of the board, at least 150 world units tall (`boardLayout().gift`: beside the coin pot when there is room, else above or beside the gear). It gives a tiny hop every few seconds; no glow or pulse. When none is waiting there is nothing: no timer, greyed egg or words.
+- **Opening it.** A tap pops the wrapping with sparkles and hatches exactly one lucky egg into the first empty cell (as for a too-weak fight). On a full board the egg is kept (`luckyEggs` + 1, for the next egg press) and is seen flying to the nest.
+- **Once a day, each player.** The save holds `lastGift`, the local date of the last claim; a gift is waiting whenever that is not today. So only one ever waits, missed days cost nothing, and a clock set back or forward never locks a child out (the price: changing the clock gives another). The day and the egg are written in one save.
+- **New day with the game open.** Checked when the board starts, when the page becomes visible again, after a fight, and once a minute.
+- **Testing.** The grown-up menu's "Gift again" clears `lastGift`.
 
 ## 10. Players and saves
 
-Each child is a face with a colored ring and has their own save. Saves are encoded with a checksum and a last-good copy, saved on every change (ported from Leafguard). Storage names all start with `sprout-and-spark` because every game shares the same origin.
+Each child is a face with a colored ring and has their own save. Saves are encoded with a checksum and a last-good copy, saved on every change (ported from Leafguard). Fields added later get defaults when an older save loads (`lastGift`, since 0.0.047: `''`, and anything but a real `YYYY-MM-DD` date reads as `''`). Storage names all start with `sprout-and-spark` because every game shares the same origin.
 
 ## 10b. Title screen, settings and the grown-up menu
 
@@ -152,7 +158,7 @@ A wordless wooden panel (opened from the title gear or the board gear). Three bi
 
 ### Grown-up debug menu
 
-Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
+Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; Gift again; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
 
 ## 10c. Sound
 

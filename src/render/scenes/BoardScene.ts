@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { today } from '../../platform/today';
 import { setSafe } from '../../platform/update';
 import type { Creature, GameData } from '../../data/schema';
 import {
@@ -35,6 +36,7 @@ import { playSecretEntrance } from '../secretEntrance';
 import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
+import { claimGift, giftReady } from '../../save/gift';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
@@ -45,6 +47,9 @@ import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookA
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
+  giftHop,
+  GIFT_ART_H,
+  GIFT_ART_W,
   tugLayout,
   STAR_TEXT_DX,
   RIBBON_ICON_R,
@@ -146,6 +151,9 @@ const COIN_SCATTER_MS = 150;
 const COIN_FLY_MS = 480;
 const COIN_STAGGER_MS = 60;
 const MOVE_MS = 160;
+const GIFT_CHECK_MS = 60_000; // how often a board left open looks for a new day
+const GIFT_POP_MS = 90;
+const GIFT_FLY_MS = 800; // a kept gift egg flying to the nest
 
 interface PieceView {
   container: Phaser.GameObjects.Container;
@@ -293,6 +301,11 @@ export class BoardScene extends Phaser.Scene {
   private swordScaler!: Phaser.GameObjects.Container;
   private swordPulse: Phaser.Tweens.Tween | null = null;
   private gearButton!: Phaser.GameObjects.Container;
+  /** The daily gift: visible only while today's is waiting. The scaler sizes the picture; the hopper inside the button hops. */
+  private giftButton!: Phaser.GameObjects.Container;
+  private giftScaler!: Phaser.GameObjects.Container;
+  /** The opening gift and a kept egg on its way to the nest: over the buttons, under a reveal. */
+  private giftFx!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
   /** The reveal overlay: a scrim and the big new creatures, on top of everything. Empty when no reveal is showing. */
   private revealLayer!: Phaser.GameObjects.Container;
@@ -386,6 +399,7 @@ export class BoardScene extends Phaser.Scene {
     this.makeMapButton();
     this.makeShopButton();
     this.makeGearButton();
+    this.makeGift();
     this.placeFixtures();
     this.buildGrid();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -396,6 +410,11 @@ export class BoardScene extends Phaser.Scene {
     this.startShopArrival();
     this.scale.on('resize', this.onResize, this);
     this.events.on('fight-done', this.onFightDone, this);
+    // A board left open overnight: look for a new day when the page comes back, and now and then.
+    const lookForGift = (): void => this.updateGift();
+    document.addEventListener('visibilitychange', lookForGift);
+    this.time.addEvent({ delay: GIFT_CHECK_MS, loop: true, callback: lookForGift });
+    this.updateGift();
     this.swordPulse = null;
     if (this.startFight) {
       this.startFight = false;
@@ -404,6 +423,7 @@ export class BoardScene extends Phaser.Scene {
     }
     audioBus.enterScene('Board');
     this.events.once('shutdown', () => {
+      document.removeEventListener('visibilitychange', lookForGift);
       this.swordPulse = null;
       this.scale.off('resize', this.onResize, this);
       this.events.off('fight-done', this.onFightDone, this);
@@ -490,6 +510,11 @@ export class BoardScene extends Phaser.Scene {
     this.gearButton.removeInteractive();
     this.gearButton.setSize(l.gear.w, l.gear.h);
     this.gearButton.setInteractive({ useHandCursor: true });
+    this.giftButton.setPosition(l.gift.x, l.gift.y);
+    this.giftScaler.setScale(l.gift.h / GIFT_ART_H);
+    this.giftButton.removeInteractive();
+    this.giftButton.setSize(l.gift.w, l.gift.h);
+    this.giftButton.setInteractive({ useHandCursor: true });
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
     this.eggButton.removeInteractive();
@@ -784,6 +809,102 @@ export class BoardScene extends Phaser.Scene {
     return Math.abs(x - j.x) <= j.w / 2 + JAR_DROP_PAD && Math.abs(y - j.y) <= j.h / 2 + JAR_DROP_PAD;
   }
 
+  // ---------------------------------------------------------------- daily gift
+
+  /** The wrapped egg, GIFT_ART_H tall around (0, 0); drawn in code when there is no art. */
+  private makeGiftPicture(): Phaser.GameObjects.GameObject {
+    const image = makeUiImage(this, 'gift', GIFT_ART_W, GIFT_ART_H);
+    if (image) return image;
+    const g = this.add.graphics();
+    g.fillStyle(0xffd600).fillEllipse(0, 20, 220, 300);
+    g.lineStyle(10, 0xff8f00).strokeEllipse(0, 20, 220, 300);
+    g.fillStyle(0xe53935).fillRect(-20, -130, 40, 300).fillRect(-108, 10, 216, 40);
+    g.fillEllipse(-48, -140, 90, 54).fillEllipse(48, -140, 90, 54);
+    g.fillStyle(0xb71c1c).fillCircle(0, -130, 26);
+    return g;
+  }
+
+  private makeGift(): void {
+    this.giftScaler = this.add.container(0, 0, [this.makeGiftPicture()]);
+    const hopper = this.add.container(0, 0, [this.giftScaler]);
+    this.giftButton = this.add.container(0, 0, [hopper]).setVisible(false);
+    this.giftButton.on('pointerdown', () => this.onGift());
+    animate(this, hopper, (ms) => hopper.setY(giftHop(ms)));
+    this.giftFx = this.add.container(0, 0).setDepth(900);
+  }
+
+  /** Shown when today's gift is waiting, otherwise nothing at all. */
+  private updateGift(): void {
+    this.giftButton.setVisible(giftReady(this.saved.lastGift, today()));
+  }
+
+  /** Gift tap: one lucky egg, hatched at once, or kept for the next egg press when the board is full. */
+  private onGift(): void {
+    if (this.drag || this.leaving) return;
+    this.settle();
+    const claim = claimGift(this.saved, this.board, today(), this.rng, this.rules);
+    if (!claim) {
+      this.updateGift();
+      return;
+    }
+    // The day and the egg go out in the same save (apply persists), so a closed app neither loses nor doubles it.
+    this.saved = claim.save;
+    this.updateGift();
+    audioBus.play('mix');
+    this.popGift();
+    if (claim.kept) {
+      this.persist();
+      this.flyGiftToNest();
+    } else {
+      this.apply(claim.board, claim.events, null);
+    }
+    void this.store?.flush();
+  }
+
+  /** The wrapping squashes, swells and is gone, with sparkles. */
+  private popGift(): void {
+    const { x, y } = this.giftButton;
+    const scale = this.giftScaler.scaleY;
+    const pic = this.add.container(x, y, [this.makeGiftPicture()]).setScale(scale);
+    this.giftFx.add(pic);
+    this.sparkleBurst(x, y, GIFT_ART_H * scale, this.giftFx);
+    this.tweens.add({
+      targets: pic,
+      scaleX: scale * 1.18,
+      scaleY: scale * 0.82,
+      duration: GIFT_POP_MS,
+      yoyo: true,
+      onComplete: () => this.tweens.add({ targets: pic, scale: scale * 1.3, alpha: 0, duration: GIFT_POP_MS * 2, ease: 'Quad.Out', onComplete: () => pic.destroy() }),
+    });
+  }
+
+  /** A full board: the lucky egg flies to the nest, to show that it was kept. */
+  private flyGiftToNest(): void {
+    const from = { x: this.giftButton.x, y: this.giftButton.y };
+    const to = { x: this.eggButton.x, y: this.eggButton.y };
+    const size = this.giftButton.height * 0.8;
+    const egg = makePropImage(this, 'egg_lucky', size) ?? this.add.ellipse(0, 0, size * 0.66, size * 0.8, LUCKY_SHELL).setStrokeStyle(7, LUCKY_SHELL_EDGE);
+    const flyer = this.add.container(from.x, from.y, [egg]);
+    this.giftFx.add(flyer);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: GIFT_FLY_MS,
+      delay: GIFT_POP_MS * 2,
+      ease: 'Sine.InOut',
+      onUpdate: (tween: Phaser.Tweens.Tween) => {
+        const t = tween.getValue() ?? 0;
+        flyer.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - 4 * HOP_ARC * 2 * t * (1 - t)).setScale(1 - 0.35 * t);
+      },
+      onComplete: () => {
+        flyer.destroy();
+        audioBus.play('lucky');
+        this.pressSquash();
+        this.sparkleBurst(to.x, to.y, size, this.giftFx);
+      },
+    });
+  }
+
   private makeSwordButton(): void {
     const badge = makeUiImage(this, 'button', SWORD_ART * BUTTON_DISC, SWORD_ART * BUTTON_DISC * (384 / 379)) ?? this.add.circle(0, 0, SWORD_ART * 0.46, 0xffe0b2, 0.8);
     this.swordArt = makeSwordArt(this);
@@ -832,6 +953,7 @@ export class BoardScene extends Phaser.Scene {
   /** The fight scene is gone and the board is running again: hand out the reward and save. */
   private onFightDone(result: 'win' | 'tooWeak'): void {
     this.settle();
+    this.updateGift(); // midnight may have passed during the fight
     setSafe(!this.busy); // the fight scene marked it unsafe
     const beaten = this.nextEnemy();
     const earned = fightCoins(result, this.saved.fightLevel, beaten.boss, this.rules, beaten.giant);
@@ -1231,6 +1353,7 @@ export class BoardScene extends Phaser.Scene {
     stopActionTweens(this.tweens);
     this.cameras.main.resetFX(); // a secret's footsteps shake the camera
     this.fxLayer.removeAll(true);
+    this.giftFx.removeAll(true);
     this.pendingReveal = [];
     this.revealLayer.removeAll(true); // tweens are already killed, so nothing is left running on these
     this.starText.setText(String(this.saved.stars));

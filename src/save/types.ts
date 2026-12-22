@@ -15,6 +15,8 @@ export interface SaveData {
   coins: number;
   /** Gift lucky eggs waiting for the next egg press (a too-weak fight on a full board). */
   luckyEggs: number;
+  /** Local date ('YYYY-MM-DD') the daily gift was last claimed; '' when never. */
+  lastGift: string;
   /** Creature kinds (element or hybrid id) that have become champions, for the book's gold badge. */
   champions: string[];
   /** Best Mega level reached per giant kind, for the book's stars. */
@@ -23,7 +25,7 @@ export interface SaveData {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, champions: [], mega: {}, board: null };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, board: null };
 }
 
 const MAX_SIDE = 12;
@@ -44,6 +46,14 @@ function wholeNumber(value: unknown, min: number, max: number): number | null {
 /** A stored Mega level: floored and capped, or 0 when it is not a usable number. */
 function readMega(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.min(MAX_MEGA, Math.floor(value)) : 0;
+}
+
+/** A real calendar date written 'YYYY-MM-DD', or ''. */
+function readDate(value: unknown): string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  const [y, m, d] = value.split('-').map(Number) as [number, number, number];
+  const time = new Date(Date.UTC(y, m - 1, d));
+  return time.getUTCFullYear() === y && time.getUTCMonth() === m - 1 && time.getUTCDate() === d ? value : '';
 }
 
 function readCell(value: unknown): Cell | undefined {
@@ -113,6 +123,7 @@ export function migrateSave(raw: unknown): SaveData | null {
   save.stars = wholeNumber(raw.stars, 0, 1_000_000_000) ?? 0;
   save.coins = wholeNumber(raw.coins, 0, 1_000_000_000) ?? 0;
   save.luckyEggs = wholeNumber(raw.luckyEggs, 0, 1_000_000) ?? 0;
+  save.lastGift = readDate(raw.lastGift);
   save.board = readBoard(raw.board);
   return save;
 }

@@ -22,6 +22,11 @@ export function addLuckyEggs(save: SaveData, n: number): SaveData {
   return clean({ ...save, luckyEggs: save.luckyEggs + n });
 }
 
+/** Make today's daily gift claimable again. */
+export function giftAgain(save: SaveData): SaveData {
+  return clean({ ...save, lastGift: '' });
+}
+
 /** Set the fight level (at least 1). */
 export function setFightLevel(save: SaveData, level: number): SaveData {
   return clean({ ...save, fightLevel: Math.max(1, Math.floor(level)) });

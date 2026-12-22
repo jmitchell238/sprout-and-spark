@@ -278,6 +278,8 @@ export interface BoardLayout {
   shop: Rect;
   /** The settings gear button: in the jar's column, above the shop button (the version tag no longer sits on the board; it lives on the title screen). At least 110. */
   gear: Rect;
+  /** The daily gift (only shown when one is waiting): standing on free meadow right of the board (at least 150 tall). */
+  gift: Rect;
 }
 
 /**
@@ -468,6 +470,58 @@ const SHOP_GAP = 24;
 export const GEAR_SIZE = 110;
 const GEAR_GAP = 20;
 
+/** The gift picture (ui/gift.png) is this big in its own pixels; it is drawn between GIFT_MIN_H and GIFT_MAX_H tall. */
+export const GIFT_ART_W = 252;
+export const GIFT_ART_H = 384;
+export const GIFT_MIN_H = 150;
+const GIFT_GOOD_H = 200;
+const GIFT_MAX_H = 240;
+/** Room kept round the gift (more than its hop). */
+const GIFT_CLEAR = 14;
+/** The gift never reaches up into the top band (ribbon and tug-of-war shelf). */
+const GIFT_TOP = 175;
+
+const GIFT_HOP_EVERY_MS = 7000;
+const GIFT_HOP_MS = 460;
+const GIFT_HOP_HEIGHT = 12;
+
+/** The gift's vertical offset `ms` after it appeared: still, with one tiny hop at the end of every few seconds. */
+export function giftHop(ms: number): number {
+  const t = (ms % GIFT_HOP_EVERY_MS) - (GIFT_HOP_EVERY_MS - GIFT_HOP_MS);
+  return t > 0 ? -GIFT_HOP_HEIGHT * Math.sin((Math.PI * t) / GIFT_HOP_MS) : 0;
+}
+
+/**
+ * The first free place for the gift: low on the meadow beside the coin pot (wide screens), else above the gear, else
+ * beside the gear above the stall. A big gift in any of those is preferred over a small one in the first.
+ */
+function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, taken: Rect[]): Rect {
+  const right = worldW - 12;
+  const spots: ((w: number) => { x: number; bottom: number })[] = [
+    (w) => ({ x: pot.x + pot.w / 2 + 2 * GIFT_CLEAR + w / 2, bottom: pot.y + pot.h / 2 }),
+    (w) => ({ x: Math.min(gear.x, right - w / 2), bottom: gear.y - gear.h / 2 - GIFT_CLEAR }),
+    (w) => ({ x: Math.max(gear.x + gear.w / 2 + GIFT_CLEAR + w / 2, Math.min(stall.x + stall.w / 2, right - w / 2)), bottom: stall.y - stall.h / 2 - GIFT_CLEAR }),
+  ];
+  const sized = (h: number): { w: number; h: number } => ({ w: Math.max(BUTTON_MIN, Math.round((h * GIFT_ART_W) / GIFT_ART_H)), h });
+  const clear = (r: Rect): boolean =>
+    r.x + r.w / 2 <= right &&
+    r.y - r.h / 2 >= GIFT_TOP &&
+    taken.every((o) => Math.abs(r.x - o.x) >= (r.w + o.w) / 2 + GIFT_CLEAR - 1 || Math.abs(r.y - o.y) >= (r.h + o.h) / 2 + GIFT_CLEAR - 1);
+  for (const least of [GIFT_GOOD_H, GIFT_MIN_H]) {
+    for (const spot of spots) {
+      for (let h = GIFT_MAX_H; h >= least; h -= 5) {
+        const size = sized(h);
+        const at = spot(size.w);
+        const r: Rect = { x: at.x, y: at.bottom - h / 2, ...size };
+        if (clear(r)) return r;
+      }
+    }
+  }
+  // Not reached for any supported world width and grid (the layout tests walk them all).
+  const size = sized(GIFT_MIN_H);
+  return { x: right - size.w / 2, y: GIFT_TOP + size.h / 2, ...size };
+}
+
 /**
  * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
  * (up to 300). The grid and the right column are centered across and down; the column holds the sword button above
@@ -505,23 +559,32 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const jarX = colX + colW / 2 + jarGap + jarW / 2;
   const nestBottom = colTop + nestCenterRel + (NEST_ART_H / 2) * nestS;
   const jarY = Math.max(top + jarH / 2, Math.min(top + gridH, nestBottom) - jarH / 2);
+  const sword: Rect = { x: colX, y: colTop + swordH / 2, w: colW, h: swordH };
+  const egg: Rect = { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH };
+  const nest: Rect = { x: colX, y: colTop + nestCenterRel, w: nestW, h: Math.round((nestW * NEST_ART_H) / NEST_ART_W) };
+  const jar: Rect = { x: jarX, y: jarY, w: jarW, h: jarH };
+  const shop: Rect = { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE / 2, w: SHOP_SIZE, h: SHOP_SIZE };
+  const gear: Rect = { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE - GEAR_GAP - GEAR_SIZE / 2, w: GEAR_SIZE, h: GEAR_SIZE };
+  const tug = tugLayout(worldW);
+  const framed: Rect = { x: left + gridW / 2, y: top + gridH / 2, w: gridW + 2 * FRAME_PAD, h: gridH + 2 * FRAME_PAD };
   return {
     grid,
-    sword: { x: colX, y: colTop + swordH / 2, w: colW, h: swordH },
-    egg: { x: colX, y: colTop + swordH + gapV + eggH / 2, w: eggW, h: eggH },
-    nest: { x: colX, y: colTop + nestCenterRel, w: nestW, h: Math.round(nestW * NEST_ART_H / NEST_ART_W) },
+    sword,
+    egg,
+    nest,
     eggScale: eggH / EGG_ART_H,
-    tug: tugLayout(worldW),
+    tug,
     face: { x: FACE_X, y: FACE_Y, w: FACE_SIZE, h: FACE_SIZE },
     starX: STAR_TOTAL_X,
     starY: STAR_TOTAL_Y,
     coinX: COIN_TOTAL_X,
     coinY: COIN_TOTAL_Y,
-    jar: { x: jarX, y: jarY, w: jarW, h: jarH },
+    jar,
     book: { x: BOOK_X, y: BOOK_Y, w: BOOK_SIZE, h: BOOK_SIZE },
     map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
-    shop: { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE / 2, w: SHOP_SIZE, h: SHOP_SIZE },
-    gear: { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE - GEAR_GAP - GEAR_SIZE / 2, w: GEAR_SIZE, h: GEAR_SIZE },
+    shop,
+    gear,
+    gift: placeGift(worldW, jar, shop, gear, [framed, sword, egg, nest, jar, shop, gear, tug.shelf]),
   };
 }
 

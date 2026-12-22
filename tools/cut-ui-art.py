@@ -11,8 +11,9 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_swords.png -> swords.png
   ui_fast.png   -> fast.png  (one row of two: the golden one on the right is used)
   ui_crown.png  -> crown.png
+  ui_gift.png   -> gift.png  (painted on magenta, not white)
 Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
-`crown` for only the crown.
+`crown` for only the crown, or `gift` for only the daily gift.
 """
 import os
 import sys
@@ -101,8 +102,24 @@ def crown():
     save(trim(key(flat('ui_crown.png'))), 'crown.png', 320)
 
 
+def gift():
+    """Magenta is keyed by how much red AND blue stand above green; the same amount is taken out of the edge colors."""
+    a = np.asarray(flat('ui_gift.png')).astype(float)
+    spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, 255)
+    alpha = np.clip(1 - spill / 200, 0, 1)
+    alpha[alpha < 0.12] = 0
+    for c in (0, 2):
+        a[..., c] -= spill
+    rgb = np.clip(a / np.maximum(alpha, 0.12)[..., None], 0, 255)
+    out = np.dstack([rgb, alpha * 255]).round().astype('uint8')
+    save(trim(Image.fromarray(out, 'RGBA')), 'gift.png', 384)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if 'gift' in sys.argv[1:]:
+        gift()
+        return
     if 'crown' in sys.argv[1:]:
         crown()
         return
@@ -110,6 +127,7 @@ def main():
     if 'fight' in sys.argv[1:]:
         return
     crown()
+    gift()
     frame = Image.open(os.path.join(GEN, 'ui_frame.png'))
     save(trim(key(frame, [(frame.width / 2, frame.height / 2)])), 'frame.png', 512)
 
