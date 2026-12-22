@@ -8,6 +8,8 @@ import { BootScene } from './render/scenes/BootScene';
 import { TitleScene } from './render/scenes/TitleScene';
 import { SettingsScene } from './render/scenes/SettingsScene';
 import { DebugScene } from './render/scenes/DebugScene';
+import { GrownUpScene } from './render/scenes/GrownUpScene';
+import { startDiagnostics, watchGame } from './platform/diagnostics';
 import { gameSave } from './save/device';
 import { startUpdates } from './platform/update';
 import { fitScale, watchScreenShape } from './render/scale';
@@ -20,12 +22,14 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#fff3d6',
   banner: false,
   scale: fitScale(),
-  scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, ShopScene, SettingsScene, DebugScene],
+  scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, ShopScene, SettingsScene, DebugScene, GrownUpScene],
 };
 
+startDiagnostics();
 installAudio(settingsNow());
 const game = new Phaser.Game(config);
 watchScreenShape(game);
+watchGame(game);
 // Dev server only: lets browser checks find where things are on screen. Not in the build.
 if (import.meta.env.DEV) {
   (window as unknown as { __sproutAndSpark: Phaser.Game }).__sproutAndSpark = game;

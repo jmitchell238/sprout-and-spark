@@ -7,6 +7,7 @@ import { addCoins, addLuckyEggs, fillBoard, giantBossTest, giftAgain, placeMegaT
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
+import { playLog } from '../../platform/recorder';
 
 const BTN_H = 110;
 const PITCH = 135;
@@ -170,6 +171,8 @@ export class DebugScene extends Phaser.Scene {
 
   private apply(next: SaveData): void {
     this.save = next;
+    // Marked first, so the pace log does not count it as something the child played for.
+    if (this.player) playLog.toolChange(this.player.id, next);
     this.store.save(next);
     this.refresh();
   }

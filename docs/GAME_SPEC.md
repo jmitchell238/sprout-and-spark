@@ -158,7 +158,21 @@ A wordless wooden panel (opened from the title gear or the board gear). Three bi
 
 ### Grown-up debug menu
 
-Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; Gift again; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
+Hidden from kids: five quick taps (within 2 seconds) on the version tag on the title screen open it. Each tap is counted when the finger lifts, and only for a press of at most 0.6 s. Plain text labels (it is for a parent). All changes go through the save store for the current player and keep the save valid (`migrateSave`). Buttons: +100 and +1000 coins; +5 lucky eggs; Gift again; fight level -, +, and +10; unlock the whole book (every element at levels 1 to 10 and every mix at the book's stage levels, plus every element's best level at the top); fill the board with a chosen element at a chosen level; and reset the current player's save, which needs a hold of about 1.5 seconds. Close goes back to the title screen. The pure parts are in `src/save/debug.ts` and `src/save/debugTaps.ts`.
+
+### Grown-up screen, event log and play log (since 0.0.048)
+
+**Hold** the version tag on the title screen for 3 seconds to open the grown-up screen (`GrownUpScene`). A short hold does nothing, and holding never counts as one of the five debug taps. Plain text for a parent: one column per player with total time played, today, the last 7 days, the number of creatures found, and the latest milestones ("Thumpadon: after 1 h 12 min"). Buttons: **Share log**, **Clear log** (hold 1.5 s; clears both logs) and **Close**. Nothing is ever sent by itself; the game makes no network use for this.
+
+**Play log** (`src/save/playLog.ts`, its own IndexedDB `sprout-and-spark-playlog`, not part of the game save), for tuning the pace. Players are only "player 1", "player 2" and so on.
+
+- **Active time:** counted per player and per local day, only on the game screens (board, fight, book, map, shop, settings), only while the page is visible and within 60 s of the last touch.
+- **Milestones,** the first time each happens, as active seconds played so far and the date: each creature kind and level found, each fight level that is a multiple of 5, each board growth, the first champion of each kind, each giant found, each giant's Mega level. They are read from the save each time it is written.
+- Progress already in a save when the log first sees it is marked "before the log". So is current progress after Clear log. Changes made with the debug menu are marked as made by grown-up tools and are left off the screen. Resetting a player's save does not forget their milestones.
+
+**Event log** (`src/platform/log.ts` and `diagnostics.ts`, IndexedDB `sprout-and-spark-log`, the last 2000 lines): launch with version and device facts, scene changes, a frame summary per scene visit (average fps, worst frame, frames over 50 ms; also written when the page is hidden) with the number of save writes in it, failed save writes, errors, unhandled rejections, console errors and warnings (at most 2 errors a second), page hide and show, and lost graphics context. Taps are never logged. Web site addresses and email addresses are cut out of every line.
+
+**Share log** makes one text file (header, play log, event lines; no names and no save contents) for the iPad share sheet, falling back to a download and then to copying. `node tools/read-log.mjs <file>` summarizes it.
 
 ## 10c. Sound
 

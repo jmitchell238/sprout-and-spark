@@ -282,3 +282,42 @@ describe('backup', () => {
     expect(await store.exportPlayer('p4', 'd')).toBeNull();
   });
 });
+
+describe('save hooks', () => {
+  it('tell of loads, writes and failures, off the tap path', async () => {
+    const seen: string[] = [];
+    const store_ = memory();
+    const later = manualLater();
+    const store = createSaveStore(store_, memory(), later.later, {
+      selected: (id) => seen.push(`selected ${id}`),
+      written: (id, data) => seen.push(`written ${id} ${data.coins}`),
+      failed: () => seen.push('failed'),
+    });
+    await store.addPlayer('fire');
+    await store.select('p1');
+    store.save({ ...defaultSave(), coins: 5 });
+    expect(seen).toEqual(['selected p1']);
+    later.run();
+    await store.idle();
+    expect(seen).toEqual(['selected p1', 'written p1 5']);
+    store_.set = async () => {
+      throw new Error('full');
+    };
+    store.save(defaultSave());
+    later.run();
+    await store.idle();
+    expect(seen.at(-1)).toBe('failed');
+  });
+  it('a hook that throws does not stop saving', async () => {
+    const store = createSaveStore(memory(), memory(), (run) => run(), {
+      written: () => {
+        throw new Error('x');
+      },
+    });
+    await store.addPlayer('fire');
+    await store.select('p1');
+    store.save({ ...defaultSave(), coins: 9 });
+    await store.idle();
+    expect((await store.select('p1'))!.coins).toBe(9);
+  });
+});

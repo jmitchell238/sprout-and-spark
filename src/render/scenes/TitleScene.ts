@@ -4,7 +4,7 @@ import { detectHub, goToHub } from '../../platform/hub';
 import type { GameData } from '../../data/schema';
 import { PLAYER_FACES, canAddPlayer, type Player, type PlayerFace } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { emptyRun, nextTap } from '../../save/debugTaps';
+import { PARENT_HOLD_MS, emptyRun, holdProgress, nextTap, releaseIsTap } from '../../save/debugTaps';
 import { fitBackground, makeBackground, makeUiImage } from '../art';
 import { FACE_ART, makeFaceArt } from '../draw';
 import { WORLD_H } from '../feel';
@@ -35,7 +35,8 @@ function hex(color: string): number {
  * The start screen: the painted meadow with the four element babies, "Sprout & Spark" in the sky, a face for each saved
  * player (tap one to play as them), a big wooden Play button (continues the current player, or makes the first one), a
  * "+" for a new player, a settings gear, and, only when the game was opened from the Arcade Hub, a way back to it. The
- * small version tag is also the hidden doorway to the grown-up debug menu (five quick taps).
+ * small version tag is also the hidden doorway to the grown-up debug menu (five quick taps) and to the grown-up screen
+ * with the play log (hold it for 3 seconds).
  */
 export class TitleScene extends Phaser.Scene {
   private data_!: GameData;
@@ -48,6 +49,9 @@ export class TitleScene extends Phaser.Scene {
   private mode: 'main' | 'pick' = 'main';
   private fromHub = false;
   private taps = emptyRun();
+  /** When the press on the version tag began, and the finger doing it. */
+  private holdStart: number | null = null;
+  private holdPointer: Phaser.Input.Pointer | null = null;
 
   constructor() {
     super('Title');
@@ -61,6 +65,7 @@ export class TitleScene extends Phaser.Scene {
     this.locked = false;
     this.mode = 'main';
     this.taps = emptyRun();
+    this.holdStart = null;
     this.fromHub = detectHub();
     this.background = this.add.rectangle(0, 0, 10, 10, 0xbfe3f7);
     this.paintedBg = makeBackground(this, 'title', this.scale.width, WORLD_H);
@@ -74,6 +79,7 @@ export class TitleScene extends Phaser.Scene {
     const w = this.scale.width;
     this.tweens.killAll();
     this.layer.removeAll(true);
+    this.holdStart = null;
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_H);
     const players = this.store.profiles().players;
@@ -99,8 +105,28 @@ export class TitleScene extends Phaser.Scene {
       .text(x, y, `v${__APP_VERSION__}`, { fontFamily: 'Arial, sans-serif', fontSize: '24px', color: '#ffffff', stroke: '#3e2723', strokeThickness: 5 })
       .setOrigin(1, 1);
     const zone = this.add.zone(hit.x, hit.y, hit.w, hit.h).setInteractive();
-    zone.on('pointerdown', () => this.onVersionTap());
+    zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.holdStart = this.time.now;
+      this.holdPointer = pointer;
+    });
+    zone.on('pointerup', () => {
+      if (releaseIsTap(this.holdStart, this.time.now)) this.onVersionTap();
+      this.holdStart = null;
+    });
+    zone.on('pointerout', () => (this.holdStart = null));
     this.layer.add([text, zone]);
+  }
+
+  /** Holding the version tag opens the grown-up screen. */
+  update(): void {
+    if (this.holdStart === null) return;
+    if (!this.holdPointer?.isDown) {
+      this.holdStart = null;
+    } else if (!this.locked && holdProgress(this.holdStart, this.time.now, PARENT_HOLD_MS) >= 1) {
+      this.holdStart = null;
+      this.locked = true;
+      this.scene.start('GrownUp');
+    }
   }
 
   /** Five quick taps on the version tag open the debug menu. Nothing on screen says so. */

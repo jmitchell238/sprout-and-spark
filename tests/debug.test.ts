@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { addCoins, addLuckyEggs, bookKeys, fillBoard, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../src/save/debug';
-import { HOLD_MS, TAPS_NEEDED, TAP_WINDOW_MS, emptyRun, holdProgress, nextTap } from '../src/save/debugTaps';
+import { HOLD_MS, PARENT_HOLD_MS, TAPS_NEEDED, TAP_MAX_MS, TAP_WINDOW_MS, emptyRun, holdProgress, nextTap, releaseIsTap } from '../src/save/debugTaps';
 import { bookPages } from '../src/render/book';
 import { defaultSave, migrateSave } from '../src/save/types';
 import { dragMerge, gridForFightLevel } from '../src/sim/board';
@@ -151,5 +151,17 @@ describe('the secret test button', () => {
     const other = { ...data, secret: { ...data.secret, unlock: data.secret.forms[1]!.id } };
     const s = placeSecretPair(defaultSave(), other);
     expect([s.board!.cells[0]?.kind, s.board!.cells[1]?.kind]).toEqual([data.secret.forms[1]!.a, data.secret.forms[1]!.b]);
+  });
+});
+
+describe('version tag: a tap or a hold', () => {
+  it('a quick press is a tap, a 3 s hold opens, anything between is nothing', () => {
+    expect(PARENT_HOLD_MS).toBe(3000);
+    expect(releaseIsTap(0, 120)).toBe(true);
+    expect(releaseIsTap(0, TAP_MAX_MS + 1)).toBe(false);
+    expect(releaseIsTap(0, 2900)).toBe(false);
+    expect(releaseIsTap(null, 10)).toBe(false);
+    expect(holdProgress(0, 2999, PARENT_HOLD_MS)).toBeLessThan(1);
+    expect(holdProgress(0, 3000, PARENT_HOLD_MS)).toBe(1);
   });
 });

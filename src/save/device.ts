@@ -1,6 +1,7 @@
 import { createStore, get, set } from 'idb-keyval';
+import { saveHooks, saveFellBack } from '../platform/diagnostics';
 import { SAVE_PREFIX } from './keys';
-import { createSaveStore, type BlobStore, type SaveStore } from './saveStore';
+import { createSaveStore, type BlobStore, type Later, type SaveStore } from './saveStore';
 
 /** localStorage fallback. The key it is given already starts with the prefix. Broken text is returned as-is. */
 export function localStorageStore(): BlobStore {
@@ -38,13 +39,15 @@ export function gameSave(): Promise<SaveStore> {
 
 async function openGameSave(): Promise<SaveStore> {
   const fallback = localStorageStore();
-  if (typeof indexedDB === 'undefined') return createSaveStore(null, fallback);
+  const later: Later = (run, ms) => void setTimeout(run, ms);
+  if (typeof indexedDB === 'undefined') return createSaveStore(null, fallback, later, saveHooks);
   try {
     const primary = idbStore();
     await primary.get(`${SAVE_PREFIX}.probe`);
-    return createSaveStore(primary, fallback);
-  } catch {
-    return createSaveStore(null, fallback);
+    return createSaveStore(primary, fallback, later, saveHooks);
+  } catch (error) {
+    saveFellBack(error);
+    return createSaveStore(null, fallback, later, saveHooks);
   }
 }
 

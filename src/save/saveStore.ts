@@ -31,6 +31,23 @@ const realLater: Later = (run, ms) => {
 /** A burst of saves (a chain of merges) becomes one write this long after the first one. */
 export const SAVE_DEBOUNCE_MS = 250;
 
+/** Told what the store does (for the logs). Never on the tap path; a hook that throws is ignored. */
+export interface SaveHooks {
+  /** This player's save was loaded and is now the one in use. */
+  selected?: (id: string, data: SaveData) => void;
+  /** This player's save was written. */
+  written?: (id: string, data: SaveData) => void;
+  failed?: (error: unknown) => void;
+}
+
+const quietly = (run: () => void): void => {
+  try {
+    run();
+  } catch {
+    // a hook must not stop saving
+  }
+};
+
 const LAST_GOOD = '.lastgood';
 const CORRUPT = '.corrupt';
 
@@ -41,9 +58,9 @@ const CORRUPT = '.corrupt';
  * Nothing here throws to the player: a broken store just means defaults.
  * When `primary` is null (no IndexedDB), everything goes to `fallback`.
  */
-export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, later: Later = realLater) {
+export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, later: Later = realLater, hooks: SaveHooks = {}) {
   const active = primary ?? fallback;
-  let latest: { key: string; data: SaveData } | null = null;
+  let latest: { id: string; data: SaveData } | null = null;
   let armed = false;
   let pending: Promise<void> = Promise.resolve();
   let profiles: Profiles = emptyProfiles();
@@ -52,7 +69,7 @@ export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, 
 
   function enqueue(job: () => Promise<void>): Promise<void> {
     // One failed write must not stop every later one, and must never reach the player.
-    pending = pending.then(job).catch(() => undefined);
+    pending = pending.then(job).catch((error: unknown) => quietly(() => hooks.failed?.(error)));
     return pending;
   }
 
@@ -100,7 +117,10 @@ export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, 
     const job = latest;
     if (!job) return;
     latest = null;
-    void enqueue(() => writeBlob(job.key, job.data, migrateSave));
+    void enqueue(async () => {
+      await writeBlob(saveNameFor(job.id), job.data, migrateSave);
+      quietly(() => hooks.written?.(job.id, job.data));
+    });
   }
 
   const store = {
@@ -136,6 +156,7 @@ export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, 
       await pending;
       const save = await loadSave(id);
       activeId = id;
+      quietly(() => hooks.selected?.(id, save));
       profiles = switchPlayer(profiles, id);
       await enqueue(() => writeBlob(PROFILES_NAME, profiles, acceptProfiles));
       return save;
@@ -144,7 +165,7 @@ export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, 
     /** Write the current player's save soon (a burst becomes one write; the last one wins). Ignored with no player. */
     save(data: SaveData): void {
       if (activeId === null) return;
-      latest = { key: saveNameFor(activeId), data };
+      latest = { id: activeId, data };
       if (armed) return;
       armed = true;
       later(() => {
