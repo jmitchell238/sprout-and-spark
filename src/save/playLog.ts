@@ -75,7 +75,7 @@ export function duration(seconds: number): string {
 
 // ---------------------------------------------------------------- milestones
 
-const isGiant = (data: GameData, kind: string): boolean => kind === data.secret.finale.id || data.secret.forms.some((f) => f.id === kind);
+const isGiant = (data: GameData, kind: string): boolean => kind === data.full.secret.finale.id || data.full.secret.forms.some((f) => f.id === kind);
 
 /** Every milestone this save shows as reached. */
 export function milestoneIds(save: SaveData, data: GameData): string[] {

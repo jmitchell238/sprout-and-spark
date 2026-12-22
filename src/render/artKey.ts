@@ -7,7 +7,7 @@ export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', '
 export const ART_PROPS = ['egg', 'egg_lucky', 'sword'] as const;
 export const ART_MAX_LEVEL = 10;
 /** The hidden giant monsters (ids from data/secret.json): one picture each. */
-export const ART_SECRETS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism'] as const;
+export const ART_SECRETS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_frost', 'thumpadon_prism'] as const;
 
 export const HYBRID_STAGES = 4;
 

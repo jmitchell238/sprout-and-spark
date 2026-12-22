@@ -50,7 +50,7 @@ describe('world data', () => {
   it('uses the snowy board background in world 2 only, and today\'s everywhere else', () => {
     expect(backgroundFor(data, 'board')).toBe('board');
     expect(backgroundFor(snow, 'board')).toBe('board_snow');
-    for (const screen of ['map', 'fight', 'title', 'shop']) expect(backgroundFor(snow, screen)).toBe(screen);
+    for (const screen of ['title', 'shop']) expect(backgroundFor(snow, screen)).toBe(screen);
   });
 });
 
@@ -102,8 +102,8 @@ describe('world 2 rules', () => {
   });
 
   it('only giants whose parents can be made there occur; unlocked players keep them', () => {
-    expect(snow.secret.forms.map((f) => f.id)).toEqual(['thumpadon_tidal', 'thumpadon_grove']);
-    expect(snow.secret.unlock).toBe('thumpadon');
+    expect(snow.secret.forms.map((f) => f.id)).toEqual(['thumpadon_frost', 'thumpadon_tidal', 'thumpadon_grove']);
+    expect(snow.secret.unlock).toBe('thumpadon_frost');
     const water = { kind: 'water', level: 10, champion: true as const };
     const rain = { kind: 'rain_cloud', level: 10, champion: true as const };
     expect(secretResult(water, rain, rules, false)).toBeNull();
@@ -111,7 +111,7 @@ describe('world 2 rules', () => {
     expect(secretResult({ kind: 'thumpadon_tidal', level: 10 }, { kind: 'thumpadon_grove', level: 10 }, rules, true)).toBe('thumpadon_prism');
     const ice = { kind: 'ice', level: 10, champion: true as const };
     expect(dragMerge(boardOf(ice, { kind: 'slush', level: 10, champion: true }), 0, 1, rules, true).events).toEqual([]);
-    for (let level = 40; level <= 120; level += 10) expect(['thumpadon_tidal', 'thumpadon_grove', 'thumpadon_prism']).toContain(enemyTeamFor(level, rules, true).enemies[0]!.kind);
+    for (let level = 40; level <= 120; level += 10) expect(['thumpadon_frost', 'thumpadon_tidal', 'thumpadon_grove', 'thumpadon_prism']).toContain(enemyTeamFor(level, rules, true).enemies[0]!.kind);
   });
 
   it('a world can have its own unlock giant, set in one place in worlds.json', () => {
@@ -139,9 +139,9 @@ describe('world 2 book and art', () => {
 
   it('has its own pages, and a secret page with only its giants once unlocked', () => {
     expect(bookPages(snow).map((p) => p.id)).toEqual([...ICE, 'mix1', 'mix2']);
-    const secret = bookPages(snow, new Set(['thumpadon:10'])).at(-1)!;
-    expect(secret.slots.map((s) => s.kind)).toEqual(['thumpadon_tidal', 'thumpadon_grove', 'thumpadon_prism']);
-    expect(secret.tab.kind).toBe('thumpadon_tidal');
+    const secret = bookPages(snow, new Set(['thumpadon_frost:10'])).at(-1)!;
+    expect(secret.slots.map((s) => s.kind)).toEqual(['thumpadon_frost', 'thumpadon_tidal', 'thumpadon_grove', 'thumpadon_prism']);
+    expect(secret.tab.kind).toBe('thumpadon_frost');
   });
 
   it('the flip button goes round the worlds reached, and is not there for one', () => {
@@ -216,7 +216,7 @@ describe('world in the save', () => {
       expect(s.board!.cells.some((c) => c?.kind.startsWith('thumpadon') && !snow.secret.forms.some((f) => f.id === c.kind))).toBe(false);
     }
     const pair = placeSecretPair(save, snow);
-    expect(dragMerge(pair.board!, 0, 1, rules, pair.found.includes('thumpadon:10')).events[0]?.type).toBe('secret');
+    expect(dragMerge(pair.board!, 0, 1, rules, pair.found.includes('thumpadon_frost:10')).events[0]?.type).toBe('secret');
   });
 });
 

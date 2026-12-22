@@ -12,10 +12,11 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_fast.png   -> fast.png  (one row of two: the golden one on the right is used)
   ui_crown.png  -> crown.png
   ui_gift.png   -> gift.png  (painted on magenta, not white)
-  bg_board_snow.png -> bg/board_snow.jpg  (Snowy Peaks)
+  bg_board_snow.png, bg_fight_snow.png, bg_map_snow.png -> bg/*_snow.jpg  (Snowy Peaks)
+  ui_tile_snow.png -> tile_snow.png  (Snowy Peaks board cell, painted on magenta; same size as tile.png)
 Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
 `crown` for only the crown, or `gift` for only the daily gift,
-or `snow` for only the snowy board background.
+or `snow` for only the snowy backgrounds and tile.
 """
 import os
 import sys
@@ -23,6 +24,9 @@ from collections import deque
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _cutlib import key_magenta  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
@@ -123,13 +127,23 @@ def background(source, name):
     print('bg/' + name, 'written')
 
 
+def snow():
+    for name in ('board', 'fight', 'map'):
+        background(f'bg_{name}_snow.png', f'{name}_snow.jpg')
+    # The same height as tile.png, and its width to within a pixel or two, so it sits in a cell the same way.
+    piece = trim(key_magenta(Image.open(os.path.join(GEN, 'ui_tile_snow.png'))))
+    size = Image.open(os.path.join(OUT, 'tile.png')).size
+    piece.resize(size, Image.LANCZOS).save(os.path.join(OUT, 'tile_snow.png'), optimize=True)
+    print('tile_snow.png', size)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if 'gift' in sys.argv[1:]:
         gift()
         return
     if 'snow' in sys.argv[1:]:
-        background('bg_board_snow.png', 'board_snow.jpg')
+        snow()
         return
     if 'crown' in sys.argv[1:]:
         crown()
@@ -162,7 +176,7 @@ def main():
         save(trim(key(bars.crop((0, y0 - 4, bars.width, y1 + 4)))), name, 1600)
 
     background('bg_board2.png', 'board.jpg')
-    background('bg_board_snow.png', 'board_snow.jpg')
+    snow()
 
     fight = Image.open(os.path.join(GEN, 'ui_fight.png'))
     cols = runs((np.asarray(key(fight).getchannel('A')) > 30).any(axis=0))

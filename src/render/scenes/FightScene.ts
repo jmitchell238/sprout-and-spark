@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
-import { worldView } from '../../data/worlds';
+import { backgroundFor, worldView } from '../../data/worlds';
 import { isSecret, megaOf, type Piece } from '../../sim/board';
 import { pieceFightPower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
 import { colorForKind, CROWN_ASPECT, DECO, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
-import { ART_ENABLED, fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
+import { ART_ENABLED, fitBackground, makeBackground, makeUiImage, preloadWorldArt, uiTexture } from '../art';
 import { MonsterSprite } from '../anim/MonsterSprite';
 import { monsterDef } from '../anim/monsterDefs';
 import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
@@ -142,6 +142,10 @@ export class FightScene extends Phaser.Scene {
     this.fightData = data;
   }
 
+  preload(): void {
+    preloadWorldArt(this, this.fightData.world);
+  }
+
   create(): void {
     setSafe(false);
     audioBus.enterScene('Fight');
@@ -156,7 +160,7 @@ export class FightScene extends Phaser.Scene {
     this.generation++;
     this.flying.clear();
     this.background = this.add.rectangle(0, 0, 10, 10, 0x9ccc65).setInteractive(); // also swallows taps meant for the board
-    this.paintedBg = makeBackground(this, 'fight', this.scale.width, WORLD_HEIGHT);
+    this.paintedBg = makeBackground(this, backgroundFor(this.data_, 'fight'), this.scale.width, WORLD_HEIGHT);
     this.standLayer = this.add.container(0, 0);
     this.fighterLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);

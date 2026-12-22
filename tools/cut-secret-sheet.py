@@ -24,7 +24,13 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost']
+# Sheets whose file in art/gen is not named <id>_anim.png.
+SOURCES = {'thumpadon_frost': 'icegiant_anim'}
+
+
+def source(monster):
+    return os.path.join(GEN, f"{SOURCES.get(monster, monster + '_anim')}.png")
 ACTIONS = ['idle', 'stomp', 'roar']
 RELEASE = {'idle': None, 'stomp': 2, 'roar': 2}
 COLS = 4
@@ -63,6 +69,11 @@ MOUTHS = {
         'idle': [(58, -258), (48, -261), (52, -262), (58, -248)],
         'stomp': [(46, -257), (50, -284), (134, -128), (56, -259)],
         'roar': [(124, -122), (122, -123), (144, -155), (134, -128)],
+    },
+    'thumpadon_frost': {
+        'idle': [(66, -210), (62, -222), (70, -229), (69, -212)],
+        'stomp': [(45, -226), (-16, -262), (90, -129), (58, -225)],
+        'roar': [(102, -133), (102, -129), (110, -163), (106, -134)],
     },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],
@@ -141,7 +152,7 @@ def soles(alpha, labels, main):
 
 
 def cut(monster):
-    path = os.path.join(GEN, f'{monster}_anim.png')
+    path = source(monster)
     rgba = remove_blasts(load(path), monster)
     arr = np.asarray(rgba)
     alpha = arr[..., 3]
@@ -251,7 +262,7 @@ def main():
     if len(sys.argv) != 2 or sys.argv[1] not in IDS + ['all']:
         raise SystemExit('usage: cut-secret-sheet.py ' + ' | '.join(IDS + ['all']))
     for monster in IDS if sys.argv[1] == 'all' else [sys.argv[1]]:
-        if sys.argv[1] == 'all' and not os.path.exists(os.path.join(GEN, f'{monster}_anim.png')):
+        if sys.argv[1] == 'all' and not os.path.exists(source(monster)):
             print(monster, 'has no sheet yet, skipped')
             continue
         cut(monster)

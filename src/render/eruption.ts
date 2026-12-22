@@ -79,6 +79,15 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
       }
       for (let i = 0; i < 6; i++) toss(scene.add.circle((i - 2.5) * s * 0.14, -s * 0.5, s * 0.12, 0xffffff, 0.7), (i - 2.5) * s * 0.14, -s * (i % 2 ? 0.7 : 0.45));
       break;
+    case 'ice':
+      // Leaning icicles burst up, with snow round their feet and snowflakes flying off.
+      for (const [dx, h, w, tint] of [[-0.36, 0.6, 0.18, 0x4dd0e1], [0.36, 0.66, 0.18, 0x4dd0e1], [-0.18, 0.95, 0.2, color], [0.19, 0.85, 0.2, color], [0, 1.25, 0.24, 0x80deea]] as const) {
+        g.fillStyle(tint, 0.95).fillPoints([v(dx - w / 2, 0), v(dx * 1.6, -h), v(dx + w / 2, 0)].map((p) => p.scale(s)), true);
+        g.fillStyle(0xffffff, 0.75).fillPoints([v(dx - w * 0.3, 0), v(dx * 1.6, -h), v(dx - w * 0.02, 0)].map((p) => p.scale(s)), true);
+      }
+      for (const [dx, r] of [[-0.42, 0.13], [-0.2, 0.16], [0.04, 0.15], [0.26, 0.16], [0.45, 0.12]] as const) g.fillStyle(0xffffff).fillCircle(dx * s, -r * s * 0.35, r * s);
+      for (let i = 0; i < 8; i++) toss(scene.add.star(0, -s * 0.7, 6, s * 0.025, s * 0.08, i % 2 ? 0xffffff : 0xb2ebf2), Math.cos((i / 8) * Math.PI * 2) * s * 0.6, Math.sin((i / 8) * Math.PI * 2) * s * 0.45);
+      break;
     case 'crystals': {
       const tints = [color, 0xab47bc, 0x29b6f6, 0xffca28];
       for (const [dx, h, w, k] of [[-0.34, 0.6, 0.13, 1], [0.34, 0.65, 0.13, 2], [-0.17, 0.9, 0.15, 3], [0.17, 0.8, 0.15, 1], [0, 1.2, 0.19, 0]] as const) {

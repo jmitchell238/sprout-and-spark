@@ -123,6 +123,10 @@ export const WorldsFileSchema = z.object({
         unlockGiant: z.string().min(1).nullable(),
         /** Screen name -> background picture used there instead. */
         backgrounds: z.record(z.string(), z.string()),
+        /** UI piece name -> the piece used here instead (public/assets/ui). */
+        ui: z.record(z.string(), z.string()),
+        /** The color that shows between the board's tiles. */
+        backing: hexColor,
       }),
     )
     .min(1),

@@ -76,3 +76,20 @@ def components(alpha, min_area=40):
             xs = np.array([p[1] for p in pts])
             found.append((n, len(pts), (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1), (float(xs.mean()), float(ys.mean()))))
     return labels, found
+
+
+def key_magenta(im):
+    """A picture painted on magenta (or already see-through) as RGBA. White creatures survive this."""
+    a = np.asarray(im.convert('RGBA')).astype(float)
+    if a[..., 3].min() < 20:
+        return im.convert('RGBA')
+    # Magenta: red AND blue stand above green. Only near the background, so rosy cheeks stay solid.
+    spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, 255)
+    back = Image.fromarray(((spill > 150) * 255).astype('uint8'), 'L').filter(ImageFilter.MaxFilter(7))
+    spill = np.where(np.asarray(back) > 0, spill, 0)
+    alpha = np.clip(1 - spill / 225, 0, 1)
+    alpha[alpha < 0.15] = 0
+    for c in (0, 2):
+        a[..., c] -= spill
+    rgb = np.clip(a[..., :3] / np.maximum(alpha, 0.15)[..., None], 0, 255)
+    return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')

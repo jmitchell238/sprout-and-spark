@@ -5,6 +5,7 @@
 import type Phaser from 'phaser';
 import { allMonsterDefs } from './anim/monsterDefs';
 import { allArtKeys, artKey, ART_HYBRIDS } from './artKey';
+import { laterGiants, worldArt } from './worldArt';
 
 /** True by default; `?art=0` in the page address turns the painted art off (placeholder shapes only). */
 export const ART_ENABLED: boolean = (() => {
@@ -22,17 +23,43 @@ export function preloadArt(scene: Phaser.Scene): void {
   if (!ART_ENABLED) return;
   const base = `${import.meta.env.BASE_URL}assets/creatures/`;
   scene.load.on('loaderror', () => undefined);
-  for (const key of [...allArtKeys(), ...EXTRA_PROPS]) scene.load.image(PREFIX + key, `${base}${key}.png`);
-  const anim = `${import.meta.env.BASE_URL}assets/anim/`;
-  for (const { id, key } of allMonsterDefs()) {
-    scene.load.atlas(key, `${anim}${id}.png`, `${anim}${id}.json`);
-    // The crystal glow layer (tools/cut-mega-glow.py): half size, same frame layout as the sheet.
-    scene.load.image(`${key}_glow`, `${anim}${id}_glow.png`);
-  }
+  // A later world's own giant waits for preloadWorldArt.
+  const later = new Set(laterGiants());
+  for (const key of [...allArtKeys(), ...EXTRA_PROPS]) if (!later.has(key)) scene.load.image(PREFIX + key, `${base}${key}.png`);
+  for (const def of allMonsterDefs()) if (!later.has(def.id)) loadMonster(scene, def);
   const bg = `${import.meta.env.BASE_URL}assets/bg/`;
   for (const name of BACKGROUNDS) scene.load.image(`bg:${name}`, `${bg}${name}.jpg`);
   const ui = `${import.meta.env.BASE_URL}assets/ui/`;
   for (const name of UI_PIECES) scene.load.image(`ui:${name}`, `${ui}${name}.png`);
+}
+
+function loadMonster(scene: Phaser.Scene, { id, key }: { id: string; key: string }): void {
+  const anim = `${import.meta.env.BASE_URL}assets/anim/`;
+  if (!scene.textures.exists(key)) scene.load.atlas(key, `${anim}${id}.png`, `${anim}${id}.json`);
+  // The crystal glow layer (tools/cut-mega-glow.py): half size, same frame layout as the sheet.
+  if (!scene.textures.exists(`${key}_glow`)) scene.load.image(`${key}_glow`, `${anim}${id}_glow.png`);
+}
+
+/**
+ * Queue the pictures that only `world` uses (see worldArt.ts), for a scene's preload. What is already loaded is skipped,
+ * so after the first time this costs nothing.
+ */
+export function preloadWorldArt(scene: Phaser.Scene, world: number): void {
+  if (!ART_ENABLED) return;
+  const { backgrounds, ui, giants } = worldArt(world);
+  if (backgrounds.length + ui.length + giants.length === 0) return;
+  const root = `${import.meta.env.BASE_URL}assets/`;
+  scene.load.on('loaderror', () => undefined);
+  const image = (key: string, path: string): void => {
+    if (!scene.textures.exists(key)) scene.load.image(key, root + path);
+  };
+  for (const name of backgrounds) image(`bg:${name}`, `bg/${name}.jpg`);
+  for (const name of ui) image(`ui:${name}`, `ui/${name}.png`);
+  for (const id of giants) {
+    image(PREFIX + id, `creatures/${id}.png`);
+    const def = allMonsterDefs().find((d) => d.id === id);
+    if (def) loadMonster(scene, def);
+  }
 }
 
 /** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
@@ -69,7 +96,7 @@ export function sizeUiSlice(slice: Phaser.GameObjects.NineSlice, w: number, h: n
 /** Painted props for the board's book and map buttons (kept apart from the creature key list). */
 const EXTRA_PROPS = ['book', 'map'];
 /** Painted full-screen backgrounds, loaded as `bg:<name>`. */
-const BACKGROUNDS = ['board', 'board_snow', 'map', 'fight', 'title', 'shop'];
+const BACKGROUNDS = ['board', 'map', 'fight', 'title', 'shop'];
 
 /** A painted background cover-fitted to the whole `w` x `h` world (centered, fills both ways), or null when art is off or missing. Re-call `fitBackground` on resize. */
 export function makeBackground(scene: Phaser.Scene, name: string, w: number, h: number): Phaser.GameObjects.Image | null {

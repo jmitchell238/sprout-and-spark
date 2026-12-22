@@ -7,7 +7,7 @@ AND passes that giant's colour test, so bellies, eyes, skin cracks and claws sta
 
 The regions were read off enlarged frames: per action, the four frames laid out 2 x 2 at twice the sheet size.
 
-    python tools/cut-mega-glow.py            writes the six glow files
+    python tools/cut-mega-glow.py            writes every glow file (or only the giants named)
     python tools/cut-mega-glow.py --sparks   also prints where sparks rise from (paste into src/render/megaLook.ts)
 """
 import json
@@ -177,8 +177,36 @@ TESTS = {
     'thumpadon_grove': lambda h, s, v: between(h, 140, 195) & (s > 0.3) & (v > 0.28),
     'thumpadon_mist': lambda h, s, v: between(h, 140, 255) & (((s > 0.36) & (v > 0.5)) | (v > 0.86)),
     'thumpadon_prism': lambda h, s, v: (s > 0.42) & (v > 0.5),
+    'thumpadon_frost': lambda h, s, v: between(h, 165, 206) & (s > 0.22) & (v > 0.68),
 }
-REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM}
+
+
+def back(n, text):
+    """A polygon in the frame's own pixels (398 x 296), moved to its place in the enlarged 2 x 2 layout."""
+    return [[(2 * x + (n % 2) * 398 * 2, 2 * y + (n // 2) * 296 * 2) for x, y in pts(text)]]
+
+
+FROST = {  # the whole row of ice down the back, and the ball on the tail tip: only that side of him, so no belly or eye
+    'idle': [
+        back(0, '0,30 222,30 222,75 190,100 150,200 100,235 0,250'),
+        back(1, '0,30 215,30 215,72 185,100 150,200 100,235 0,250'),
+        back(2, '0,80 62,80 110,140 135,90 165,40 215,28 215,70 190,95 160,170 110,195 40,180 0,150'),
+        back(3, '0,30 218,30 218,72 188,100 150,200 100,235 0,250'),
+    ],
+    'stomp': [
+        back(0, '0,30 194,30 194,70 165,100 130,200 90,240 0,262'),
+        back(1, '60,20 136,20 136,60 128,100 128,190 110,240 60,275 0,280 0,220 80,215 85,100'),
+        back(2, '0,190 60,190 110,110 150,70 215,70 258,110 258,124 200,124 150,128 100,200 60,240 0,255'),
+        back(3, '0,30 212,30 212,68 180,95 145,200 100,240 0,262'),
+    ],
+    'roar': [
+        back(0, '0,150 90,150 130,90 170,70 240,70 262,105 262,124 190,128 130,180 100,215 0,225'),
+        back(1, '0,150 85,150 120,100 150,72 235,72 256,105 256,128 190,130 140,170 100,222 0,225'),
+        back(2, '0,160 80,160 125,110 160,75 235,68 266,95 266,112 210,124 150,170 100,215 0,232'),
+        back(3, '0,155 85,155 125,100 160,75 235,70 262,105 262,126 195,130 140,180 100,215 0,230'),
+    ],
+}
+REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST}
 # How strong the faint parts are (Tidal's fin edge, Mist's wisps).
 FAINT = {'thumpadon_tidal': 0.55, 'thumpadon_mist': 0.3}
 
@@ -256,7 +284,10 @@ def spark_points(mask, origin):
 
 def main():
     sparks = {}
-    for giant, regions in REGIONS.items():
+    # Name giants to do only those.
+    only = [a for a in sys.argv[1:] if a in REGIONS] or list(REGIONS)
+    for giant in only:
+        regions = REGIONS[giant]
         meta = json.loads((ANIM / f'{giant}.json').read_text())
         sheet = Image.open(ANIM / f'{giant}.png').convert('RGBA')
         out = Image.new('RGBA', (sheet.width // 2, sheet.height // 2), (0, 0, 0, 0))

@@ -14,6 +14,16 @@ export function backgroundFor(data: GameData, screen: string): string {
   return worldDef(data).backgrounds[screen] ?? screen;
 }
 
+/** The UI piece a screen uses in this view's world. */
+export function uiFor(data: GameData, piece: string): string {
+  return worldDef(data).ui[piece] ?? piece;
+}
+
+/** The color between the board's tiles in this view's world. */
+export function backingColor(data: GameData): number {
+  return parseInt(worldDef(data).backing.slice(1), 16);
+}
+
 /**
  * The game as `world` sees it. The same object comes back when it already is that world. Elements, creatures, mixes,
  * eggs and giants are cut down to what can exist there, and fight teams swap in the world's elements.
@@ -42,6 +52,9 @@ export function buildView(data: Omit<GameData, 'world' | 'elements' | 'creatures
   const canMake = (kind: string): boolean => here.has(kind) || results.has(kind);
   // A world's element takes the place of the first world's element at the same spot.
   const swap = new Map(worlds[0]!.elements.map((id, i) => [id, order[i]!]));
+  const unlock = def.unlockGiant ?? full.secret.unlock;
+  // The unlock giant comes first: in the book, and in the turns the giant bosses take.
+  const forms = full.secret.forms.filter((f) => canMake(f.a) && canMake(f.b)).sort((x, y) => Number(y.id === unlock) - Number(x.id === unlock));
   return {
     ...data,
     world,
@@ -53,6 +66,6 @@ export function buildView(data: Omit<GameData, 'world' | 'elements' | 'creatures
       ...full.fights,
       fights: full.fights.fights.map((f) => ({ ...f, enemies: f.enemies.map((e) => ({ ...e, element: swap.get(e.element) ?? e.element })) })),
     },
-    secret: { ...full.secret, unlock: def.unlockGiant ?? full.secret.unlock, forms: full.secret.forms.filter((f) => canMake(f.a) && canMake(f.b)) },
+    secret: { ...full.secret, unlock, forms },
   };
 }

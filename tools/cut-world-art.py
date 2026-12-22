@@ -12,29 +12,13 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _cutlib import components  # noqa: E402
+from _cutlib import components, key_magenta as matte  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'creatures')
 SIZE = 256
 SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages']
-
-
-def matte(im):
-    a = np.asarray(im.convert('RGBA')).astype(float)
-    if a[..., 3].min() < 20:
-        return im.convert('RGBA')
-    # Magenta: red AND blue stand above green. Only near the background, so rosy cheeks stay solid.
-    spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, 255)
-    back = Image.fromarray(((spill > 150) * 255).astype('uint8'), 'L').filter(ImageFilter.MaxFilter(7))
-    spill = np.where(np.asarray(back) > 0, spill, 0)
-    alpha = np.clip(1 - spill / 225, 0, 1)
-    alpha[alpha < 0.15] = 0
-    for c in (0, 2):
-        a[..., c] -= spill
-    rgb = np.clip(a[..., :3] / np.maximum(alpha, 0.15)[..., None], 0, 255)
-    return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')
 
 
 def square(piece):

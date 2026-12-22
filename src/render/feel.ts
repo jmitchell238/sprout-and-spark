@@ -1028,7 +1028,7 @@ export function attackTiming(dist: number, instant = false): { windupMs: number;
 
 // ---------------------------------------------------------------- secret monster attacks
 
-export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals';
+export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice';
 
 const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon: 'geyser',
@@ -1037,6 +1037,7 @@ const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon_grove: 'vines',
   thumpadon_mist: 'mist',
   thumpadon_prism: 'crystals',
+  thumpadon_frost: 'ice',
 };
 
 /** How the ground erupts for a secret monster kind. */

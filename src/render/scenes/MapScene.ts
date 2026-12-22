@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
-import { worldView } from '../../data/worlds';
+import { backgroundFor, worldView } from '../../data/worlds';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { enemyTeamFor, giantsUnlocked, isGiantBossLevel, type EnemyTeam } from '../../sim/fight';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { makeBackground, fitBackground } from '../art';
+import { makeBackground, fitBackground, preloadWorldArt } from '../art';
 import { FACE_ART, GOLD, GOLD_EDGE, INK, makeCreatureArt, makeFaceArt, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 import { MAP_TAP_SLOP, clampScroll, mapNodes, mapScrollFor, mapWorldWidth, type MapNode } from '../map';
@@ -42,6 +42,10 @@ export class MapScene extends Phaser.Scene {
     this.saved = data?.save ?? defaultSave();
   }
 
+  preload(): void {
+    preloadWorldArt(this, this.saved.world);
+  }
+
   create(): void {
     setSafe(false);
     audioBus.enterScene('Map');
@@ -52,7 +56,7 @@ export class MapScene extends Phaser.Scene {
     this.press = null;
     this.nodeViews.clear();
     this.background = this.add.rectangle(0, 0, 10, 10, CREAM).setScrollFactor(0);
-    this.paintedBg = makeBackground(this, 'map', this.scale.width, WORLD_H)?.setScrollFactor(0) ?? null;
+    this.paintedBg = makeBackground(this, backgroundFor(this.data_, 'map'), this.scale.width, WORLD_H)?.setScrollFactor(0) ?? null;
     this.hills = this.add.graphics().setScrollFactor(0.4);
     this.content = this.add.container(0, 0);
     this.fixed = this.add.container(0, 0).setScrollFactor(0).setDepth(100);

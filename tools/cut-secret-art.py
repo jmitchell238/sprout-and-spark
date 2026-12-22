@@ -6,6 +6,8 @@ plus the listed pockets of background that the creature closes in (between legs,
 points in the source picture; other enclosed white (belly highlights) stays solid. Speck boxes are areas
 with no white creature parts (trees, leaves), where every small white gap is background.
 
+Frostadon (art/gen/icegiant.png) is painted on magenta, which is keyed out (a white key would eat his snow).
+
 Storm and Mist already carry a real cut-out, so their own matte is kept (tools/_cutlib.load_matte):
 flattening and re-keying them would eat Mist's pale smoke.
 """
@@ -16,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
+from _cutlib import components, key_magenta, key_white, load_flat, load_matte  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
@@ -24,14 +26,16 @@ OUT = os.path.join(ROOT, 'public', 'assets', 'creatures')
 SIZE = 512
 MARGIN = 8
 
-# id -> (source name, white threshold, or None to keep the source's own matte, pocket seeds (x, y),
+# id -> (source name, white threshold, or None to keep the source's own matte, or MAGENTA, pocket seeds (x, y),
 # speck boxes (x0, y0, x1, y1))
+MAGENTA = 'magenta'
 SECRETS = {
     'thumpadon': ('thumpadon_v5', 236, [(875, 890)], [(60, 830, 960, 940)]),
     'thumpadon_tidal': ('thumpadon_tidal', 240, [(576, 813)], []),
     'thumpadon_storm': ('thumpadon_storm', None, [], []),
     'thumpadon_grove': ('thumpadon_grove', 236, [(616, 837), (476, 221), (275, 593)], [(480, 20, 960, 235), (230, 850, 940, 990)]),
     'thumpadon_mist': ('thumpadon_mist', None, [], []),
+    'thumpadon_frost': ('icegiant', MAGENTA, [], []),
     'thumpadon_prism': ('thumpadon_prism', 240, [(622, 886), (376, 777), (445, 703)], [(280, 810, 420, 850)]),
 }
 
@@ -61,7 +65,9 @@ def clear_pockets(im, flat, seeds, boxes):
 
 def cut(key, source, white, seeds, boxes):
     path = os.path.join(GEN, f'{source}.png')
-    if white is None:
+    if white == MAGENTA:
+        im = key_magenta(Image.open(path))
+    elif white is None:
         im = load_matte(path)
     else:
         flat = load_flat(path)
@@ -77,5 +83,6 @@ def cut(key, source, white, seeds, boxes):
 
 
 if __name__ == '__main__':
-    for key, spec in SECRETS.items():
-        cut(key, *spec)
+    # Ids after the script name cut only those.
+    for key in sys.argv[1:] or SECRETS:
+        cut(key, *SECRETS[key])

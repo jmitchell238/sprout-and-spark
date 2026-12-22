@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { today } from '../../platform/today';
 import { setSafe } from '../../platform/update';
 import type { Creature, GameData } from '../../data/schema';
-import { backgroundFor, worldView } from '../../data/worlds';
+import { backgroundFor, backingColor, uiFor, worldView } from '../../data/worlds';
 import {
   canTap,
   createBoard,
@@ -43,7 +43,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, giantsUnlocked, simulateFight, teamStrength, type EnemyTeam } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
-import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
+import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture, preloadWorldArt } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
@@ -336,6 +336,10 @@ export class BoardScene extends Phaser.Scene {
     this.startFight = data?.startFight === true;
     this.shopBuy = data?.shopBuy ?? null;
     this.jarHint = data?.jarHint === true;
+  }
+
+  preload(): void {
+    preloadWorldArt(this, this.saved.world);
   }
 
   create(): void {
@@ -1145,15 +1149,16 @@ export class BoardScene extends Phaser.Scene {
       this.frame.setPosition(this.layout.left + gw / 2, this.layout.top + gh / 2);
       sizeUiSlice(this.frame, gw + 2 * FRAME_PAD, gh + 2 * FRAME_PAD, FRAME_SCALE);
     }
-    if (uiTexture('tile', this)) {
-      // A dark grass backing shows between the rounded tiles.
+    const tileName = uiFor(this.data_, 'tile');
+    if (uiTexture(tileName, this)) {
+      // A dark backing shows between the rounded tiles.
       const gw = size * cols;
       const gh = size * rows;
-      this.slotLayer.add(this.add.rectangle(this.layout.left + gw / 2, this.layout.top + gh / 2, gw + 8, gh + 8, 0x3f6b22));
+      this.slotLayer.add(this.add.rectangle(this.layout.left + gw / 2, this.layout.top + gh / 2, gw + 8, gh + 8, backingColor(this.data_)));
     }
     for (let i = 0; i < cells.length; i++) {
       const { x, y } = cellCenter(this.layout, i);
-      const tile = makeUiImage(this, 'tile', size - 6, size - 6);
+      const tile = makeUiImage(this, tileName, size - 6, size - 6);
       if (tile) this.slotLayer.add(tile.setPosition(x, y));
       else this.slotLayer.add(this.add.rectangle(x, y, size - 12, size - 12, 0xffe0b2).setStrokeStyle(4, 0xffcc80));
       // A zone takes the taps without being drawn.
@@ -1245,7 +1250,7 @@ export class BoardScene extends Phaser.Scene {
     if (mode === 'none') return;
     const r = radius + 12;
     // On the painted grass tiles a solid pale disc looks washed out: elements get only a ring, hybrids a fainter two-tone disc.
-    const painted = uiTexture('tile', this) !== null;
+    const painted = uiTexture(uiFor(this.data_, 'tile'), this) !== null;
     const aLow = painted && colors ? 0.2 : GLOW_ALPHA_LOW;
     const aHigh = painted && colors ? 0.35 : GLOW_ALPHA_HIGH;
     const s = this.glowStamp(r, colors, painted);

@@ -5,7 +5,7 @@ import { backgroundFor, worldView } from '../../data/worlds';
 import type { SaveStore } from '../../save/saveStore';
 import { settingsNow, toggleSetting, type SettingName } from '../../save/settings';
 import { defaultSave, type SaveData } from '../../save/types';
-import { fitBackground, makeBackground, makeUiSlice } from '../art';
+import { fitBackground, makeBackground, makeUiSlice, preloadWorldArt } from '../art';
 import { WORLD_H } from '../feel';
 import { settingsLayout } from '../settings';
 import { CREAM, drawCross, drawFaces, drawNote, drawSlashBadge, drawSpeaker, drawTickBadge, makeIconButton, type IconDraw } from '../ui';
@@ -41,6 +41,10 @@ export class SettingsScene extends Phaser.Scene {
   init(data: SettingsSceneData): void {
     this.from = data?.from === 'Board' ? 'Board' : 'Title';
     this.saved = data?.save ?? defaultSave();
+  }
+
+  preload(): void {
+    if (this.from === 'Board') preloadWorldArt(this, this.saved.world);
   }
 
   create(): void {

@@ -4,7 +4,7 @@ import type { GameData } from '../../data/schema';
 import { backgroundFor, worldView } from '../../data/worlds';
 import { defaultSave, type SaveData } from '../../save/types';
 import { NAME_MAX, bookLayout, bookPages, nextBookWorld, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
-import { ART_ENABLED, creatureTexture, makeBackground, fitBackground } from '../art';
+import { ART_ENABLED, creatureTexture, makeBackground, fitBackground, preloadWorldArt } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, SWORD_ART, colorForKind, makeCreatureArt, makeCrown, makeHeartArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import { WORLD_H } from '../feel';
 import { makeMegaBadge, wornCrown } from '../megaArt';
@@ -64,6 +64,11 @@ export class BookScene extends Phaser.Scene {
 
   init(data: { save?: SaveData }): void {
     this.saved = data?.save ?? defaultSave();
+  }
+
+  preload(): void {
+    // The flip button can turn to any world already reached.
+    for (let world = 2; world <= Math.max(this.saved.world, this.saved.worldsSeen ?? 1); world++) preloadWorldArt(this, world);
   }
 
   create(): void {
