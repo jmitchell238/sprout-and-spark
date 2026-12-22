@@ -33,6 +33,8 @@ export interface SaveData {
   requestsDone: number;
   /** Merges made, counted up to when the last friend arrives. */
   friendMerges: number;
+  /** Fights lost in a row at this fight level: each makes that team a little weaker (data/fightcurve.json). */
+  losses: number;
   /** Big Hatches done over the player's whole life. */
   hatches: number;
   /** The baby giants he got from them (giant ids), oldest first. */
@@ -40,7 +42,7 @@ export interface SaveData {
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, world: 1, worldsSeen: 1, board: null, requests: [null, null, null], requestsDone: 0, friendMerges: 0, hatches: 0, buddies: [] };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, world: 1, worldsSeen: 1, board: null, requests: [null, null, null], requestsDone: 0, friendMerges: 0, losses: 0, hatches: 0, buddies: [] };
 }
 
 const MAX_SIDE = 12;
@@ -161,6 +163,7 @@ export function migrateSave(raw: unknown): SaveData | null {
   if (Array.isArray(raw.requests)) save.requests = [readRequest(raw.requests[0]), readRequest(raw.requests[1]), readRequest(raw.requests[2])];
   save.requestsDone = wholeNumber(raw.requestsDone, 0, 1_000_000_000) ?? 0;
   save.friendMerges = wholeNumber(raw.friendMerges, 0, 9) ?? 0;
+  save.losses = wholeNumber(raw.losses, 0, 1_000) ?? 0;
   save.hatches = wholeNumber(raw.hatches, 0, 1_000_000) ?? 0;
   if (Array.isArray(raw.buddies)) save.buddies = [...new Set(raw.buddies.filter((b): b is string => typeof b === 'string' && /^[a-z0-9_]+$/.test(b)))].slice(0, 20);
   return save;

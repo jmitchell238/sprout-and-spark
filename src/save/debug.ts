@@ -32,7 +32,7 @@ export function giftAgain(save: SaveData): SaveData {
 
 /** Set the fight level (at least 1). */
 export function setFightLevel(save: SaveData, level: number): SaveData {
-  return clean({ ...save, fightLevel: Math.max(1, Math.floor(level)) });
+  return clean({ ...save, fightLevel: Math.max(1, Math.floor(level)), losses: 0 });
 }
 
 /**

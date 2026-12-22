@@ -48,7 +48,7 @@ import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, giantsUnlocked, simulateFight, teamStrength, type EnemyTeam } from '../../sim/fight';
-import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
+import { afterLosses, fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture, preloadWorldArt } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
@@ -359,7 +359,7 @@ export class BoardScene extends Phaser.Scene {
 
   create(): void {
     this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
-    this.rules = rulesFromData(this.data_);
+    this.rules = afterLosses(rulesFromData(this.data_), this.saved.losses);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
     const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
     this.board = this.saved.board ? resizeBoard(this.saved.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);
@@ -1102,7 +1102,8 @@ export class BoardScene extends Phaser.Scene {
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
       const fought = this.saved.fightLevel;
-      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1 };
+      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0 };
+      this.rules = afterLosses(this.rules, 0);
       this.tendFriends({ win: { fightLevel: fought, boss: beaten.boss } });
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
       if (grid.cols !== this.board.cols || grid.rows !== this.board.rows) {
@@ -1114,6 +1115,10 @@ export class BoardScene extends Phaser.Scene {
       this.flyCoins(swordAt.x, swordAt.y, earned);
       return;
     }
+    // The same team is a little weaker next time, so he is never stuck; the tug-of-war shows it.
+    this.saved = { ...this.saved, losses: this.saved.losses + 1 };
+    this.rules = afterLosses(this.rules, this.saved.losses);
+    this.updateTug();
     // Too weak: exactly one free lucky egg. A full board keeps it for the next egg press.
     const gift = giftLuckyEgg(this.board, this.rng, this.best, this.rules);
     if (gift.events.length === 0) {

@@ -9,7 +9,10 @@ import { FightsFileSchema } from '../src/data/schema';
 import originalFights from '../data/fights.original.json';
 
 const data = loadGameData();
-const realRules = rulesFromData(data);
+// The hand-made teams and the endless rule on their own: the curve that sets the strength in the game is laid over them and
+// has its own tests (fight-curve.test.ts).
+const inGame = rulesFromData(data);
+const realRules: FightRules = { ...inGame, fight: { ...inGame.fight, curve: undefined } };
 /** The pre-board-battle fight levels (1-4 enemies each); the sim tests below were written against them. */
 const rules: FightRules = { ...realRules, fight: { ...realRules.fight, levels: originalFights.fights } };
 const maxTicks = Math.round(rules.fight.fightSeconds / TICK_SECONDS);

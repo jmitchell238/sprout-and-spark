@@ -38,6 +38,7 @@ export function bigHatch(save: SaveData, data: GameData): SaveData | null {
     board: createBoard(cols, rows),
     best: {},
     fightLevel: 1,
+    losses: 0,
     coins: 0,
     requests: [null, null, null],
   };

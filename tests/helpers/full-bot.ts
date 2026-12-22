@@ -109,6 +109,13 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
       return;
     }
     const spare = cells.map((c, i) => ({ c: c!, i })).filter((q) => !q.c.champion && !isSecret(q.c.kind, rules)).sort((p, q) => p.c.level - q.c.level)[0];
+    // Too many champions leave no room to grow: those the giant does not need go first.
+    const crowns = cells.map((c, i) => ({ c: c!, i })).filter((q) => q.c.champion);
+    const needless = crowns.find((q) => (q.c.kind !== unlock.a && q.c.kind !== unlock.b) || champion(q.c.kind) !== q.i);
+    if (needless && crowns.length > cells.length / 2) {
+      apply(sell(save.board!, needless.i, rules));
+      return;
+    }
     const extra = spare ?? cells.map((c, i) => ({ c: c!, i })).find((q) => q.c.champion && q.c.kind !== unlock.a && q.c.kind !== unlock.b) ?? { i: 0 };
     apply(sell(save.board!, extra.i, rules));
   };

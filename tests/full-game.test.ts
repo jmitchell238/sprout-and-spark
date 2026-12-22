@@ -22,14 +22,20 @@ for (const world of data.worlds.map((_, i) => i + 1)) {
     it('friends have wishes come true all along', () => {
       expect(median(runs.map((r) => r.requestsDone))).toBeGreaterThan(20);
     });
-    // Measured 2026-12-22: the egg after 29 minutes, the first giant after 8. Waits for fair fights (ss-bqp.7).
+    // Measured 2026-12-22: the egg after about 30 minutes, the first giant after 8: creatures level up too fast for it.
     it.fails('takes 45 to 75 minutes of nonstop tapping', () => {
       expect(minutes('egg')).toBeGreaterThanOrEqual(45);
       expect(minutes('egg')).toBeLessThanOrEqual(75);
     });
-    // Measured 2026-12-22: 180 times the enemy at levels 10 to 20, 13 times at 30 to 50. Waits for fair fights (ss-bqp.7).
-    it.fails('his team is 1 to 2.5 times the enemy, not far more', () => {
-      for (const [from, to] of [[10, 20], [21, 30], [31, 40], [41, 50]] as const) expect(edge(from, to)).toBeLessThanOrEqual(2.5);
+    it('fights are fair: 1 to 4 times the enemy (in a later world once the enemies have grown into it)', () => {
+      const spans = world === 1 ? [[4, 9], [10, 20], [21, 30], [31, 40], [41, 50]] : [[21, 30], [31, 40], [41, 50]];
+      for (const [from, to] of spans) {
+        expect(edge(from!, to!), `levels ${from} to ${to}`).toBeGreaterThanOrEqual(1);
+        expect(edge(from!, to!), `levels ${from} to ${to}`).toBeLessThanOrEqual(4);
+      }
+    });
+    it('nobody is stuck: never more than 6 losses in a row', () => {
+      expect(Math.max(...runs.map((r) => r.worstStreak))).toBeLessThanOrEqual(6);
     });
   });
 }

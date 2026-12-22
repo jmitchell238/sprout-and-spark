@@ -13,7 +13,7 @@ const data = loadGameData();
 const board = createBoard(5, 5);
 board.cells[0] = { kind: 'thumpadon', level: 10, mega: 8 };
 const ready: SaveData = {
-  ...defaultSave(), fightLevel: 64, stars: 63, coins: 9000, luckyEggs: 4, lastGift: '2026-12-22', champions: ['fire', 'lava'], mega: { thumpadon: 8 },
+  ...defaultSave(), losses: 2, fightLevel: 64, stars: 63, coins: 9000, luckyEggs: 4, lastGift: '2026-12-22', champions: ['fire', 'lava'], mega: { thumpadon: 8 },
   best: { fire: 10, water: 9 }, found: ['fire:1', 'fire:10', 'thumpadon:10'], board, requestsDone: 12, friendMerges: 9,
   requests: [{ type: 'win', kind: '', level: 0, count: 1, progress: 1, face: 'fire:1' }, null, null],
 };
@@ -39,7 +39,7 @@ describe('the Big Hatch', () => {
   const after = bigHatch(ready, data)!;
   it('keeps what he collected and starts the rest again in the next world', () => {
     for (const key of ['found', 'champions', 'mega', 'stars', 'luckyEggs', 'lastGift', 'requestsDone', 'friendMerges'] as const) expect(after[key]).toEqual(ready[key]);
-    expect(after).toMatchObject({ world: 2, worldsSeen: 2, hatches: 1, buddies: ['thumpadon'], best: {}, fightLevel: 1, coins: 0, requests: [null, null, null] });
+    expect(after).toMatchObject({ world: 2, worldsSeen: 2, hatches: 1, buddies: ['thumpadon'], best: {}, fightLevel: 1, losses: 0, coins: 0, requests: [null, null, null] });
     expect(after.board).toEqual(createBoard(4, 4));
     expect(migrateSave(JSON.parse(JSON.stringify(after)))).toEqual(after);
   });
@@ -47,11 +47,12 @@ describe('the Big Hatch', () => {
     expect(bigHatch(after, data)).toBeNull();
     expect(bigHatch(defaultSave(), data)).toBeNull();
   });
-  it('makes him twice as strong, with a bigger first board and closer eggs; the enemies are the same', () => {
+  it('makes him twice as strong, with a bigger first board and closer eggs; the enemies grow into it', () => {
     const [meadow, snow] = [rulesFromData(data), rulesFromData(data, 2)];
     expect(pieceFightPower({ kind: 'water', level: 5 }, snow)).toBe(2 * pieceFightPower({ kind: 'water', level: 5 }, meadow));
     expect(pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, snow)).toBe(2 * pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, meadow));
-    expect(enemyStrength(35, snow)).toBeCloseTo(enemyStrength(35, meadow));
+    expect(enemyStrength(35, snow)).toBeCloseTo(2 * enemyStrength(35, meadow));
+    expect(enemyStrength(5, snow)).toBeCloseTo(1.25 * enemyStrength(5, meadow));
     expect(eggLevel('water', { water: 6 }, snow, false)).toBe(5);
     expect(eggLevel('water', { water: 6 }, meadow, false)).toBe(4);
     const view = worldView(data, 2);

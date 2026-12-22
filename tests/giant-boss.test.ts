@@ -3,7 +3,7 @@ import { loadGameData } from '../src/data/load';
 import { SecretFileSchema, type GameData } from '../src/data/schema';
 import { crossCheck } from '../src/data/validators';
 import { createBoard, type Board, type Piece } from '../src/sim/board';
-import { TICK_SECONDS, creaturePower, enemyStrength, enemyTeamFor, giantBossKind, giantsUnlocked, isGiantBossLevel, nextGiantBossLevel, simulateFight, type FightEvent } from '../src/sim/fight';
+import { TICK_SECONDS, creaturePower, curveTarget, enemyStrength, enemyTeamFor, giantBossKind, giantsUnlocked, isGiantBossLevel, nextGiantBossLevel, simulateFight, type FightEvent } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
 import { fightCoins, rulesFromData } from '../src/sim/rules';
 import { giantBossLayout } from '../src/render/feel';
@@ -18,20 +18,16 @@ const secret = data.secret;
 const clone = (): GameData => structuredClone(data);
 const TURNS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism'];
 
-/** What a normal (non-boss) endless level has there, worked out from the fight data. */
+/** What a normal (non-boss) endless level has there, from the curve. */
 function normalPower(level: number): number {
-  const fights = data.fights.fights;
-  let anchor = fights.length - 1;
-  while (fights[anchor]!.boss) anchor--;
-  const total = enemyStrength(anchor + 1, rules);
-  return total * (1 + data.fights.endless.growthPerLevel * (level - (anchor + 1)));
+  return curveTarget(level, rules)!;
 }
 
 const boardOf = (n: number, piece: Piece): Board => ({ ...createBoard(n, 1), cells: Array.from({ length: n }, () => ({ ...piece })) });
 
 describe('giant boss data', () => {
   it('holds the numbers', () => {
-    expect(secret.bosses).toEqual({ every: 10, from: 40, strength: 3, coins: 3 });
+    expect(secret.bosses).toEqual({ every: 10, from: 40, strength: 1.5, coins: 3 });
     expect(rules.secret?.bosses).toEqual(secret.bosses);
   });
   it.each([
@@ -101,19 +97,21 @@ describe('the giant boss team', () => {
     expect(enemyTeamFor(l, rules, true).giant).toBeUndefined();
     expect(enemyTeamFor(l, rules, true).enemies.length).toBeGreaterThan(1);
   });
-  it.each([40, 50, 60, 70, 80, 90, 100, 200])('level %i is one wild giant alone at three times a normal level', (l) => {
+  it.each([40, 50, 60, 70, 80, 90, 100, 200])('level %i is one wild giant alone at one and a half times a normal level', (l) => {
     const team = enemyTeamFor(l, rules, true);
     expect(team.boss).toBe(true);
     expect(team.giant).toBe(true);
     expect(team.enemies).toHaveLength(1);
     const giant = team.enemies[0]!;
     expect(giant).toMatchObject({ kind: giantBossKind(l, rules), level: secret.level, boss: true });
-    expect(giant.power).toBeCloseTo(3 * normalPower(l));
-    expect(enemyStrength(l, rules, true)).toBeCloseTo(3 * normalPower(l));
+    expect(giant.power).toBeCloseTo(1.5 * normalPower(l));
+    expect(enemyStrength(l, rules, true)).toBeCloseTo(1.5 * normalPower(l));
   });
   it('does not use the boss multiplier, even on every-10th levels', () => {
-    expect(enemyStrength(100, rules, true)).toBeCloseTo(3 * normalPower(100));
-    expect(enemyStrength(100, rules, true)).not.toBeCloseTo(enemyStrength(100, rules));
+    expect(enemyStrength(100, rules, true)).toBeCloseTo(1.5 * normalPower(100));
+    const other = { ...rules, fight: { ...rules.fight, curve: { ...rules.fight.curve!, boss: 9 } } };
+    expect(enemyStrength(100, other, true)).toBe(enemyStrength(100, rules, true));
+    expect(enemyStrength(100, other)).not.toBeCloseTo(enemyStrength(100, rules));
   });
   it('wears an honest Mega level: from his power, rounded and clamped, omitted at 0', () => {
     let clampedLow = false;

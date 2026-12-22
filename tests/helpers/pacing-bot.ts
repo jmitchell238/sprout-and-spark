@@ -24,7 +24,7 @@ import {
 import { simulateFight } from '../../src/sim/fight';
 import { mulberry32 } from '../../src/sim/rng';
 import { loadGameData } from '../../src/data/load';
-import { rulesFromData, type FightRules } from '../../src/sim/rules';
+import { afterLosses, rulesFromData, type FightRules } from '../../src/sim/rules';
 
 /** Seconds a child needs per tap (starter - James to approve). */
 export const SECONDS_PER_TAP = 1.0;
@@ -79,6 +79,7 @@ export function runBot(seed: number, ctx = createPacingContext(), opts: BotOptio
   let board: Board = createBoard(grid.cols, grid.rows);
   let best: BestLevels = {};
   let pendingLucky = 0;
+  let losses = 0;
   let taps = 0;
   let fights = 0;
   let reveals = 0;
@@ -165,14 +166,16 @@ export function runBot(seed: number, ctx = createPacingContext(), opts: BotOptio
     if (sinceFightCheck >= FIGHT_EVERY_TAPS && full >= FIGHT_MIN_FILL * board.cells.length) {
       sinceFightCheck = 0;
       fights++;
-      const res = simulateFight(board, fightLevel, rng, rules);
+      const res = simulateFight(board, fightLevel, rng, afterLosses(rules, losses));
       if (res.result === 'win') {
         fightLevel++;
+        losses = 0;
         const g = gridForFightLevel(data.board.start, data.board.growth, fightLevel);
         board = resizeBoard(board, g.cols, g.rows);
         if (run.fightLevelAt[fightLevel] === undefined) run.fightLevelAt[fightLevel] = now();
         markNew();
       } else {
+        losses++;
         const r = giftLuckyEgg(board, rng, best, rules);
         if (r.events.length === 0) pendingLucky++;
         apply(r);

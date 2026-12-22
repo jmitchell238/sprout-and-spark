@@ -1,7 +1,8 @@
 /**
  * Characterization of world 1 (Meadow), captured BEFORE worlds were added: the same numbers, the same rng use, the same
  * enemy teams, fights, shop lists and book pages. If a hash changes, world 1 changed. Update a value only for a change
- * to world 1 that was asked for.
+ * to world 1 that was asked for. 2026-12-22: the pacing bot, enemy teams and fights changed with the enemy strength curve
+ * (James: "Go for it").
  */
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
@@ -49,12 +50,12 @@ describe('world 1 is unchanged', () => {
   it('pacing bot, 20 seeds', () => {
     const ctx = createPacingContext();
     const runs = Array.from({ length: 20 }, (_, i) => runBot(i + 1, ctx, { maxTaps: 3000 }));
-    expect(hash(runs)).toBe('5e718f72');
+    expect(hash(runs)).toBe('18290e3f');
   });
 
   it('enemy teams, levels 1 to 200, with and without giant bosses', () => {
     const teams = Array.from({ length: 200 }, (_, i) => [enemyTeamFor(i + 1, rules, false), enemyTeamFor(i + 1, rules, true)]);
-    expect(hash(teams)).toBe('10c85f2a');
+    expect(hash(teams)).toBe('efc42fe0');
   });
 
   it('fights and team strength', () => {
@@ -63,7 +64,7 @@ describe('world 1 is unchanged', () => {
       const rng = mulberry32(1000 + i);
       return [teamStrength(board, rules), simulateFight(board, 1 + i * 3, rng, rules, i % 2 === 0), rng()];
     });
-    expect(hash(out)).toBe('b02c4890');
+    expect(hash(out)).toBe('9a45778a');
   });
 
   it('eggs, gift eggs and rescue', () => {
