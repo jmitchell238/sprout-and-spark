@@ -28,7 +28,7 @@ to do once he has them. The giants are our own original characters and keep thei
 ## Update 2: giant bosses
 - Every 25th fight level (50, 75, 100 ...; 25 is hand-made and stays) one wild giant stands alone, very large, in a
   darker "wild" tint. The six giants take turns. Levels that are also every-10th bosses become giant bosses.
-- He attacks everybody at once with his own eruption. Strength 2x a normal level there, to be checked with the bot.
+- He attacks everybody at once with his own eruption. Strength 3x a normal level there (raised from 2x, James 2026-12-21: the bot never lost).
 - A win pays three times a normal boss. Losing still gives a free lucky egg.
 - He must not give the secret away: until the player has found Thumpadon, those levels stay ordinary fights.
 

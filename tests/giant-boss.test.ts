@@ -31,7 +31,7 @@ const boardOf = (n: number, piece: Piece): Board => ({ ...createBoard(n, 1), cel
 
 describe('giant boss data', () => {
   it('holds the numbers', () => {
-    expect(secret.bosses).toEqual({ every: 25, from: 50, strength: 2, coins: 3 });
+    expect(secret.bosses).toEqual({ every: 25, from: 50, strength: 3, coins: 3 });
     expect(rules.secret?.bosses).toEqual(secret.bosses);
   });
   it.each([
@@ -101,18 +101,18 @@ describe('the giant boss team', () => {
     expect(enemyTeamFor(l, rules, true).giant).toBeUndefined();
     expect(enemyTeamFor(l, rules, true).enemies.length).toBeGreaterThan(1);
   });
-  it.each([50, 75, 100, 125, 150, 175, 200])('level %i is one wild giant alone at twice a normal level', (l) => {
+  it.each([50, 75, 100, 125, 150, 175, 200])('level %i is one wild giant alone at three times a normal level', (l) => {
     const team = enemyTeamFor(l, rules, true);
     expect(team.boss).toBe(true);
     expect(team.giant).toBe(true);
     expect(team.enemies).toHaveLength(1);
     const giant = team.enemies[0]!;
     expect(giant).toMatchObject({ kind: giantBossKind(l, rules), level: secret.level, boss: true });
-    expect(giant.power).toBeCloseTo(2 * normalPower(l));
-    expect(enemyStrength(l, rules, true)).toBeCloseTo(2 * normalPower(l));
+    expect(giant.power).toBeCloseTo(3 * normalPower(l));
+    expect(enemyStrength(l, rules, true)).toBeCloseTo(3 * normalPower(l));
   });
   it('does not use the boss multiplier, even on every-10th levels', () => {
-    expect(enemyStrength(100, rules, true)).toBeCloseTo(2 * normalPower(100));
+    expect(enemyStrength(100, rules, true)).toBeCloseTo(3 * normalPower(100));
     expect(enemyStrength(100, rules, true)).not.toBeCloseTo(enemyStrength(100, rules));
   });
   it('wears an honest Mega level: from his power, rounded and clamped, omitted at 0', () => {
