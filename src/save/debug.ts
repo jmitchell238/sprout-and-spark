@@ -2,7 +2,9 @@ import type { GameData } from '../data/schema';
 import { bookPages } from '../render/book';
 import { createBoard, gridForFightLevel, resizeBoard } from '../sim/board';
 import { nextGiantBossLevel } from '../sim/fight';
+import { mulberry32 } from '../sim/rng';
 import { rulesFromData } from '../sim/rules';
+import { finishRequests, MAX_FRIEND_MERGES, updateFriends } from './friends';
 import { defaultSave, migrateSave, type SaveData } from './types';
 
 /**
@@ -98,6 +100,12 @@ export function giantBossTest(save: SaveData, data: GameData): SaveData {
   const key = `${data.secret.unlock}:${data.secret.level}`;
   const found = save.found.includes(key) ? save.found : [...save.found, key];
   return clean({ ...save, fightLevel: nextGiantBossLevel(save.fightLevel, rules), found });
+}
+
+/** All three friends are here and every one of their requests is finished, ready to collect. */
+export function finishAllRequests(save: SaveData, data: GameData): SaveData {
+  const here = updateFriends({ ...save, friendMerges: MAX_FRIEND_MERGES }, mulberry32(1), rulesFromData(data)).save;
+  return clean({ ...here, requests: finishRequests(here.requests) });
 }
 
 /** A brand new save (the player keeps their face and slot). */

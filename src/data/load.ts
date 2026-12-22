@@ -6,6 +6,7 @@ import elementsJson from '../../data/elements.json';
 import fightsJson from '../../data/fights.json';
 import journalJson from '../../data/journal.json';
 import mixesJson from '../../data/mixes.json';
+import requestsJson from '../../data/requests.json';
 import secretJson from '../../data/secret.json';
 import shopJson from '../../data/shop.json';
 import {
@@ -17,6 +18,7 @@ import {
   FightsFileSchema,
   JournalFileSchema,
   MixesFileSchema,
+  RequestsFileSchema,
   SecretFileSchema,
   ShopFileSchema,
   type GameData,
@@ -36,6 +38,7 @@ export function loadGameData(): GameData {
     shop: ShopFileSchema.parse(shopJson),
     secret: SecretFileSchema.parse(secretJson),
     journal: JournalFileSchema.parse(journalJson),
+    requests: RequestsFileSchema.parse(requestsJson),
   };
   const problems = crossCheck(data);
   if (problems.length > 0) throw new Error(`Game data is inconsistent:\n- ${problems.join('\n- ')}`);

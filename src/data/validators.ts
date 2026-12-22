@@ -94,6 +94,11 @@ export function crossCheck(data: GameData): string[] {
   // Giant bosses live on the endless levels only (their strength is worked out from the endless curve).
   if (secret.bosses.from <= fights.fights.length) problems.push(`giant bosses must start after the ${fights.fights.length} hand-made fights`);
 
+  // Friends arrive one after another, and the big request's thresholds are real levels.
+  const { merges, big } = data.requests;
+  if (merges.some((n, i) => i > 0 && n < merges[i - 1]!)) problems.push('friends arrive out of order');
+  if (big.championFrom > maxLevel) problems.push(`requests ask champions from level ${big.championFrom}, above max ${maxLevel}`);
+
   // Eggs.
   for (const e of Object.keys(eggs.elementWeights)) if (!elementIds.has(e)) problems.push(`egg weight for unknown element ${e}`);
   if (![...elementIds].some((e) => (eggs.elementWeights[e] ?? 0) > 0)) problems.push('no element can hatch from an egg');

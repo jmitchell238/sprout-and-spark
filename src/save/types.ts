@@ -1,4 +1,5 @@
 import type { BestLevels, Board, Cell, Piece } from '../sim/board';
+import { REQUEST_TYPES, type Request, type RequestSlots } from '../sim/requests';
 
 export const SAVE_VERSION = 1;
 
@@ -22,10 +23,16 @@ export interface SaveData {
   /** Best Mega level reached per giant kind, for the book's stars. */
   mega: Record<string, number>;
   board: Board | null;
+  /** The friends' requests: easy, medium, big. A slot is null until that friend has arrived. */
+  requests: RequestSlots;
+  /** Requests collected over the player's whole life. */
+  requestsDone: number;
+  /** Merges made, counted up to when the last friend arrives. */
+  friendMerges: number;
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, board: null };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, board: null, requests: [null, null, null], requestsDone: 0, friendMerges: 0 };
 }
 
 const MAX_SIDE = 12;
@@ -86,6 +93,18 @@ export function readBoard(value: unknown): Board | null {
   return { cols, rows, cells };
 }
 
+/** A stored request, or null when it does not make sense (a fresh one takes its place). */
+function readRequest(value: unknown): Request | null {
+  if (!isRecord(value)) return null;
+  const type = REQUEST_TYPES.find((t) => t === value.type);
+  const level = wholeNumber(value.level, 0, 1_000_000);
+  const count = wholeNumber(value.count, 1, 99);
+  const progress = wholeNumber(value.progress, 0, 999);
+  if (!type || typeof value.kind !== 'string' || !/^[a-z0-9_]*$/.test(value.kind) || level === null || count === null || progress === null) return null;
+  const face = typeof value.face === 'string' && /^[a-z0-9_]+:\d+$/.test(value.face) ? value.face : '';
+  return { type, kind: value.kind, level, count, progress: Math.min(progress, count), face };
+}
+
 /**
  * Turn anything that was stored into a complete save: missing or broken fields get their defaults, so older or
  * partial saves still load. Returns null only when the value is not an object at all.
@@ -125,5 +144,8 @@ export function migrateSave(raw: unknown): SaveData | null {
   save.luckyEggs = wholeNumber(raw.luckyEggs, 0, 1_000_000) ?? 0;
   save.lastGift = readDate(raw.lastGift);
   save.board = readBoard(raw.board);
+  if (Array.isArray(raw.requests)) save.requests = [readRequest(raw.requests[0]), readRequest(raw.requests[1]), readRequest(raw.requests[2])];
+  save.requestsDone = wholeNumber(raw.requestsDone, 0, 1_000_000_000) ?? 0;
+  save.friendMerges = wholeNumber(raw.friendMerges, 0, 9) ?? 0;
   return save;
 }

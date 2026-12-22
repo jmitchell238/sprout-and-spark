@@ -1,0 +1,7 @@
+{
+  "_note": "starter - James to approve. Friends ask: three requests (easy, medium, big). Coins are counted in wins at his fight level.",
+  "merges": [3, 6, 9],
+  "easy": { "levelsAboveEgg": 1, "wins": 1, "winCoins": 1, "luckyEggs": 0 },
+  "medium": { "levelsAboveBest": 1, "wins": 3, "winCoins": 1, "luckyEggs": 1 },
+  "big": { "championFrom": 8, "topWithin": 2, "winCoins": 5, "luckyEggs": 3 }
+}

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { eruptionStyle, secretAttackTiming } from '../src/render/feel';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
-import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, projectileStyle, attackTiming, ATTACK_IMPACT_MAX_MS, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, PROJECTILE_SCALE, PROJECTILE_MIN_D, projectileSize, shortNumber, tugShare, tugLayout, TUG_TEXT_W, TUG_TEXT_H, RIBBON_RIGHT, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
+import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, FRAME_PAD, RIBBON_Y, RIBBON_PICTURE_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, projectileStyle, attackTiming, ATTACK_IMPACT_MAX_MS, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, PROJECTILE_SCALE, PROJECTILE_MIN_D, projectileSize, shortNumber, tugShare, tugLayout, TUG_TEXT_W, TUG_TEXT_H, RIBBON_RIGHT, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
 
 const box = { left: 80, top: 300, maxW: 1000, maxH: 800, cellMax: 200 };
 
@@ -274,8 +274,8 @@ describe('boardLayout coin counter and jar', () => {
 describe('boardLayout size', () => {
   it('4x3 cells fill the height on wide worlds and are width-limited at 1600', () => {
     expect(boardLayout(2597, 4, 3).grid.cell).toBe(300);
-    // The coin jar column costs a little width on narrow worlds.
-    expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(225);
+    // The coin jar column and the friends' strip cost some width on narrow worlds.
+    expect(boardLayout(1600, 4, 3).grid.cell).toBeGreaterThanOrEqual(200);
     expect(boardLayout(1600, 5, 5).grid.cell).toBeGreaterThanOrEqual(110);
     // The egg shares the right column with the sword and its nest, so it is shorter than the old 450.
     expect(boardLayout(2597, 4, 3).egg.h).toBe(377);
@@ -933,5 +933,35 @@ describe('the 6x6 and 7x7 boards at 4:3, 16:10 and 19.5:9', () => {
     for (let tick = 1; tick <= 20; tick++) for (let i = 0; i < 49; i++) for (const side of ['player', 'enemy'] as const) events.push({ type: 'hit', tick, side, from: i, to: i, damage: 1, strong: false });
     expect(fightTimeline(events, 20).totalMs).toBeLessThanOrEqual(10000);
     expect(hatchTimings(49).at(-1)!.end).toBeLessThan(1500);
+  });
+});
+
+describe('boardLayout friends strip', () => {
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+  it('has three big friends left of the frame, clear of everything, at every width and grid', () => {
+    const problems: string[] = [];
+    for (let w = 1600; w <= 2800; w += 1) {
+      for (let cols = 4; cols <= 7; cols++) {
+        for (let rows = Math.max(3, cols - 1); rows <= 7; rows++) {
+          const l = boardLayout(w, cols, rows);
+          const g = l.grid;
+          const name = `${w} ${cols}x${rows}`;
+          if (l.friends.length !== 3) problems.push(`${name} ${l.friends.length} friends`);
+          if (g.cell < 110) problems.push(`${name} cell ${g.cell}`);
+          const frame: Rect = { x: g.left + (g.cell * cols) / 2, y: g.top + (g.cell * rows) / 2, w: g.cell * cols + 2 * FRAME_PAD, h: g.cell * rows + 2 * FRAME_PAD };
+          const ribbon: Rect = { x: RIBBON_RIGHT / 2, y: RIBBON_Y, w: RIBBON_RIGHT, h: RIBBON_PICTURE_H };
+          l.friends.forEach((f, i) => {
+            if (f.w < 160 || f.w > 180 || f.h < 150) problems.push(`${name} friend ${f.w}x${f.h}`);
+            if (f.x - f.w / 2 < 8 || f.x + f.w / 2 > frame.x - frame.w / 2 || f.y + f.h / 2 > WORLD_H - 60) problems.push(`${name} friend ${i} off at ${f.x},${f.y}`);
+            const others = { frame, ribbon, egg: l.egg, nest: l.nest, sword: l.sword, pot: l.jar, stall: l.shop, gear: l.gear, gift: l.gift, shelf: l.tug.shelf };
+            for (const [key, o] of Object.entries(others)) if (overlap(f, o)) problems.push(`${name} friend ${i} covers ${key}`);
+            if (i > 0 && overlap(f, l.friends[i - 1]!)) problems.push(`${name} friends ${i} overlap`);
+          });
+          if (l.jar.x + l.jar.w / 2 > w) problems.push(`${name} pot off`);
+        }
+      }
+    }
+    expect(problems.slice(0, 20)).toEqual([]);
   });
 });

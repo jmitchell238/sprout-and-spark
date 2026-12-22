@@ -37,6 +37,10 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
+import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
+import { isDone, requestReward, type Action } from '../../sim/requests';
+import { buildFriendCard, FriendStrip } from '../friends';
+import { wishPicture, wishRecipe } from '../friendModel';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
@@ -312,6 +316,10 @@ export class BoardScene extends Phaser.Scene {
   /** Creatures this action found for the first time; shown once the board animation has landed. */
   private pendingReveal: FoundCreature[] = [];
   private views = new Map<number, PieceView>();
+  /** The friends who ask, left of the board, and the card over everything when one is opened. */
+  private friends!: FriendStrip;
+  private cardLayer!: Phaser.GameObjects.Container;
+  private cardSlot: number | null = null;
   private drag: DragState | null = null;
   /** True while a merge, hatch or snap-back animation is still running. */
   private busyNow = false;
@@ -381,6 +389,9 @@ export class BoardScene extends Phaser.Scene {
     this.coinShown = this.saved.coins;
     this.slotLayer = this.add.container(0, 0);
     this.makeJar();
+    this.friends = new FriendStrip(this, (slot) => this.onFriend(slot));
+    this.cardLayer = this.add.container(0, 0).setDepth(1100);
+    this.cardSlot = null;
     this.pieceLayer = this.add.container(0, 0);
     this.fxLayer = this.add.container(0, 0);
     this.hitLayer = this.add.container(0, 0);
@@ -402,6 +413,8 @@ export class BoardScene extends Phaser.Scene {
     this.makeGift();
     this.placeFixtures();
     this.buildGrid();
+    // Friends for a save that is ready for them, and new wishes for any that can no longer come true.
+    if (this.tendFriends()) this.persist();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onCancel(p));
@@ -455,6 +468,7 @@ export class BoardScene extends Phaser.Scene {
     const w = this.scale.width;
     const l = boardLayout(w, this.board.cols, this.board.rows);
     this.background.setPosition(w / 2, WORLD_HEIGHT / 2).setSize(w, WORLD_HEIGHT);
+    this.friends.place(l.friends);
     if (this.paintedBg) fitBackground(this.paintedBg, w, WORLD_HEIGHT);
     this.starIcon.setPosition(l.starX, l.starY);
     if (this.ribbon) {
@@ -525,6 +539,7 @@ export class BoardScene extends Phaser.Scene {
   /** The screen shape changed (turned sideways, window resized): lay everything out again without losing the board. */
   private onResize(): void {
     this.settle(true);
+    this.closeFriendCard();
     this.placeFixtures();
     this.buildGrid();
     this.reconcile();
@@ -809,6 +824,91 @@ export class BoardScene extends Phaser.Scene {
     return Math.abs(x - j.x) <= j.w / 2 + JAR_DROP_PAD && Math.abs(y - j.y) <= j.h / 2 + JAR_DROP_PAD;
   }
 
+  // ---------------------------------------------------------------- friends
+
+  /**
+   * Count an action for the friends, bring in new ones and replace wishes that cannot come true, then show it. The save in
+   * memory holds the result; the caller persists it. True when anything changed.
+   */
+  private tendFriends(action: Action = {}): boolean {
+    const now: SaveData = { ...this.saved, best: this.best, found: [...this.found], board: this.board };
+    const { save, fresh } = updateFriends(now, this.rng, this.rules, action);
+    const changed = save !== now;
+    if (changed) this.saved = save;
+    this.showFriends(fresh);
+    return changed;
+  }
+
+  private showFriends(enter: readonly number[] = []): void {
+    this.friends.sync({ requests: this.saved.requests, rules: this.rules, giants: this.secretUnlocked() }, enter);
+  }
+
+  /** A tap on a friend: collect what he owes, or open his card. */
+  private onFriend(slot: number): void {
+    const r = this.saved.requests[slot];
+    if (!r || this.drag || this.leaving || this.cardSlot !== null || !this.friends.isHere(slot)) return;
+    this.settle();
+    if (isDone(r)) {
+      this.collect(slot);
+      return;
+    }
+    audioBus.play('page');
+    this.openFriendCard(slot, true);
+  }
+
+  /** The reward and the friend's next wish go into one save first; the flying coins and eggs are only the show. */
+  private collect(slot: number): void {
+    const out = collectFriend({ ...this.saved, best: this.best, found: [...this.found], board: this.board }, slot, this.rng, this.rules);
+    if (!out) return;
+    this.saved = out.save;
+    this.persist();
+    void this.store?.flush();
+    const at = this.friends.bubbleAt(slot);
+    audioBus.play(out.reward.luckyEggs > 1 ? 'champion' : 'lucky');
+    this.sparkleBurst(at.x, at.y, 180, this.giftFx);
+    this.flyCoins(at.x, at.y, out.reward.coins);
+    for (let i = 0; i < out.reward.luckyEggs; i++) this.flyEggToNest(at, 90, 200 + i * 220);
+    this.showFriends([slot]);
+  }
+
+  private openFriendCard(slot: number, pop: boolean): void {
+    const r = this.saved.requests[slot];
+    this.closeFriendCard();
+    if (!r) return;
+    this.cardSlot = slot;
+    buildFriendCard(this, this.cardLayer, {
+      request: r,
+      slot,
+      wish: wishPicture(r, this.rules, this.secretUnlocked()),
+      recipe: wishRecipe(r, this.best, this.rules),
+      reward: requestReward(slot, this.saved.fightLevel, this.rules),
+      pop,
+      onClose: () => {
+        if (this.cardSlot === null) return;
+        audioBus.play('button');
+        this.closeFriendCard();
+      },
+      onSwap: () => this.swapWish(slot),
+    });
+  }
+
+  private swapWish(slot: number): void {
+    if (this.cardSlot !== slot) return;
+    const next = swapFriend({ ...this.saved, best: this.best, found: [...this.found], board: this.board }, slot, this.rng, this.rules);
+    if (!next) return;
+    this.saved = next;
+    this.persist();
+    audioBus.play('page');
+    this.showFriends([slot]);
+    this.openFriendCard(slot, true);
+  }
+
+  private closeFriendCard(): void {
+    this.cardSlot = null;
+    for (const child of this.cardLayer.list) this.tweens.killTweensOf(child);
+    this.cardLayer.removeAll(true);
+  }
+
   // ---------------------------------------------------------------- daily gift
 
   /** The wrapped egg, GIFT_ART_H tall around (0, 0); drawn in code when there is no art. */
@@ -880,9 +980,12 @@ export class BoardScene extends Phaser.Scene {
 
   /** A full board: the lucky egg flies to the nest, to show that it was kept. */
   private flyGiftToNest(): void {
-    const from = { x: this.giftButton.x, y: this.giftButton.y };
+    this.flyEggToNest({ x: this.giftButton.x, y: this.giftButton.y }, this.giftButton.height * 0.8, GIFT_POP_MS * 2);
+  }
+
+  /** A lucky egg `size` high sails from `from` into the nest. */
+  private flyEggToNest(from: { x: number; y: number }, size: number, delay: number): void {
     const to = { x: this.eggButton.x, y: this.eggButton.y };
-    const size = this.giftButton.height * 0.8;
     const egg = makePropImage(this, 'egg_lucky', size) ?? this.add.ellipse(0, 0, size * 0.66, size * 0.8, LUCKY_SHELL).setStrokeStyle(7, LUCKY_SHELL_EDGE);
     const flyer = this.add.container(from.x, from.y, [egg]);
     this.giftFx.add(flyer);
@@ -890,7 +993,7 @@ export class BoardScene extends Phaser.Scene {
       from: 0,
       to: 1,
       duration: GIFT_FLY_MS,
-      delay: GIFT_POP_MS * 2,
+      delay,
       ease: 'Sine.InOut',
       onUpdate: (tween: Phaser.Tweens.Tween) => {
         const t = tween.getValue() ?? 0;
@@ -960,7 +1063,9 @@ export class BoardScene extends Phaser.Scene {
     const swordAt = { x: this.swordButton.x, y: this.swordButton.y };
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
-      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: this.saved.fightLevel + 1 };
+      const fought = this.saved.fightLevel;
+      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1 };
+      this.tendFriends({ win: { fightLevel: fought, boss: beaten.boss } });
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
       if (grid.cols !== this.board.cols || grid.rows !== this.board.rows) {
         this.growTo(grid.cols, grid.rows);
@@ -1046,6 +1151,7 @@ export class BoardScene extends Phaser.Scene {
     this.updateTug();
     this.saved = { ...this.saved, coins: this.saved.coins + ev.coins };
     this.updateEggButton();
+    this.tendFriends(); // a sold giant can no longer be fed
     this.persist();
     this.busy = true;
     const gen = ++this.generation;
@@ -1568,6 +1674,8 @@ export class BoardScene extends Phaser.Scene {
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
     // The first unlock form opens the giant bosses, so the next fight may just have changed.
     if (firstSecret) this.updateTug();
+    // What the action did for the friends goes out in the same save as the action.
+    this.tendFriends({ events });
     this.persist();
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;

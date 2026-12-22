@@ -3,7 +3,7 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { Player } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { addCoins, addLuckyEggs, fillBoard, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
+import { addCoins, addLuckyEggs, fillBoard, finishAllRequests, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
@@ -152,6 +152,8 @@ export class DebugScene extends Phaser.Scene {
     };
     reset.on('pointerup', stop);
     reset.on('pointerout', stop);
+
+    this.button(bx(2) + 400, this.row(5), 340, 'Finish requests', () => this.apply(finishAllRequests(this.save, this.data_)), 0xce93d8);
 
     this.button(w / 2, this.row(6) + 10, 360, 'Close', () => void this.close(), 0xb3e5fc, true);
   }

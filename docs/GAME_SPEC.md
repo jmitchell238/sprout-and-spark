@@ -137,6 +137,19 @@ One lucky egg a day, no streak, nothing lost by missing days. The day comes from
 - **New day with the game open.** Checked when the board starts, when the page becomes visible again, after a fight, and once a minute.
 - **Testing.** The grown-up menu's "Gift again" clears `lastGift`.
 
+## 9b. Friends ask (since 0.0.049)
+
+Three little creatures he has found stand in a strip left of the board, each with a picture bubble of what he wishes for. No words, timers or pulsing. Numbers are in `data/requests.json` (**starter - James to approve**); the rules are in `src/sim/requests.ts`.
+
+- **Always one easy, one medium, one big** (top to bottom). Easy: an element creature at 0 or 1 level above what its eggs hatch, or win a fight. Medium: an element creature at his best level or one above, a mix, 3 fight wins, or a creature not found yet. Big: a champion (a kind not yet champion first), the next boss, a level 10, or one more Mega level for a giant on the board.
+- **Pictures:** a creature with its level badge (make it); crossed swords with pips (win fights); the boss on a red disc with a sword; a dark shape with "?" (find it); a creature wearing the crown (champion); a giant with a gold star showing the number his badge will have (feed him). A small picture at the corner is the reward: a coin, a lucky egg, or three.
+- **Always possible.** A wish that can no longer come true (the eggs have passed it, the giant was sold) is quietly replaced. Before Thumpadon is found nothing asks about giants. The three are never alike, and a friend never asks the same thing twice running.
+- **Only what is done after he asked counts:** merging, mixing, hatching, buying, champions, feeding and won fights. One action may serve several friends.
+- **The card:** a tap on an unfinished friend shows the wish large, how to make it (the board's sword button for fights), pips when it takes more than one, the reward, a close button and a swap button for a different wish. A tap outside closes.
+- **Finished:** a big green tick and one happy hop. It waits for ever. A tap collects: the coins fly to the counter, lucky eggs to the nest, and a new friend slides in. Easy pays one win's coins at his fight level; medium one win's coins and a lucky egg; big five wins' coins and three lucky eggs.
+- **A new player** meets them one at a time, after 3, 6 and 9 merges. A save that was already well along has all three at once.
+- **Saved** with the action that caused it: `requests`, `requestsDone` (lifetime count, for later features) and `friendMerges`. The play log marks every 5 done. The grown-up menu's "Finish requests" completes all three.
+
 ## 10. Players and saves
 
 Each child is a face with a colored ring and has their own save. Saves are encoded with a checksum and a last-good copy, saved on every change (ported from Leafguard). Fields added later get defaults when an older save loads (`lastGift`, since 0.0.047: `''`, and anything but a real `YYYY-MM-DD` date reads as `''`). Storage names all start with `sprout-and-spark` because every game shares the same origin.
@@ -167,7 +180,7 @@ Hidden from kids: five quick taps (within 2 seconds) on the version tag on the t
 **Play log** (`src/save/playLog.ts`, its own IndexedDB `sprout-and-spark-playlog`, not part of the game save), for tuning the pace. Players are only "player 1", "player 2" and so on.
 
 - **Active time:** counted per player and per local day, only on the game screens (board, fight, book, map, shop, settings), only while the page is visible and within 60 s of the last touch.
-- **Milestones,** the first time each happens, as active seconds played so far and the date: each creature kind and level found, each fight level that is a multiple of 5, each board growth, the first champion of each kind, each giant found, each giant's Mega level. They are read from the save each time it is written.
+- **Milestones,** the first time each happens, as active seconds played so far and the date: each creature kind and level found, each fight level that is a multiple of 5, each board growth, the first champion of each kind, each giant found, each giant's Mega level, every 5 friend requests done. They are read from the save each time it is written.
 - Progress already in a save when the log first sees it is marked "before the log". So is current progress after Clear log. Changes made with the debug menu are marked as made by grown-up tools and are left off the screen. Resetting a player's save does not forget their milestones.
 
 **Event log** (`src/platform/log.ts` and `diagnostics.ts`, IndexedDB `sprout-and-spark-log`, the last 2000 lines): launch with version and device facts, scene changes, a frame summary per scene visit (average fps, worst frame, frames over 50 ms; also written when the page is hidden) with the number of save writes in it, failed save writes, errors, unhandled rejections, console errors and warnings (at most 2 errors a second), page hide and show, and lost graphics context. Taps are never logged. Web site addresses and email addresses are cut out of every line.
