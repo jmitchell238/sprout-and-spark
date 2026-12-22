@@ -4,6 +4,8 @@ import { encodeBlob } from '../src/save/codec';
 import { saveKeyFor } from '../src/save/profiles';
 import { createSaveStore, type BlobStore } from '../src/save/saveStore';
 import { defaultSave, migrateSave } from '../src/save/types';
+import { loadGameData } from '../src/data/load';
+import { gridForFightLevel, resizeBoard } from '../src/sim/board';
 
 /**
  * Regression guard: every frozen save in tests/fixtures/saves (exactly as stored on a device) must keep loading with
@@ -72,6 +74,21 @@ describe('frozen saves keep loading', () => {
         expect(again).toEqual(expected);
         expect(again!.board).not.toBeNull();
       });
+    });
+  }
+});
+
+describe('old saves past level 75 or 100', () => {
+  const { board: rules } = loadGameData();
+  const cells = Array.from({ length: 25 }, (_, i) => (i % 3 === 0 ? null : { kind: 'fire', level: 1 + (i % 10) }));
+  for (const [fightLevel, side] of [[75, 6], [99, 6], [100, 7], [140, 7]] as const) {
+    it(`level ${fightLevel} opens ${side}x${side} with every creature in its row and column`, () => {
+      const save = migrateSave({ ...defaultSave(), fightLevel, board: { cols: 5, rows: 5, cells } })!;
+      const grid = gridForFightLevel(rules.start, rules.growth, save.fightLevel);
+      const board = resizeBoard(save.board!, grid.cols, grid.rows);
+      expect([board.cols, board.rows]).toEqual([side, side]);
+      for (let row = 0; row < side; row++) for (let col = 0; col < side; col++) expect(board.cells[row * side + col]).toEqual(row < 5 && col < 5 ? cells[row * 5 + col] : null);
+      expect(migrateSave({ ...save, board })!.board).toEqual(board);
     });
   }
 });

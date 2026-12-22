@@ -1733,9 +1733,11 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
-  /** Called when the player reaches a new fight level (not wired to fights yet). */
+  /** The player reached a fight level with a bigger board: the creatures keep their rows and columns. */
   growTo(cols: number, rows: number): void {
     this.settle();
+    // Cells get smaller as the board grows and places get new numbers, so every picture is made again.
+    for (const index of [...this.views.keys()]) this.destroyView(index);
     this.board = resizeBoard(this.board, cols, rows);
     this.placeFixtures();
     this.buildGrid();

@@ -329,3 +329,79 @@ describe('fights without secret monsters', () => {
     `);
   });
 });
+
+describe('levels 1..74 are untouched by the 6x6 and 7x7 boards', () => {
+  // Recorded from 0.0.037, before the enemy teams learned to fill bigger boards.
+  const line = (level: number): string => {
+    const t = enemyTeamFor(level, realRules);
+    return `${level} ${t.boss} ${t.enemies.map((e) => `${e.boss ? '*' : ''}${e.kind[0]}${e.level}:${+e.power.toFixed(3)}`).join(' ')}`;
+  };
+  it('levels 31, 40, 57 and 74', async () => {
+    await expect([31, 40, 57, 74].map(line).join('\n')).toMatchFileSnapshot('./fixtures/enemy-teams-0.0.037.txt');
+  });
+  it('every level from 1 to 74', async () => {
+    const all = Array.from({ length: 74 }, (_, i) => line(i + 1)).join('\n');
+    await expect(all).toMatchFileSnapshot('./fixtures/enemy-teams-0.0.037-all.txt');
+  });
+});
+
+describe('6x6 from level 75 and 7x7 from level 100', () => {
+  const size = (level: number): number => enemyTeamFor(level, realRules).enemies.length;
+  /** The hand-made team (with the lap bonus) a level past 30 repeats, read off the same lap slot of an earlier, 5x5 level. */
+  const base = (level: number) => enemyTeamFor(31 + ((level - 31) % 10), realRules).enemies;
+  const lapRatio = (level: number): number => (1 + 0.1 * (Math.floor((level - 31) / 10) + 1)) / 1.1;
+
+  it('has one enemy per cell', () => {
+    expect([74, 75, 80, 99, 100, 101, 250].map(size)).toEqual([25, 36, 36, 36, 49, 49, 49]);
+    for (let level = 1; level <= 130; level++) {
+      const g = gridForFightLevel(data.board.start, data.board.growth, level);
+      expect(size(level)).toBe(g.cols * g.rows);
+    }
+  });
+  it('fills a plain fight by cycling through its own enemies in order, lap bonus included', () => {
+    for (const level of [75, 99, 101]) {
+      const team = enemyTeamFor(level, realRules);
+      const from = base(level);
+      expect(team.boss).toBe(false);
+      team.enemies.forEach((e, i) => {
+        const b = from[i % from.length]!;
+        expect([e.kind, e.level, e.boss]).toEqual([b.kind, b.level, false]);
+        expect(e.power).toBeCloseTo(b.power * lapRatio(level));
+      });
+    }
+  });
+  it('a boss fight keeps exactly one boss, in the middle of the bigger team, and cycles only the helpers', () => {
+    for (const level of [80, 90, 100, 110]) {
+      const team = enemyTeamFor(level, realRules);
+      const from = base(level);
+      const boss = from.find((e) => e.boss)!;
+      const helpers = from.filter((e) => !e.boss);
+      const mid = Math.floor(team.enemies.length / 2);
+      expect(team.boss).toBe(true);
+      expect(team.enemies.filter((e) => e.boss)).toHaveLength(1);
+      expect(team.enemies[mid]!.boss).toBe(true);
+      expect([team.enemies[mid]!.kind, team.enemies[mid]!.level]).toEqual([boss.kind, boss.level]);
+      expect(team.enemies[mid]!.power).toBeCloseTo(boss.power * lapRatio(level));
+      team.enemies
+        .filter((e) => !e.boss)
+        .forEach((e, i) => {
+          const b = helpers[i % helpers.length]!;
+          expect([e.kind, e.level]).toEqual([b.kind, b.level]);
+          expect(e.power).toBeCloseTo(b.power * lapRatio(level));
+        });
+    }
+  });
+  it('takes the grid from the rules, not from a fixed size', () => {
+    const small: FightRules = { ...realRules, grid: { start: { cols: 5, rows: 5 }, growth: [{ atFightLevel: 40, cols: 6, rows: 5 }] } };
+    expect(enemyTeamFor(39, small).enemies).toHaveLength(25);
+    expect(enemyTeamFor(40, small).enemies).toHaveLength(30);
+  });
+  it('a full 49 board fights 49 enemies inside the time budget', () => {
+    const b = createBoard(7, 7);
+    b.cells = b.cells.map((_, i) => ({ kind: ['fire', 'water', 'earth', 'air'][i % 4]!, level: 8 }));
+    const r = simulateFight(b, 100, mulberry32(7), realRules);
+    expect(r.events.every((e) => (e.type === 'hit' ? e.from < 49 && e.to < 49 : e.index < 49))).toBe(true);
+    expect(r.events.some((e) => e.type === 'hit' && e.side === 'enemy' && e.from === 48)).toBe(true);
+    expect(r.ticks).toBeLessThanOrEqual(maxTicks);
+  });
+});

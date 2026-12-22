@@ -34,6 +34,8 @@ export interface FightRules extends Rules {
   strengthMultiplier: number;
   /** Hybrid power is this times an element creature of the same level. */
   hybridPowerFactor: number;
+  /** The board's size by fight level (data/board.json). The enemy board has the same shape. */
+  grid: { start: { cols: number; rows: number }; growth: { atFightLevel: number; cols: number; rows: number }[] };
   /** element id -> the element id it is strong against. */
   beats: Record<string, string>;
   fight: {
@@ -65,6 +67,7 @@ export function rulesFromData(data: GameData): FightRules {
     sell: data.coins.sell,
     coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
     shop: { creatureMultiplier: data.shop.creatureMultiplier },
+    grid: { start: data.board.start, growth: data.board.growth },
     powerPerLevel: data.elements.powerPerLevel,
     strengthMultiplier: data.elements.strengthMultiplier,
     hybridPowerFactor: hybrid && hybrid.level === 1 ? hybrid.power / base : HYBRID_POWER_FACTOR,

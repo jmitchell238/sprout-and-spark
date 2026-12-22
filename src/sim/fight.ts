@@ -3,7 +3,7 @@
  * result plus a flat list of events the renderer can animate. Randomness (target ties) comes in as `rng`.
  * Model choices here are starters - James to approve.
  */
-import { isSecret, type Board } from './board';
+import { gridForFightLevel, isSecret, type Board } from './board';
 import type { FightRules } from './rules';
 
 /** One fight step is half a second; every living fighter hits once per tick. */
@@ -51,7 +51,27 @@ export function strengthMultiplier(attacker: string, defender: string, rules: Fi
   return rules.beats[attacker] === defender ? rules.strengthMultiplier : 1;
 }
 
-/** The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` repeat, stronger each lap. */
+/** How many cells the board has at a fight level. */
+function cellsAt(fightLevel: number, rules: FightRules): number {
+  return Object.values(gridForFightLevel(rules.grid.start, rules.grid.growth, fightLevel)).reduce((a, b) => a * b, 1);
+}
+
+/**
+ * A team made for a smaller board, filled up to `size`: the non-boss enemies are cycled through again in order. The boss,
+ * if there is one, stays the only one and moves to the middle place of the bigger team.
+ */
+function fillTeam(team: EnemyFighter[], size: number): EnemyFighter[] {
+  const boss = team.find((e) => e.boss);
+  const others = team.filter((e) => e !== boss);
+  const filled = Array.from({ length: size - (boss ? 1 : 0) }, (_, i) => ({ ...others[i % others.length]! }));
+  if (boss) filled.splice(Math.floor(size / 2), 0, boss);
+  return filled;
+}
+
+/**
+ * The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` repeat, stronger each lap.
+ * When the board has grown since the repeated level, the team is filled so there is still one enemy per cell.
+ */
 export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
   const levels = rules.fight.levels;
   const last = levels.length;
@@ -66,7 +86,7 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
   const def = levels[index]!;
   // With a per-enemy boss flag the multiplier is for the boss only; without one it applies to everybody.
   const perEnemy = def.enemies.some((e) => e.boss === true);
-  return {
+  const team: EnemyTeam = {
     boss: def.boss,
     enemies: def.enemies.map((e) => {
       const mult = !perEnemy || e.boss === true ? def.powerMultiplier : 1;
@@ -78,6 +98,10 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
       };
     }),
   };
+  // `index + 1` is the hand-made level this team was built for.
+  const size = cellsAt(fightLevel, rules);
+  if (size > cellsAt(index + 1, rules) && size > team.enemies.length) team.enemies = fillTeam(team.enemies, size);
+  return team;
 }
 
 /** Power of one creature on the board, champion multiplier included. This is exactly what simulateFight gives a player fighter. */

@@ -36,9 +36,9 @@ Each level is worth **2x** the level below (starter - James to approve): power =
 
 ## 3. The board
 
-- Starts **4 x 3** (starter). It grows with fight level (`data/board.json`): 4 x 4 at fight level 4, 5 x 4 at 8, 5 x 5 at 14 (starter).
+- Starts **4 x 3** (starter). It grows with fight level (`data/board.json`): 4 x 4 at fight level 4, 5 x 4 at 8, 5 x 5 at 14, **6 x 6 at 75**, **7 x 7 at 100** (starter).
 - Every cell is a touch target of at least 110 x 110 world units. World is 1600 x 1200, landscape.
-- Pieces keep their row and column when the grid grows.
+- Pieces keep their row and column when the grid grows. A save that is already past a growth level opens with the bigger board.
 
 ## 4. Merging
 
@@ -90,7 +90,7 @@ One big egg button (`data/eggs.json`, starter - James to approve):
 - Big sword-picture button. Fights are **board against board**: the player's creatures stand on their board (left) in the cells they sit in, and the enemy board of the same shape (right) has one enemy in every cell. The player watches the two boards attack back and forth. At the top of the merge board a small preview shows the boss (if any) and up to 5 enemy faces with an "xN" count.
 - About **10 seconds** of automatic battle at fast speed. A skip button is always there.
 - Strength wheel: **water > fire > earth > air > water**. The stronger side deals 1.5x damage. Shown with big, clear effects, no text.
-- Enemy teams for fight levels 1..30 are in `data/fights.json`, made by `tools/gen-fights.mjs` from `data/fights.original.json` (James approved the **even split** 2026-12-19): every fight has one enemy per cell of the player's board at that level (12, 16, 20, then 25), and each level's enemy total power is its old total split evenly over those creatures (total from the old total up to 1.1x; where the old total is smaller than the cell count, every enemy is level 1). Enemy levels are 1 to 10, mixing all four elements. A **boss every 10**: one enemy marked `boss` in the middle cell with 3x power and about half the total, the rest are normal helpers. After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap.
+- Enemy teams for fight levels 1..30 are in `data/fights.json`, made by `tools/gen-fights.mjs` from `data/fights.original.json` (James approved the **even split** 2026-12-19): every fight has one enemy per cell of the player's board at that level (12, 16, 20, then 25), and each level's enemy total power is its old total split evenly over those creatures (total from the old total up to 1.1x; where the old total is smaller than the cell count, every enemy is level 1). Enemy levels are 1 to 10, mixing all four elements. A **boss every 10**: one enemy marked `boss` in the middle cell with 3x power and about half the total, the rest are normal helpers. After 30 the levels go on forever: the last 10 repeat with +0.1 power per level lap. The rule of one enemy per cell still holds on the bigger boards (36 enemies from level 75, 49 from 100): the extra places are filled by cycling through that level's non-boss enemies in order (same kinds, levels and power, lap bonus included). A boss fight still has exactly one boss, moved to the middle place of the bigger team.
 - **Win:** stars and the next fight level on the map.
 - **Too weak:** the child gets one free lucky egg and can try again. Nothing is lost, nobody sees "you lose".
 

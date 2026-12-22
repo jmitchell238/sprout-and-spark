@@ -23,6 +23,16 @@
       "atFightLevel": 14,
       "cols": 5,
       "rows": 5
+    },
+    {
+      "atFightLevel": 75,
+      "cols": 6,
+      "rows": 6
+    },
+    {
+      "atFightLevel": 100,
+      "cols": 7,
+      "rows": 7
     }
   ]
 }

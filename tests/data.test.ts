@@ -41,6 +41,16 @@ describe('data files', () => {
     expect(data.board.start).toEqual({ cols: 4, rows: 3 });
     expect(data.fights.fightSeconds).toBe(10);
   });
+  it('grows to 6x6 at fight level 75 and 7x7 at 100, after the earlier steps', () => {
+    expect(data.board.growth).toEqual([
+      { atFightLevel: 4, cols: 4, rows: 4 },
+      { atFightLevel: 8, cols: 5, rows: 4 },
+      { atFightLevel: 14, cols: 5, rows: 5 },
+      { atFightLevel: 75, cols: 6, rows: 6 },
+      { atFightLevel: 100, cols: 7, rows: 7 },
+    ]);
+    expect(rulesFromData(data).grid).toEqual({ start: data.board.start, growth: data.board.growth });
+  });
   it('a champion has double power, and it reaches the rules', () => {
     expect(data.board.champion.powerMultiplier).toBe(2);
     expect(rulesFromData(data).champion).toEqual({ powerMultiplier: 2 });

@@ -183,10 +183,10 @@ describe('worldWidthFor', () => {
 });
 
 describe('boardLayout', () => {
-  const sizes: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5]];
+  const sizes: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]];
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
-  for (const w of [1600, 1727, 2200, 2597, 2800]) {
+  for (const w of [1600, 1727, 1920, 2200, 2597, 2600, 2800]) {
     for (const [cols, rows] of sizes) {
       it(`fits ${cols}x${rows} at width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
@@ -221,8 +221,8 @@ describe('boardLayout', () => {
 describe('boardLayout book button', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
-  for (const w of [1600, 1727, 2200, 2597, 2800]) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+  for (const w of [1600, 1727, 1920, 2200, 2597, 2600, 2800]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       {
         it(`is clear of everything at ${cols}x${rows}, width ${w}`, () => {
           const l = boardLayout(w, cols, rows);
@@ -248,8 +248,8 @@ describe('boardLayout book button', () => {
 describe('boardLayout coin counter and jar', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
-  for (const w of [1600, 1727, 2200, 2597, 2800]) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+  for (const w of [1600, 1727, 1920, 2200, 2597, 2600, 2800]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       it(`jar and coin counter are clear at ${cols}x${rows}, width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
         const g = l.grid;
@@ -285,7 +285,7 @@ describe('boardLayout size', () => {
 describe('boardLayout bottom margin', () => {
   it('the grid, sword and egg end at least 80 units above the world bottom', () => {
     for (let w = 1600; w <= 2800; w += 100) {
-      for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+      for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
         const l = boardLayout(w, cols, rows);
         expect(l.grid.top + l.grid.cell * rows).toBeLessThanOrEqual(WORLD_H - 80);
         expect(l.egg.y + l.egg.h / 2).toBeLessThanOrEqual(WORLD_H - 80);
@@ -337,7 +337,7 @@ describe('boardLayout face button', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (let w = 1600; w <= 2800; w += 200) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       it(`face button is clear of everything at ${cols}x${rows}, width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
         const g = l.grid;
@@ -370,7 +370,7 @@ describe('boardLayout tug-of-war', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (let w = 1600; w <= 2800; w += 200) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       it(`fits and is clear of the ribbon, grid and column at ${w}, ${cols}x${rows}`, () => {
         const l = boardLayout(w, cols, rows);
         const t = l.tug;
@@ -628,7 +628,7 @@ describe('revealLayout and timing', () => {
 });
 
 describe('fight boards', () => {
-  const boards: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5]];
+  const boards: [number, number][] = [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]];
   for (const w of [1600, 2000, 2425, 2800]) {
     for (const [cols, rows] of boards) {
       it(`${cols}x${rows} against ${cols}x${rows} at width ${w}: inside the screen, apart, and no fighter touches another`, () => {
@@ -803,8 +803,8 @@ describe('projectileStyle', () => {
 describe('boardLayout shop button', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
-  for (const w of [1600, 1727, 2200, 2597, 2800]) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+  for (const w of [1600, 1727, 1920, 2200, 2597, 2600, 2800]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       it(`is big enough and clear of everything at ${cols}x${rows}, width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
         const g = l.grid;
@@ -851,7 +851,7 @@ describe('boardLayout settings gear', () => {
   const overlap = (a: Rect, b: Rect): boolean =>
     a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
   for (let w = 1600; w <= 2800; w += 100) {
-    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5]] as [number, number][]) {
+    for (const [cols, rows] of [[4, 3], [4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as [number, number][]) {
       it(`gear is big, above the shop and clear of everything at ${cols}x${rows}, width ${w}`, () => {
         const l = boardLayout(w, cols, rows);
         const g = l.grid;
@@ -901,5 +901,37 @@ describe('secret monster attacks', () => {
   it('a fight with no secret is exactly as before', () => {
     const events = [hit(1, 'player', 1, 0), hit(1, 'player', 1, 1), hit(1, 'enemy', 0, 1)];
     expect(fightTimeline(events, 1, undefined, isVolley)).toEqual(fightTimeline(events, 1));
+  });
+});
+
+describe('the 6x6 and 7x7 boards at 4:3, 16:10 and 19.5:9', () => {
+  const widths = [worldWidthFor(1024, 768), worldWidthFor(1280, 800), worldWidthFor(2532, 1170)];
+  it('have these cell sizes, never under 110', () => {
+    expect(widths).toEqual([1600, 1920, 2597]);
+    expect(widths.map((w) => boardLayout(w, 6, 6).grid.cell)).toEqual([150, 150, 150]);
+    expect(widths.map((w) => boardLayout(w, 7, 7).grid.cell)).toEqual([129, 129, 129]);
+  });
+  it('fit a 36 and a 49 fight on screen, with heart bars at least 40 world units wide', () => {
+    for (const w of widths) {
+      for (const n of [36, 49]) {
+        const l = fightLayout(w, n, n);
+        expect(l.s * 0.74).toBeGreaterThanOrEqual(40);
+        for (const side of [l.player, l.enemy]) {
+          expect(side.points).toHaveLength(n);
+          for (const p of side.points) {
+            expect(p.x - l.s / 2).toBeGreaterThanOrEqual(0);
+            expect(p.x + l.s / 2).toBeLessThanOrEqual(w);
+            expect(p.y - l.s * FIGHT2_SLOT_H).toBeGreaterThanOrEqual(FIGHT2_TOP - 0.001);
+            expect(p.y).toBeLessThanOrEqual(FIGHT2_BOTTOM + 0.001);
+          }
+        }
+      }
+    }
+  });
+  it('a 49 against 49 fight plays inside 10 seconds', () => {
+    const events: FightEvent[] = [];
+    for (let tick = 1; tick <= 20; tick++) for (let i = 0; i < 49; i++) for (const side of ['player', 'enemy'] as const) events.push({ type: 'hit', tick, side, from: i, to: i, damage: 1, strong: false });
+    expect(fightTimeline(events, 20).totalMs).toBeLessThanOrEqual(10000);
+    expect(hatchTimings(49).at(-1)!.end).toBeLessThan(1500);
   });
 });

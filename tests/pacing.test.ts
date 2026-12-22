@@ -32,7 +32,8 @@ const TARGET_MEDIAN_LONGEST_GAP = 10 * 60;
  */
 // egg one-per-tap 2026-12-20, James to rebalance: water:4, earth:4, earth:9, air:9 and air:10 newly fail now that one
 // egg tap hatches one creature (the bot needs one tap per hatch). Data and targets are unchanged.
-const KNOWN_FAILING = new Set<string>(['water:10', 'earth:10', 'water:4', 'earth:4', 'earth:9', 'air:9', 'air:10']);
+// 2026-12-21: air:9 and air:10 pass again with the 6x6 and 7x7 boards (fight levels 75 and 100).
+const KNOWN_FAILING = new Set<string>(['water:10', 'earth:10', 'water:4', 'earth:4', 'earth:9']);
 const KNOWN_FAILING_TOP = true; // "every element reaches level 10 for every seed"
 const KNOWN_FAILING_GAP = false; // "median longest gap"
 
