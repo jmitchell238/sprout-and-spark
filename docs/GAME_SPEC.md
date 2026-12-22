@@ -125,6 +125,7 @@ A market stall with no words, for spending coins. Numbers are in `data/shop.json
 
 - The map is a path of fight levels with a boss every 10. Endless after the hand-made ones.
 - First time a creature is made: a big reveal, then it goes in the **book**. The book has a page per element (and a page for hybrids) with silhouettes for creatures not found yet.
+- **Names and the journal** (James, 2026-12-21). Under every picture in the book is the character's name, or "???" until it is found. Tapping a picture or name opens its journal page, an open storybook: on the left a big picture with the level badge, a crown for a champion (or a Mega 8 giant) and the Mega stars of a giant (giants move, and roar when tapped); on the right the name, a short story to read aloud, what it is strong against (a sword, then the element from the strength wheel; mixes and giants have none) and how it is made. Arrows turn to the previous and next found character in book order, wrapping round (no arrows with fewer than two found); the close button or a tap outside the book goes back, to the book page of the character last shown. An unfound character shows its silhouette, "???" and the recipe only. Names and stories are in `data/journal.json` (checked at start-up: one entry per creature picture, names matching the data files, stories at most 120 characters). No other screen has these words. Details: `docs/superpowers/specs/2026-12-21-journal-design.md`.
 
 ## 9. Daily gift
 

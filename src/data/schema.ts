@@ -109,6 +109,11 @@ export const SecretFileSchema = z.object({
   bosses: z.object({ every: z.number().int().min(1), from: z.number().int().min(1), strength: z.number().positive().finite(), coins: z.number().int().min(1) }),
 });
 
+/** Names and storybook texts for the book, by picture key (data/journal.json). */
+export const JournalFileSchema = z.object({
+  entries: z.record(z.string(), z.object({ name: z.string().trim().min(1), text: z.string().trim().min(1).max(120) })),
+});
+
 export type ElementDef = z.infer<typeof ElementSchema>;
 export type Creature = z.infer<typeof CreatureSchema>;
 export type ElementsFile = z.infer<typeof ElementsFileSchema>;
@@ -120,6 +125,7 @@ export type CoinsFile = z.infer<typeof CoinsFileSchema>;
 export type ShopFile = z.infer<typeof ShopFileSchema>;
 export type FightsFile = z.infer<typeof FightsFileSchema>;
 export type SecretFile = z.infer<typeof SecretFileSchema>;
+export type JournalFile = z.infer<typeof JournalFileSchema>;
 
 export interface GameData {
   elements: ElementsFile;
@@ -131,4 +137,5 @@ export interface GameData {
   coins: CoinsFile;
   shop: ShopFile;
   secret: SecretFile;
+  journal: JournalFile;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
+import { JournalFileSchema } from '../src/data/schema';
 import type { GameData } from '../src/data/schema';
 import { crossCheck } from '../src/data/validators';
 import { rulesFromData } from '../src/sim/rules';
@@ -127,5 +128,41 @@ describe('crossCheck catches mistakes', () => {
     const d = clone();
     d.board.growth[1] = { atFightLevel: 8, cols: 2, rows: 2 };
     expect(crossCheck(d).join()).toContain('shrinks');
+  });
+});
+
+describe('the journal texts', () => {
+  it('have an entry for every creature picture', () => {
+    expect(Object.keys(data.journal.entries)).toHaveLength(70);
+    expect(data.journal.entries.thumpadon_prism!.name).toBe('Prism');
+  });
+  it('a missing entry', () => {
+    const d = clone();
+    delete d.journal.entries.steam_s3;
+    expect(crossCheck(d).join()).toContain('no journal entry for steam_s3');
+  });
+  it('an entry for something that does not exist (props included)', () => {
+    const d = clone();
+    d.journal.entries.egg = { name: 'Egg', text: 'An egg.' };
+    expect(crossCheck(d).join()).toContain('unknown journal entry egg');
+  });
+  it('an element name that differs from creatures.json', () => {
+    const d = clone();
+    d.journal.entries.water_3!.name = 'Bob';
+    expect(crossCheck(d).join()).toContain('journal name of water_3');
+  });
+  it('a giant name that differs from secret.json', () => {
+    const d = clone();
+    d.journal.entries.thumpadon_mist!.name = 'Bob';
+    expect(crossCheck(d).join()).toContain('journal name of thumpadon_mist');
+  });
+  const parse = (name: string, text: string): boolean => JournalFileSchema.safeParse({ entries: { fire_1: { name, text } } }).success;
+  it('empty names and texts, and texts over 120 characters', () => {
+    expect(parse('Spark', 'x'.repeat(120))).toBe(true);
+    expect(parse('Spark', 'x'.repeat(121))).toBe(false);
+    expect(parse('', 'Hi.')).toBe(false);
+    expect(parse('  ', 'Hi.')).toBe(false);
+    expect(parse('Spark', '')).toBe(false);
+    expect(parse('Spark', '   ')).toBe(false);
   });
 });

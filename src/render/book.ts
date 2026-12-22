@@ -158,17 +158,28 @@ const TOP_Y = 90;
 const GRID_TOP = 210;
 const GRID_BOTTOM = 1130;
 const MARGIN = 60;
-const ARROW_W = 44;
-const ARROW_H = 32;
-const ARROW_GAP = 14;
-const ART_MAX = 230;
-const ICON_MAX = 86;
+const ARROW_W = 36;
+const ARROW_H = 26;
+const ARROW_GAP = 6;
+const ICON_MAX = 80;
 const STAR_ROW_H = 32;
 const STAR_ROW_W = 300;
+/** The biggest a name under a picture gets; the size used is what fits the longest name of that page kind. */
+export const NAME_MAX = 56;
+/** Art side and name strip height per page kind: element pages need two name lines, the giants only one. */
+const ELEMENT_ART = 196;
+const ELEMENT_NAME_H = 104;
+const SECRET_ART = 204;
+const SECRET_NAME_H = 68;
+const MIX_ART = 196;
+const MIX_NAME_H = 102;
+const MIX_NAME_GAP = 2;
 
 export interface BookSlotLayout {
-  /** The creature picture; also the tap target. */
+  /** The creature picture; a tap target. */
   art: Rect;
+  /** The character's name (or "???") under the picture; also a tap target. */
+  name: Rect;
   /** A small arrow between the recipe and the picture (element pages only). */
   arrow?: Rect;
   /** The row of recipe pictures (two icons and a plus, or one egg) (element pages only). */
@@ -212,9 +223,12 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
   const icon = Math.floor(Math.min(ICON_MAX, cellW * 0.3));
   const plus = Math.round(icon * 0.5);
   const iconGap = 8;
-  const art = Math.floor(Math.min(cellW * 0.74, cellH * 0.5, ART_MAX));
+  const art = Math.floor(Math.min(cellW * 0.74, starRow ? SECRET_ART : ELEMENT_ART));
+  const nameH = starRow ? SECRET_NAME_H : ELEMENT_NAME_H;
   const starH = starRow ? STAR_ROW_H + ARROW_GAP : 0;
-  const contentH = art + starH + ARROW_GAP + ARROW_H + ARROW_GAP + icon;
+  /** From the top of the picture to the top of whatever follows the name. */
+  const head = art + ARROW_GAP + nameH + ARROW_GAP;
+  const contentH = head + starH + ARROW_H + ARROW_GAP + icon;
   const left = (worldW - cellW * cols) / 2;
   const slots: BookSlotLayout[] = [];
   for (let i = 0; i < slotCount; i++) {
@@ -222,16 +236,18 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
     const top = GRID_TOP + Math.floor(i / cols) * cellH + (cellH - contentH) / 2;
     slots.push({
       art: { x: cx, y: top + art / 2, w: art, h: art },
-      ...(starRow ? { stars: { x: cx, y: top + art + ARROW_GAP + STAR_ROW_H / 2, w: Math.min(STAR_ROW_W, cellW - 20), h: STAR_ROW_H } } : {}),
-      arrow: { x: cx, y: top + art + starH + ARROW_GAP + ARROW_H / 2, w: ARROW_W, h: ARROW_H },
-      recipe: { x: cx, y: top + art + starH + 2 * ARROW_GAP + ARROW_H + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
+      name: { x: cx, y: top + art + ARROW_GAP + nameH / 2, w: cellW - 18, h: nameH },
+      ...(starRow ? { stars: { x: cx, y: top + head + STAR_ROW_H / 2, w: Math.min(STAR_ROW_W, cellW - 20), h: STAR_ROW_H } } : {}),
+      arrow: { x: cx, y: top + head + starH + ARROW_H / 2, w: ARROW_W, h: ARROW_H },
+      recipe: { x: cx, y: top + head + starH + ARROW_H + ARROW_GAP + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
     });
   }
   return { back, tabs, progress, slots, rowRecipes: [], rowArrows: [], icon, plus, iconGap };
 }
 
 const MIX_ICON = 80;
-const MIX_GAP = 36;
+const MIX_GAP = 24;
+const MIX_PITCH_MAX = 300;
 
 /** Mix page: `rows` rows, each [recipe][arrow][cols stage slots], the whole row centered. */
 function mixLayout(worldW: number, back: Rect, tabs: Rect[], progress: Rect, slotCount: number, cols: number, rows: number): BookLayout {
@@ -240,20 +256,24 @@ function mixLayout(worldW: number, back: Rect, tabs: Rect[], progress: Rect, slo
   const iconGap = 8;
   const recipeW = 2 * icon + plus + 2 * iconGap;
   const cellH = (GRID_BOTTOM - GRID_TOP) / rows;
-  const fixed = recipeW + ARROW_W + 2 * MIX_GAP + (cols - 1) * MIX_GAP;
-  const art = Math.floor(Math.min(ART_MAX, cellH * 0.8, (worldW - 2 * (MARGIN + 40) - fixed) / cols));
-  const rowW = fixed + cols * art;
+  const lead = recipeW + MIX_GAP + ARROW_W + MIX_GAP;
+  // Each stage gets a column wide enough for its name; the picture sits in the middle of it.
+  const pitch = Math.floor(Math.min(MIX_PITCH_MAX, (worldW - 2 * MARGIN - lead) / cols));
+  const art = Math.min(MIX_ART, pitch - 16);
+  const rowW = lead + cols * pitch;
   const left = (worldW - rowW) / 2;
   const slots: BookSlotLayout[] = [];
   const rowRecipes: Rect[] = [];
   const rowArrows: Rect[] = [];
   for (let r = 0; r < rows; r++) {
-    const cy = GRID_TOP + r * cellH + cellH / 2;
+    const top = GRID_TOP + r * cellH + (cellH - art - MIX_NAME_GAP - MIX_NAME_H) / 2;
+    const cy = top + art / 2;
     rowRecipes.push({ x: left + recipeW / 2, y: cy, w: recipeW, h: icon });
     rowArrows.push({ x: left + recipeW + MIX_GAP + ARROW_W / 2, y: cy, w: ARROW_W, h: ARROW_H });
-    const slotsLeft = left + recipeW + MIX_GAP + ARROW_W + MIX_GAP;
+    const slotsLeft = left + lead;
     for (let c = 0; c < cols && r * cols + c < slotCount; c++) {
-      slots.push({ art: { x: slotsLeft + c * (art + MIX_GAP) + art / 2, y: cy, w: art, h: art } });
+      const x = slotsLeft + c * pitch + pitch / 2;
+      slots.push({ art: { x, y: cy, w: art, h: art }, name: { x, y: top + art + MIX_NAME_GAP + MIX_NAME_H / 2, w: pitch - 18, h: MIX_NAME_H } });
     }
   }
   return { back, tabs, progress, slots, rowRecipes, rowArrows, icon, plus, iconGap };

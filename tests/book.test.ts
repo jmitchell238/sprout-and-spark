@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { bookPages, slotChampion, slotFound, pageProgress, bookLayout } from '../src/render/book';
+import { bookPages, slotChampion, slotFound, pageProgress, bookLayout, NAME_MAX } from '../src/render/book';
+import { slotEntry } from '../src/render/journal';
 import { WORLD_H, type Rect } from '../src/render/feel';
+import { fitFontSize, textWidth, wrapText } from '../src/render/textFit';
 import { unlockBook } from '../src/save/debug';
 import { defaultSave } from '../src/save/types';
 
@@ -76,7 +78,7 @@ describe('bookLayout', () => {
       it(`fits page ${page.id} at width ${w}`, () => {
         const l = bookLayout(w, pages.length, page.slots.length, page.cols, page.rows, page.mixRows);
         const all: Rect[] = [l.back, ...l.tabs, l.progress];
-        for (const s of l.slots) all.push(s.art);
+        for (const s of l.slots) all.push(s.art, s.name);
         for (const s of l.slots) if (s.arrow && s.recipe) all.push(s.arrow, s.recipe);
         all.push(...l.rowRecipes, ...l.rowArrows);
         for (const r of [l.back, ...l.tabs, ...l.slots.map((s) => s.art)]) {
@@ -133,8 +135,8 @@ describe('the secret page', () => {
   for (const w of [1600, 1727, 2200, 2800]) {
     it(`fits seven tabs and the secret page at width ${w}`, () => {
       for (const page of withSecret) {
-        const l = bookLayout(w, withSecret.length, page.slots.length, page.cols, page.rows, page.mixRows);
-        const all: Rect[] = [l.back, ...l.tabs, l.progress, ...l.slots.map((s) => s.art)];
+        const l = bookLayout(w, withSecret.length, page.slots.length, page.cols, page.rows, page.mixRows, page.slots.some((x) => x.secret));
+        const all: Rect[] = [l.back, ...l.tabs, l.progress, ...l.slots.flatMap((s) => [s.art, s.name, ...(s.stars ? [s.stars] : [])])];
         for (const s of l.slots) if (s.arrow && s.recipe) all.push(s.arrow, s.recipe);
         all.push(...l.rowRecipes, ...l.rowArrows);
         for (const t of l.tabs) expect(t.w).toBeGreaterThanOrEqual(110);
@@ -150,5 +152,24 @@ describe('the secret page', () => {
           }
       }
     });
+  }
+});
+
+describe('names under the pictures', () => {
+  const all = bookPages(data, new Set(['thumpadon:10']));
+  const kindOf = (id: string): string => (id.startsWith('mix') ? 'mix' : id === 'secret' ? 'secret' : 'element');
+  for (const w of [1600, 1727, 2800]) {
+    for (const kind of ['element', 'mix', 'secret']) {
+      it(`every ${kind} name fits at one big size at width ${w}`, () => {
+        const group = all.filter((p) => kindOf(p.id) === kind);
+        const names = group.flatMap((p) => p.slots.map((s) => slotEntry(data, s).name));
+        const page = group[0]!;
+        const l = bookLayout(w, all.length, page.slots.length, page.cols, page.rows, page.mixRows, kind === 'secret');
+        const box = l.slots[0]!.name;
+        const size = fitFontSize(names, box, { max: NAME_MAX, maxLines: 2 });
+        expect(size).toBeGreaterThanOrEqual(36);
+        for (const n of names) for (const line of wrapText(n, size, box.w)) expect(textWidth(line, size)).toBeLessThanOrEqual(box.w);
+      });
+    }
   }
 });

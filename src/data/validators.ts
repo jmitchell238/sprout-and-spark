@@ -1,3 +1,4 @@
+import { allArtKeys, ART_PROPS } from '../render/artKey';
 import type { GameData } from './schema';
 
 /** Cross-file checks the schemas cannot do. Returns a list of problems; empty means the data is consistent. */
@@ -78,6 +79,17 @@ export function crossCheck(data: GameData): string[] {
     }
   }
   if (!secret.forms.some((f) => f.id === secret.unlock)) problems.push(`secret unlock ${secret.unlock} is not a form`);
+
+  // Journal: one entry for every creature picture and nothing else; element and giant names match their own files.
+  const { entries } = data.journal;
+  const written = new Set(Object.keys(entries));
+  const pictures = new Set(allArtKeys().filter((k) => !(ART_PROPS as readonly string[]).includes(k)));
+  for (const key of pictures) if (!written.has(key)) problems.push(`no journal entry for ${key}`);
+  for (const key of written) if (!pictures.has(key)) problems.push(`unknown journal entry ${key}`);
+  for (const c of [...creatures.creatures, ...secret.forms, secret.finale]) {
+    const entry = entries[c.id];
+    if (entry && entry.name !== c.name) problems.push(`journal name of ${c.id} is "${entry.name}", expected "${c.name}"`);
+  }
 
   // Giant bosses live on the endless levels only (their strength is worked out from the endless curve).
   if (secret.bosses.from <= fights.fights.length) problems.push(`giant bosses must start after the ${fights.fights.length} hand-made fights`);

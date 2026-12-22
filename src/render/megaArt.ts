@@ -267,7 +267,7 @@ function crystalGlow(scene: Phaser.Scene, sprite: MonsterSprite): Phaser.GameObj
 }
 
 /** A crown `w` wide whose 0,0 is where the head meets its band. */
-function wornCrown(scene: Phaser.Scene, w: number): Phaser.GameObjects.Container {
+export function wornCrown(scene: Phaser.Scene, w: number): Phaser.GameObjects.Container {
   const key = uiTexture('crown', scene);
   const picture = key
     ? scene.add.image(0, 0, key).setOrigin(0.5, CROWN_SEAT).setDisplaySize(w, w * CROWN_ASPECT)
