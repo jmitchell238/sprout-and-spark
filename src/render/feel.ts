@@ -258,6 +258,8 @@ export interface BoardLayout {
   sword: Rect;
   /** The painted straw nest under the egg: center and drawn width (height follows the picture's shape). */
   nest: Rect;
+  /** The three friends who ask, top to bottom, in their own strip left of the board's frame. Each is one tap target. */
+  friends: Rect[];
   /** The strength tug-of-war shelf at the top, right of the ribbon. */
   tug: TugLayout;
   /** The player's face button, top-left: center and tap size (at least 110). */
@@ -445,7 +447,6 @@ export const BOARD_CELL_MAX = 300;
 /** The egg art is drawn at this size (world units) and scaled by `eggScale`. */
 export const EGG_ART_W = 240;
 export const EGG_ART_H = 300;
-const BOARD_MARGIN = 60;
 const EGG_W_CELLS = 1.2;
 const EGG_H_CELLS = 1.5;
 /** The nest hangs below the egg: egg height times this is the egg plus its nest. */
@@ -493,14 +494,16 @@ export function giftHop(ms: number): number {
 
 /**
  * The first free place for the gift: low on the meadow beside the coin pot (wide screens), else above the gear, else
- * beside the gear above the stall. A big gift in any of those is preferred over a small one in the first.
+ * beside the gear above the stall, else over the sword (narrow screens with the biggest boards). A big gift in any of
+ * those is preferred over a small one in the first.
  */
-function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, taken: Rect[]): Rect {
+function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, sword: Rect, taken: Rect[]): Rect {
   const right = worldW - 12;
   const spots: ((w: number) => { x: number; bottom: number })[] = [
     (w) => ({ x: pot.x + pot.w / 2 + 2 * GIFT_CLEAR + w / 2, bottom: pot.y + pot.h / 2 }),
     (w) => ({ x: Math.min(gear.x, right - w / 2), bottom: gear.y - gear.h / 2 - GIFT_CLEAR }),
     (w) => ({ x: Math.max(gear.x + gear.w / 2 + GIFT_CLEAR + w / 2, Math.min(stall.x + stall.w / 2, right - w / 2)), bottom: stall.y - stall.h / 2 - GIFT_CLEAR }),
+    (w) => ({ x: gear.x - gear.w / 2 - GIFT_CLEAR - w / 2, bottom: Math.min(sword.y - sword.h / 2, stall.y - stall.h / 2) - GIFT_CLEAR }),
   ];
   const sized = (h: number): { w: number; h: number } => ({ w: Math.max(BUTTON_MIN, Math.round((h * GIFT_ART_W) / GIFT_ART_H)), h });
   const clear = (r: Rect): boolean =>
@@ -522,6 +525,16 @@ function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, taken: Re
   return { x: right - size.w / 2, y: GIFT_TOP + size.h / 2, ...size };
 }
 
+/** One friend: his picture bubble with him below it. */
+export const FRIEND_W = 170;
+export const FRIEND_H = 290;
+const FRIEND_PITCH = 304;
+/** Between a friend and the board's frame, and between the screen's edges and the board screen's content. */
+const FRIEND_GAP = 10;
+const SIDE_EDGE = 16;
+/** Everything left of the grid that belongs to the friends: their strip, a gap and the frame. */
+const FRIEND_STRIP = FRIEND_W + FRIEND_GAP + FRAME_PAD;
+
 /**
  * Grid, sword and egg for a world `worldW` wide (and 1200 high). Cells grow to fill the space below the top band
  * (up to 300). The grid and the right column are centered across and down; the column holds the sword button above
@@ -530,7 +543,7 @@ function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, taken: Re
  */
 export function boardLayout(worldW: number, cols: number, rows: number): BoardLayout & { eggScale: number } {
   const availH = BOARD_BOTTOM - BOARD_GRID_TOP;
-  const byWidth = Math.floor((worldW - 2 * BOARD_MARGIN - JAR_W - JAR_GAP) / (cols + EGG_W_CELLS + GAP_CELLS));
+  const byWidth = Math.floor((worldW - 2 * SIDE_EDGE - FRIEND_STRIP - JAR_W - JAR_GAP) / (cols + EGG_W_CELLS + GAP_CELLS));
   const cell = Math.max(1, Math.min(BOARD_CELL_MAX, Math.floor(availH / rows), byWidth));
   const gridW = cell * cols;
   const gridH = cell * rows;
@@ -546,7 +559,8 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const jarH = JAR_H;
   const jarGap = JAR_GAP;
   const totalW = gridW + gap + colW + jarGap + jarW;
-  const left = Math.round((worldW - totalW) / 2);
+  // The friends' strip and the board are centered together.
+  const left = Math.round((worldW - FRIEND_STRIP - totalW) / 2) + FRIEND_STRIP;
   const top = Math.round(BOARD_GRID_TOP + (availH - gridH) / 2);
   const grid: GridLayout = { cols, rows, cell, left, top };
   const colX = left + gridW + gap + colW / 2;
@@ -567,7 +581,10 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const gear: Rect = { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE - GEAR_GAP - GEAR_SIZE / 2, w: GEAR_SIZE, h: GEAR_SIZE };
   const tug = tugLayout(worldW);
   const framed: Rect = { x: left + gridW / 2, y: top + gridH / 2, w: gridW + 2 * FRAME_PAD, h: gridH + 2 * FRAME_PAD };
+  const friendX = left - FRAME_PAD - FRIEND_GAP - FRIEND_W / 2;
+  const friends: Rect[] = [-1, 0, 1].map((i) => ({ x: friendX, y: BOARD_GRID_TOP + availH / 2 + i * FRIEND_PITCH, w: FRIEND_W, h: FRIEND_H }));
   return {
+    friends,
     grid,
     sword,
     egg,
@@ -584,7 +601,7 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
     map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
     shop,
     gear,
-    gift: placeGift(worldW, jar, shop, gear, [framed, sword, egg, nest, jar, shop, gear, tug.shelf]),
+    gift: placeGift(worldW, jar, shop, gear, sword, [framed, sword, egg, nest, jar, shop, gear, tug.shelf]),
   };
 }
 

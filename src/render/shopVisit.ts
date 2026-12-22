@@ -2,6 +2,7 @@
  * One visit to the shop, as pure data (no Phaser, so it can be tested in plain Node): what has been bought so far, what
  * goes back to the board, which cards changed after a purchase, and the guard against an accidental double tap.
  */
+import { advanceRequests } from '../sim/requests';
 import type { SaveData } from '../save/types';
 import { creaturesMade, updateBest, type Board, type BoardEvent } from '../sim/board';
 import { buy, type BuyRefusal, type ShopItem, type ShopRulesAll, type ShopShelves } from '../sim/shop';
@@ -33,7 +34,15 @@ export function visitBuy(visit: Visit, item: ShopItem, rng: () => number, rules:
   for (const made of creaturesMade(result.events)) found.add(`${made.kind}:${made.level}`);
   return {
     visit: {
-      save: { ...save, coins: result.coins, board: result.board, best: updateBest(save.best, result.events, rules), found: [...found] },
+      save: {
+        ...save,
+        coins: result.coins,
+        board: result.board,
+        best: updateBest(save.best, result.events, rules),
+        found: [...found],
+        // A friend who wished for it gets it in the same save as the purchase.
+        requests: advanceRequests(save.requests, { events: result.events }),
+      },
       board: result.board,
       events: [...visit.events, ...result.events],
       foundBefore: visit.foundBefore ?? [...save.found],

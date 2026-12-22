@@ -132,6 +132,15 @@ export const WorldsFileSchema = z.object({
     .min(1),
 });
 
+/** Friends ask (data/requests.json): when the friends arrive, what they ask for and what they pay. */
+const tierReward = { winCoins: z.number().int().min(0), luckyEggs: z.number().int().min(0).max(10) };
+export const RequestsFileSchema = z.object({
+  merges: z.array(z.number().int().min(1).max(9)).length(3),
+  easy: z.object({ ...tierReward, levelsAboveEgg: z.number().int().min(0).max(3), wins: z.number().int().min(1).max(10) }),
+  medium: z.object({ ...tierReward, levelsAboveBest: z.number().int().min(0).max(3), wins: z.number().int().min(1).max(10) }),
+  big: z.object({ ...tierReward, championFrom: z.number().int().min(1), topWithin: z.number().int().min(0) }),
+});
+
 /** Names and storybook texts for the book, by picture key (data/journal.json). */
 export const JournalFileSchema = z.object({
   entries: z.record(z.string(), z.object({ name: z.string().trim().min(1), text: z.string().trim().min(1).max(120) })),
@@ -149,6 +158,7 @@ export type ShopFile = z.infer<typeof ShopFileSchema>;
 export type FightsFile = z.infer<typeof FightsFileSchema>;
 export type SecretFile = z.infer<typeof SecretFileSchema>;
 export type JournalFile = z.infer<typeof JournalFileSchema>;
+export type RequestsFile = z.infer<typeof RequestsFileSchema>;
 
 export type WorldDef = z.infer<typeof WorldsFileSchema>['worlds'][number];
 
@@ -181,4 +191,5 @@ export interface GameData {
   shop: ShopFile;
   secret: SecretFile;
   journal: JournalFile;
+  requests: RequestsFile;
 }

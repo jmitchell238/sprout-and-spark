@@ -6,6 +6,7 @@ import elementsJson from '../../data/elements.json';
 import fightsJson from '../../data/fights.json';
 import journalJson from '../../data/journal.json';
 import mixesJson from '../../data/mixes.json';
+import requestsJson from '../../data/requests.json';
 import secretJson from '../../data/secret.json';
 import shopJson from '../../data/shop.json';
 import worldsJson from '../../data/worlds.json';
@@ -18,6 +19,7 @@ import {
   FightsFileSchema,
   JournalFileSchema,
   MixesFileSchema,
+  RequestsFileSchema,
   SecretFileSchema,
   ShopFileSchema,
   WorldsFileSchema,
@@ -46,6 +48,7 @@ export function loadGameData(): GameData {
       coins: CoinsFileSchema.parse(coinsJson),
       shop: ShopFileSchema.parse(shopJson),
       journal: JournalFileSchema.parse(journalJson),
+      requests: RequestsFileSchema.parse(requestsJson),
     },
     1,
   );

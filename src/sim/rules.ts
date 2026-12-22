@@ -1,6 +1,7 @@
 import type { GameData } from '../data/schema';
 import { worldView } from '../data/worlds';
 import type { Rules, SellRules } from './board';
+import type { RequestRules } from './requests';
 import type { ShopRules } from './shop';
 
 /** Starter - James to approve, from GAME_SPEC §2 (used only if the data has no hybrid to read it from). */
@@ -31,6 +32,7 @@ export interface FightRules extends Rules {
   sell: SellRules;
   coins: CoinRules;
   shop: ShopRules;
+  requests: RequestRules;
   powerPerLevel: number;
   strengthMultiplier: number;
   /** Hybrid power is this times an element creature of the same level. */
@@ -69,6 +71,7 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
     sell: data.coins.sell,
     coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
     shop: { creatureMultiplier: data.shop.creatureMultiplier },
+    requests: data.requests,
     grid: { start: data.board.start, growth: data.board.growth },
     powerPerLevel: data.elements.powerPerLevel,
     strengthMultiplier: data.elements.strengthMultiplier,

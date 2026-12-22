@@ -12,6 +12,7 @@ import type { SaveData } from './types';
 export const IDLE_MS = 60_000;
 const MAX_DAYS = 400;
 const MAX_FIGHT_MARKS = 1000;
+const MAX_REQUEST_MARKS = 1000;
 
 /** `at` is the active seconds played when it first happened; null when that is not known. */
 export interface Mark {
@@ -88,6 +89,7 @@ export function milestoneIds(save: SaveData, data: GameData): string[] {
   for (const g of data.board.growth) if (save.fightLevel >= g.atFightLevel) ids.add(`grid:${g.cols}x${g.rows}`);
   for (const kind of save.champions) ids.add(`champion:${kind}`);
   for (const [kind, level] of Object.entries(save.mega)) for (let n = 1; n <= level; n++) ids.add(`mega:${kind}:${n}`);
+  for (let n = 1; n <= Math.min(MAX_REQUEST_MARKS, Math.floor(save.requestsDone / 5)); n++) ids.add(`requests:${n * 5}`);
   return [...ids];
 }
 
@@ -104,6 +106,7 @@ function creatureName(data: GameData, kind: string, level: number): string {
 export function milestoneLabel(id: string, data: GameData): string {
   const [type = '', a = '', b = ''] = id.split(':');
   if (type === 'fight') return `Fight level ${a}`;
+  if (type === 'requests') return `${a} friend requests done`;
   if (type === 'grid') return `Board grew to ${a.replace('x', ' x ')}`;
   if (type === 'giant') return creatureName(data, a, data.secret.level);
   if (type === 'mega') return `${creatureName(data, a, data.secret.level)} Mega ${b}`;
