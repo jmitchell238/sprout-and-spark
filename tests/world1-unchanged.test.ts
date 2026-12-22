@@ -50,7 +50,7 @@ describe('world 1 is unchanged', () => {
   it('pacing bot, 20 seeds', () => {
     const ctx = createPacingContext();
     const runs = Array.from({ length: 20 }, (_, i) => runBot(i + 1, ctx, { maxTaps: 3000 }));
-    expect(hash(runs)).toBe('adc6d000');
+    expect(hash(runs)).toBe('01dd12b7');
   });
 
   it('enemy teams, levels 1 to 200, with and without giant bosses', () => {

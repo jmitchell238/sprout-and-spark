@@ -230,7 +230,7 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 
 - **The curve** (`data/fightcurve.json`) says how strong the whole enemy team is at each normal fight level: 90 at level 5, 1,100 at 10, 10,000 at 20, 15,000 at 50, 30,000 at 100. Boss teams and giant bosses are 1.5 times that. The teams keep their creatures and shapes; their levels and power move to fit.
 - **Later worlds** have enemies `enemies` times as strong (`data/worlds.json`, 2 in Snowy Peaks), growing into it over the first 20 fight levels, so the reward of the Big Hatch is felt first.
-- **Kindness:** each loss in a row takes 12% off that same fight, down to 30% of it at the least; a win puts it back. The tug-of-war bar shows it. The count is `losses` in the save. A loss still gives a lucky egg.
+- **Kindness:** each loss in a row takes 12% off that same fight, down to 5% of it at the least (0.0.054; 30% could still be too much for a nearly empty board); a win puts it back. The tug-of-war bar shows it. The count is `losses` in the save. A loss still gives a lucky egg.
 - Checked by the simulated player (`tests/full-game.test.ts`): his team is 1 to 4 times the enemy and never loses more than 6 in a row.
 
 ## Giant Valley (0.0.053)

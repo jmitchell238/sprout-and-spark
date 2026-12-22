@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { FightCurveFileSchema } from '../src/data/schema';
 import { migrateSave } from '../src/save/types';
-import { gridForFightLevel } from '../src/sim/board';
-import { curveTarget, enemyStrength, enemyTeamFor } from '../src/sim/fight';
+import { createBoard, gridForFightLevel } from '../src/sim/board';
+import { curveTarget, enemyStrength, enemyTeamFor, simulateFight } from '../src/sim/fight';
+import { mulberry32 } from '../src/sim/rng';
 import { afterLosses, rulesFromData } from '../src/sim/rules';
 
 const data = loadGameData();
@@ -51,6 +52,15 @@ describe('every loss makes that fight easier', () => {
       expect(enemyStrength(level, afterLosses(rules, 3), giants)).toBeCloseTo(full * (1 - 3 * easierPerLoss), 3);
       expect(enemyStrength(level, afterLosses(rules, 500), giants)).toBeCloseTo(full * easiest, 3);
       expect(enemyStrength(level, afterLosses(afterLosses(rules, 4), 0), giants)).toBe(full);
+    }
+  });
+  it('lets even a weak little team through any normal fight up to level 100 within 10 losses', () => {
+    const team = createBoard(4, 4);
+    team.cells = team.cells.map((_, i) => ({ kind: ['fire', 'water', 'earth', 'air'][i % 4]!, level: 8 }));
+    for (const level of [15, 45, 75, 99]) {
+      let losses = 0;
+      while (losses < 50 && simulateFight(team, level, mulberry32(losses + 1), afterLosses(rules, losses)).result !== 'win') losses++;
+      expect(losses, `level ${level}`).toBeLessThanOrEqual(10);
     }
   });
   it('is kept in the save; an old or broken save has none', () => {
