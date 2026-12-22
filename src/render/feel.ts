@@ -58,6 +58,8 @@ export type AnimStep =
   | { type: 'rescue'; index: number; kind: string; level: number; cleared: boolean }
   /** Two identical top-level creatures become a champion: both fly together at `to`, a gold burst, one champion stays there; `from` is empty. */
   | { type: 'champion'; from: number; to: number; kind: string; level: number }
+  /** A secret monster appears at `to`, made from `a` (at `from`) and `b`; `from` is empty. */
+  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number }
   | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; parents: [string, string] | null; chain: boolean; skipTravel: boolean };
 
 /**
@@ -81,6 +83,10 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
     if (ev.type === 'move' || ev.type === 'sell') continue; // a plain move is animated by the board scene itself
     if (ev.type === 'champion') {
       steps.push({ type: 'champion', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level });
+      continue;
+    }
+    if (ev.type === 'secret') {
+      steps.push({ type: 'secret', from: ev.from, to: ev.to, a: ev.a, b: ev.b, kind: ev.kind, level: ev.level });
       continue;
     }
     const skipTravel = !dragUsed && draggedFrom !== null && ev.from === draggedFrom;
@@ -703,6 +709,8 @@ export interface FightStep {
   /** Milliseconds from the start of the fight scene. */
   atMs: number;
   event: FightEvent;
+  /** A secret monster's one attack: all the hits it lands together (`event` is the first of them). */
+  volley?: Extract<FightEvent, { type: 'hit' }>[];
 }
 
 export interface FightTimeline {
@@ -731,18 +739,39 @@ export const FIGHT_MIN_TOTAL_MS = 4000;
  * hits within the budget; past what even 120 ms fits, later hits are grouped several to a slot. A fight shorter than
  * 4 s gets a longer face-off before the first hit.
  */
-export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { player: number[]; enemy: number[] }): FightTimeline {
+export function fightTimeline(
+  events: FightEvent[],
+  _ticks: number,
+  hp?: { player: number[]; enemy: number[] },
+  /** True for a fighter whose hits in one tick are one attack (a secret monster). */
+  isVolley?: (side: 'player' | 'enemy', from: number) => boolean,
+): FightTimeline {
   type Hit = Extract<FightEvent, { type: 'hit' }>;
   type Down = Extract<FightEvent, { type: 'down' }>;
   const byTick = new Map<number, FightEvent[]>();
   for (const ev of events) byTick.set(ev.tick, [...(byTick.get(ev.tick) ?? []), ev]);
   const tickKeys = [...byTick.keys()].sort((a, b) => a - b);
-  const ordered: Hit[] = [];
+  /** One entry per attack: a single hit, or all of a volley's hits in that tick. */
+  const ordered: Hit[][] = [];
+  const attacks = (hits: Hit[]): Hit[][] => {
+    const out: Hit[][] = [];
+    const open = new Map<number, Hit[]>();
+    for (const h of hits) {
+      const joined = isVolley?.(h.side, h.from) ? open.get(h.from) : undefined;
+      if (joined) joined.push(h);
+      else {
+        const group = [h];
+        open.set(h.from, group);
+        out.push(group);
+      }
+    }
+    return out;
+  };
   const simDowns = new Map<string, Down>();
   for (const tick of tickKeys) {
     const list = byTick.get(tick)!;
-    const p = list.filter((e): e is Hit => e.type === 'hit' && e.side === 'player');
-    const e2 = list.filter((e): e is Hit => e.type === 'hit' && e.side === 'enemy');
+    const p = attacks(list.filter((e): e is Hit => e.type === 'hit' && e.side === 'player'));
+    const e2 = attacks(list.filter((e): e is Hit => e.type === 'hit' && e.side === 'enemy'));
     for (let i = 0; i < Math.max(p.length, e2.length); i++) {
       if (p[i]) ordered.push(p[i]!);
       if (e2[i]) ordered.push(e2[i]!);
@@ -756,16 +785,18 @@ export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { playe
     hp.enemy.forEach((v, i) => left.set(key('enemy', i), v));
   }
   const gone = new Set<string>();
-  const items: { hit: Hit; downs: Down[] }[] = [];
-  for (const h of ordered) {
-    const ak = key(h.side, h.from);
-    const other = h.side === 'player' ? 'enemy' : 'player';
-    const tk = key(other, h.to);
-    if (gone.has(ak) || gone.has(tk)) continue;
-    const item = { hit: h, downs: [] as Down[] };
+  const items: { hits: Hit[]; downs: Down[] }[] = [];
+  for (const attack of ordered) {
+    const first = attack[0]!;
+    const other = first.side === 'player' ? 'enemy' : 'player';
+    const hits = attack.filter((h) => !gone.has(key(h.side, h.from)) && !gone.has(key(other, h.to)));
+    if (hits.length === 0) continue;
+    const item = { hits, downs: [] as Down[] };
     items.push(item);
-    const rest = left.get(tk);
-    if (rest !== undefined) {
+    for (const h of hits) {
+      const tk = key(other, h.to);
+      const rest = left.get(tk);
+      if (rest === undefined) continue;
       const now = rest - h.damage;
       left.set(tk, now);
       const d = simDowns.get(tk);
@@ -781,7 +812,7 @@ export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { playe
     if (gone.has(k)) continue;
     let at = -1;
     items.forEach((m, i) => {
-      if (m.hit.side !== d.side && m.hit.to === d.index) at = i;
+      if (m.hits.some((h) => h.side !== d.side && h.to === d.index)) at = i;
     });
     if (at < 0) at = items.length - 1;
     if (at >= 0) items[at]!.downs.push(d);
@@ -802,7 +833,8 @@ export function fightTimeline(events: FightEvent[], _ticks: number, hp?: { playe
   const steps: FightStep[] = [];
   items.forEach((m, i) => {
     const at = introMs + Math.floor(i / perSlot) * attackMs;
-    steps.push({ atMs: at, event: m.hit });
+    const first = m.hits[0]!;
+    steps.push(isVolley?.(first.side, first.from) ? { atMs: at, event: first, volley: m.hits } : { atMs: at, event: first });
     for (const d of m.downs) steps.push({ atMs: at + Math.round(attackMs * 0.6), event: d });
   });
   for (const d of looseDowns) steps.push({ atMs: introMs + usedSlots * attackMs, event: d });
@@ -879,6 +911,34 @@ export function attackTiming(dist: number, instant = false): { windupMs: number;
   const d = Number.isFinite(dist) ? Math.max(0, dist) : 0;
   const flightMs = instant ? BOLT_FLASH_MS : Math.round(Math.min(PROJECTILE_FLIGHT_MAX_MS, Math.max(PROJECTILE_FLIGHT_MIN_MS, d * 0.4)));
   return { windupMs: ATTACK_WINDUP_MS, flightMs, impactMs: ATTACK_WINDUP_MS + flightMs };
+}
+
+// ---------------------------------------------------------------- secret monster attacks
+
+export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals';
+
+const ERUPTIONS: Record<string, EruptionStyle> = {
+  thumpadon: 'geyser',
+  thumpadon_tidal: 'wave',
+  thumpadon_storm: 'lightning',
+  thumpadon_grove: 'vines',
+  thumpadon_mist: 'mist',
+  thumpadon_prism: 'crystals',
+};
+
+/** How the ground erupts for a secret monster kind. */
+export function eruptionStyle(kind: string): EruptionStyle {
+  return ERUPTIONS[kind] ?? 'geyser';
+}
+
+/** In a fight the roar is sped up so the boulder leaves his mouth this soon, then flies this long. */
+export const SECRET_RELEASE_MS = 200;
+export const SECRET_FLIGHT_MS = 300;
+
+/** Timings of a secret monster's attack, for a roar sheet that releases on `releaseFrame` at `fps`. */
+export function secretAttackTiming(releaseFrame: number, fps: number): { rate: number; releaseMs: number; flightMs: number; impactMs: number } {
+  const rate = (releaseFrame * 1000) / fps / SECRET_RELEASE_MS;
+  return { rate, releaseMs: SECRET_RELEASE_MS, flightMs: SECRET_FLIGHT_MS, impactMs: SECRET_RELEASE_MS + SECRET_FLIGHT_MS };
 }
 
 // ---------------------------------------------------------------- level look (size and power)

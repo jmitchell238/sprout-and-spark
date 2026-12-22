@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
-import { addCoins, addLuckyEggs, bookKeys, fillBoard, resetSave, setFightLevel, unlockBook } from '../src/save/debug';
+import { addCoins, addLuckyEggs, bookKeys, fillBoard, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../src/save/debug';
 import { HOLD_MS, TAPS_NEEDED, TAP_WINDOW_MS, emptyRun, holdProgress, nextTap } from '../src/save/debugTaps';
 import { bookPages } from '../src/render/book';
 import { defaultSave, migrateSave } from '../src/save/types';
-import { gridForFightLevel } from '../src/sim/board';
+import { dragMerge, gridForFightLevel } from '../src/sim/board';
+import { rulesFromData } from '../src/sim/rules';
 
 const data = loadGameData();
 
@@ -116,5 +117,39 @@ describe('save mutations', () => {
   });
   it('reset gives a brand new save', () => {
     expect(resetSave()).toEqual(defaultSave());
+  });
+});
+
+describe('the secret test button', () => {
+  const unlock = data.secret.forms.find((f) => f.id === data.secret.unlock)!;
+  const max = data.elements.maxLevel;
+
+  it('makes a board when there is none, with the two champions in the first two cells', () => {
+    const s = placeSecretPair(defaultSave(), data);
+    const grid = gridForFightLevel(data.board.start, data.board.growth, 1);
+    expect(s.board!.cols).toBe(grid.cols);
+    expect(s.board!.cells).toHaveLength(grid.cols * grid.rows);
+    expect(s.board!.cells[0]).toEqual({ kind: unlock.a, level: max, champion: true });
+    expect(s.board!.cells[1]).toEqual({ kind: unlock.b, level: max, champion: true });
+    expect(s.board!.cells.slice(2).every((c) => c === null)).toBe(true);
+    expect(migrateSave(s)).toEqual(s);
+  });
+  it('leaves the other cells and everything else alone', () => {
+    const filled = { ...fillBoard(defaultSave(), data, 'water', 3), coins: 7 };
+    const s = placeSecretPair(filled, data);
+    expect(s.board!.cells.slice(2)).toEqual(filled.board!.cells.slice(2));
+    expect(s.coins).toBe(7);
+    expect(s.found).toEqual(filled.found);
+    expect(filled.board!.cells[0]).toEqual({ kind: 'water', level: 3 });
+  });
+  it('places a pair that really makes the first secret', () => {
+    const s = placeSecretPair(defaultSave(), data);
+    const r = dragMerge(s.board!, 0, 1, rulesFromData(data));
+    expect(r.board.cells[1]?.kind).toBe(data.secret.unlock);
+  });
+  it('takes the kinds from the unlock form in the data', () => {
+    const other = { ...data, secret: { ...data.secret, unlock: data.secret.forms[1]!.id } };
+    const s = placeSecretPair(defaultSave(), other);
+    expect([s.board!.cells[0]?.kind, s.board!.cells[1]?.kind]).toEqual([data.secret.forms[1]!.a, data.secret.forms[1]!.b]);
   });
 });

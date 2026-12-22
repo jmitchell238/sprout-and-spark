@@ -16,7 +16,9 @@ export type Cue =
   | 'win'
   | 'lose'
   | 'button'
-  | 'page';
+  | 'page'
+  | 'stomp'
+  | 'roar';
 
 interface Voice {
   type: OscillatorType;
@@ -50,7 +52,7 @@ export function shootBend(element: string): number {
 }
 
 /** Cues that must not stack up (a fight can fire many a second): the least gap in seconds. */
-export const CUE_GAP: Partial<Record<Cue, number>> = { shoot: 0.07, hit: 0.07, tap: 0.03, button: 0.05 };
+export const CUE_GAP: Partial<Record<Cue, number>> = { shoot: 0.07, hit: 0.07, tap: 0.03, button: 0.05, roar: 1.2 };
 
 /** The voices for a cue. `arg` is the result level for 'merge' and 'mix', or the pitch bend for 'shoot'. */
 export function cueVoices(cue: Cue, arg = 1): Voice[] {
@@ -131,6 +133,22 @@ export function cueVoices(cue: Cue, arg = 1): Voice[] {
       return [
         { type: 'triangle', from: 300, to: 900, at: 0, dur: 0.11, peak: 0.2, attack: 0.02 },
         { type: 'sine', from: 700, to: 420, at: 0.1, dur: 0.07, peak: 0.25, attack: 0.008 },
+      ];
+    case 'stomp':
+      // a giant footfall: a deep soft thud with a little ground rumble after it
+      return [
+        { type: 'sine', from: 120, to: 40, at: 0, dur: 0.3, peak: 0.7, attack: 0.008 },
+        { type: 'triangle', from: 180, to: 60, at: 0, dur: 0.16, peak: 0.35, attack: 0.006 },
+        { type: 'sine', from: 62, to: 45, at: 0.1, dur: 0.35, peak: 0.3, attack: 0.04 },
+      ];
+    case 'roar':
+      // our own volcano growl: two slightly detuned low swells that beat against each other, with lava bubbles on top
+      return [
+        { type: 'triangle', from: 92, to: 58, at: 0, dur: 1.4, peak: 0.55, attack: 0.25 },
+        { type: 'triangle', from: 101, to: 63, at: 0.05, dur: 1.3, peak: 0.4, attack: 0.25 },
+        { type: 'sine', from: 55, to: 42, at: 0, dur: 1.45, peak: 0.5, attack: 0.2 },
+        { type: 'triangle', from: 190, to: 115, at: 0.15, dur: 1, peak: 0.22, attack: 0.3 },
+        ...[0.12, 0.29, 0.41, 0.58, 0.69, 0.87, 1.02].map((at, n) => ({ type: 'sine' as const, from: 110 + (n % 3) * 25, to: 230 + (n % 3) * 35, at, dur: 0.1, peak: 0.24, attack: 0.02 })),
       ];
   }
 }

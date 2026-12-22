@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { bookPages, slotChampion, slotFound, pageProgress, bookLayout } from '../src/render/book';
 import { WORLD_H, type Rect } from '../src/render/feel';
+import { unlockBook } from '../src/save/debug';
+import { defaultSave } from '../src/save/types';
 
 const data = loadGameData();
 const pages = bookPages(data);
@@ -90,5 +92,63 @@ describe('bookLayout', () => {
         for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(overlap(all[i]!, all[j]!)).toBe(false);
       });
     }
+  }
+});
+
+describe('the secret page', () => {
+  const found = new Set(['thumpadon:10']);
+  const withSecret = bookPages(data, found);
+  const secret = withSecret[withSecret.length - 1]!;
+
+  it('does not exist until the first Thumpadon is found', () => {
+    expect(bookPages(data, new Set())).toEqual(pages);
+    expect(bookPages(data, new Set(['thumpadon_tidal:10', 'fire:10', 'lava:10']))).toEqual(pages);
+  });
+
+  it('is added last with six slots, and leaves the other pages alone', () => {
+    expect(withSecret.slice(0, -1)).toEqual(pages);
+    expect(secret.id).toBe('secret');
+    expect(secret.tab).toEqual({ kind: 'thumpadon', level: 10 });
+    expect([secret.cols, secret.rows, secret.mixRows]).toEqual([3, 2, false]);
+    expect(secret.slots.map((s) => s.kind)).toEqual(['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism']);
+    expect(secret.slots.every((s) => s.secret === true && s.level === 10 && !s.top)).toBe(true);
+  });
+
+  it('shows the two champion parents, and two different forms for the finale', () => {
+    expect(secret.slots[0]!.recipe).toEqual({ type: 'pair', left: { kind: 'fire', level: 10, champion: true }, right: { kind: 'lava', level: 10, champion: true } });
+    const finale = secret.slots[5]!.recipe;
+    expect(finale).toEqual({ type: 'pair', left: { kind: 'thumpadon', level: 10 }, right: { kind: 'thumpadon_tidal', level: 10 } });
+  });
+
+  it('counts only the forms that were made', () => {
+    expect(secret.slots.map((s) => slotFound(s, found))).toEqual([true, false, false, false, false, false]);
+    expect(pageProgress(secret, found)).toEqual({ found: 1, total: 6 });
+  });
+
+  it('unlockBook never adds a secret', () => {
+    const save = unlockBook(defaultSave(), data);
+    expect(save.found.some((k) => k.startsWith('thumpadon'))).toBe(false);
+  });
+
+  for (const w of [1600, 1727, 2200, 2800]) {
+    it(`fits seven tabs and the secret page at width ${w}`, () => {
+      for (const page of withSecret) {
+        const l = bookLayout(w, withSecret.length, page.slots.length, page.cols, page.rows, page.mixRows);
+        const all: Rect[] = [l.back, ...l.tabs, l.progress, ...l.slots.map((s) => s.art)];
+        for (const s of l.slots) if (s.arrow && s.recipe) all.push(s.arrow, s.recipe);
+        all.push(...l.rowRecipes, ...l.rowArrows);
+        for (const t of l.tabs) expect(t.w).toBeGreaterThanOrEqual(110);
+        for (const r of all) {
+          expect(r.x - r.w / 2).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.w / 2).toBeLessThanOrEqual(w);
+          expect(r.y + r.h / 2).toBeLessThanOrEqual(WORLD_H);
+        }
+        for (let i = 0; i < all.length; i++)
+          for (let j = i + 1; j < all.length; j++) {
+            const [a, b] = [all[i]!, all[j]!];
+            expect(Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h).toBe(false);
+          }
+      }
+    });
   }
 });

@@ -35,6 +35,21 @@ export interface SellRules {
   champion: number;
 }
 
+/** The hidden giant monsters (from data/secret.json). */
+export interface SecretRules {
+  level: number;
+  /** The form that must be found before the other forms and the finale can be made. */
+  unlock: string;
+  power: number;
+  finalePower: number;
+  sell: number;
+  finaleSell: number;
+  /** `a` and `b` are the kinds of the two champions that make the form. */
+  forms: { id: string; name: string; a: string; b: string; color: string }[];
+  /** Made from any two different forms. */
+  finale: { id: string; name: string; color: string };
+}
+
 export interface Rules {
   maxLevel: number;
   mixes: MixRule[];
@@ -48,6 +63,8 @@ export interface Rules {
     /** Elements that can hatch, in a fixed order, with their weight. */
     elements: { id: string; weight: number }[];
   };
+  /** Missing means there are no secret monsters. */
+  secret?: SecretRules;
 }
 
 /** Best level reached so far for each element (a missing element counts as 1). */
@@ -69,6 +86,11 @@ export type BoardEvent =
    * that kind and `from` is empty. `level` is the top level.
    */
   | { type: 'champion'; from: number; to: number; kind: string; level: number }
+  /**
+   * Two champions (or two different secret forms) made a secret monster: `to` now holds `kind` and `from` is empty. a is
+   * the creature that was dragged (at from) and b the one it joined (at to).
+   */
+  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number }
   /** A creature was dragged into an empty cell: it now sits at `to` and `from` is empty. Nothing new was made. */
   | { type: 'move'; from: number; to: number }
   /** A creature was sold: its cell is now empty and the child earned `coins`. */
@@ -127,9 +149,33 @@ function mixResult(rules: Rules, a: Piece, b: Piece): string | null {
   return rule ? rule.result : null;
 }
 
-/** Two identical creatures combine at every level; at the top level they make a champion. Champions never combine. */
-function canMergeSame(_rules: Rules, a: Piece, b: Piece): boolean {
-  return !a.champion && !b.champion && sameKind(a, b);
+/** True when `kind` is one of the secret monsters (a form or the finale). */
+export function isSecret(kind: string, rules: Rules): boolean {
+  const s = rules.secret;
+  return s !== undefined && (s.finale.id === kind || s.forms.some((f) => f.id === kind));
+}
+
+/**
+ * The secret monster these two make, or null. Two champions make the form listed for their pair; two different forms
+ * make the finale. While not `unlocked`, only the `unlock` form can be made.
+ */
+export function secretResult(a: Piece, b: Piece, rules: Rules, unlocked: boolean): string | null {
+  const s = rules.secret;
+  if (!s) return null;
+  if (a.champion && b.champion) {
+    const form = s.forms.find((f) => (f.a === a.kind && f.b === b.kind) || (f.a === b.kind && f.b === a.kind));
+    return form && (unlocked || form.id === s.unlock) ? form.id : null;
+  }
+  const isForm = (p: Piece): boolean => !p.champion && s.forms.some((f) => f.id === p.kind);
+  return unlocked && a.kind !== b.kind && isForm(a) && isForm(b) ? s.finale.id : null;
+}
+
+/**
+ * Two identical creatures combine at every level; at the top level they make a champion. Champions and secret monsters
+ * never combine this way.
+ */
+function canMergeSame(rules: Rules, a: Piece, b: Piece): boolean {
+  return !a.champion && !b.champion && !isSecret(a.kind, rules) && sameKind(a, b);
 }
 
 /** The nearest cell (not `index`) that has the same creature. Ties go to the lower index. */
@@ -184,13 +230,14 @@ export function isStuck(board: Board, rules: Rules): boolean {
  * Get a stuck board moving again. The lowest creature (ties: lowest index) becomes an exact copy of the lowest OTHER
  * creature below the top level (ties: nearest, then lowest index), so a match exists. If no other creature is below
  * the top level, the lowest one is removed instead so an egg can hatch. A board that is not stuck is unchanged.
+ * Champions and secret monsters are never changed, removed or copied.
  */
 export function rescueBoard(board: Board, rules: Rules): BoardResult {
   if (!isStuck(board, rules)) return { board, events: [] };
   let chosen = -1;
   for (let i = 0; i < board.cells.length; i++) {
     const p = board.cells[i]!;
-    if (p.champion) continue;
+    if (p.champion || isSecret(p.kind, rules)) continue;
     if (chosen < 0 || p.level < board.cells[chosen]!.level) chosen = i;
   }
   if (chosen < 0) return { board, events: [] };
@@ -198,7 +245,7 @@ export function rescueBoard(board: Board, rules: Rules): BoardResult {
   for (let j = 0; j < board.cells.length; j++) {
     if (j === chosen) continue;
     const p = board.cells[j]!;
-    if (p.champion || p.level >= rules.maxLevel) continue;
+    if (p.champion || isSecret(p.kind, rules) || p.level >= rules.maxLevel) continue;
     if (target < 0) {
       target = j;
       continue;
@@ -269,15 +316,22 @@ export function giftLuckyEgg(board: Board, rng: () => number, best: BestLevels, 
 /**
  * Combine the pieces at `from` and `to`; the result lands at `to`. Returns null when they cannot combine.
  * Two identical creatures at the top level make a CHAMPION: `to` holds one champion of that kind (level stays the top
- * level), `from` is emptied, and a 'champion' event is emitted. Champions never combine with anything.
+ * level), `from` is emptied, and a 'champion' event is emitted. Champions combine only into secret monsters (see
+ * `secretResult`), with a 'secret' event.
  */
-function combine(board: Board, from: number, to: number, rules: Rules): BoardResult | null {
+function combine(board: Board, from: number, to: number, rules: Rules, secretUnlocked: boolean): BoardResult | null {
   const a = board.cells[from];
   const b = board.cells[to];
   if (!a || !b || from === to) return null;
   const events: BoardEvent[] = [];
   const cells = board.cells.slice();
-  if (canMergeSame(rules, a, b)) {
+  const secret = secretResult(a, b, rules, secretUnlocked);
+  if (secret !== null) {
+    const level = rules.secret!.level;
+    cells[from] = null;
+    cells[to] = { kind: secret, level };
+    events.push({ type: 'secret', from, to, a: a.kind, b: b.kind, kind: secret, level });
+  } else if (canMergeSame(rules, a, b)) {
     if (a.level >= rules.maxLevel) {
       cells[from] = null;
       cells[to] = { kind: a.kind, level: a.level, champion: true };
@@ -307,12 +361,15 @@ export function tapMerge(board: Board, index: number, rules: Rules): BoardResult
   const partner = findMatch(board, index, rules) ?? findMix(board, index, rules);
   if (partner === null) return { board, events: [] };
   // The partner hops to the tapped cell, so the result lands where the child tapped.
-  return combine(board, partner, index, rules) ?? { board, events: [] };
+  return combine(board, partner, index, rules, false) ?? { board, events: [] };
 }
 
-/** Drag one creature onto another. Same rules as a tap, but the child picks the partner. */
-export function dragMerge(board: Board, from: number, to: number, rules: Rules): BoardResult {
-  return combine(board, from, to, rules) ?? { board, events: [] };
+/**
+ * Drag one creature onto another. Same rules as a tap, but the child picks the partner, and only a drag can make a secret
+ * monster. `secretUnlocked` says the player has already found the unlock form.
+ */
+export function dragMerge(board: Board, from: number, to: number, rules: Rules, secretUnlocked = false): BoardResult {
+  return combine(board, from, to, rules, secretUnlocked) ?? { board, events: [] };
 }
 
 /** Drag a creature into an empty cell. Anything else (occupied or same cell, empty source, out of range) is a no-op. */
@@ -357,8 +414,12 @@ export function creaturesMade(events: BoardEvent[]): { kind: string; level: numb
 /** Rules that can price a creature: the board rules plus the sell numbers. */
 export type SellableRules = Rules & { sell: SellRules };
 
-/** Coins a creature sells for: level squared (hybrids times the mix multiplier), or a flat amount for a champion. */
+/**
+ * Coins a creature sells for: level squared (hybrids times the mix multiplier), or a flat amount for a champion or a
+ * secret monster.
+ */
 export function sellPrice(piece: Piece, rules: SellableRules): number {
+  if (rules.secret && isSecret(piece.kind, rules)) return piece.kind === rules.secret.finale.id ? rules.secret.finaleSell : rules.secret.sell;
   if (piece.champion) return rules.sell.champion;
   const hybrid = !rules.egg.elements.some((e) => e.id === piece.kind);
   return Math.round(piece.level * piece.level * rules.sell.perLevelSquared * (hybrid ? rules.sell.mixMultiplier : 1));

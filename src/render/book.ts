@@ -8,6 +8,8 @@ import type { Rect } from './feel';
 export interface BookCreature {
   kind: string;
   level: number;
+  /** A recipe parent that must be a champion (drawn with its crown). */
+  champion?: true;
 }
 
 /** How a slot's creature is made, as pictures only: from an egg, or by merging/mixing two creatures. */
@@ -26,6 +28,8 @@ export interface BookSlot {
   /** True when a graduation can earn this slot a champion badge: level 10 of an element, or stage 4 of a mix. */
   top: boolean;
   recipe: BookRecipe;
+  /** A secret monster: no level number is shown. */
+  secret?: true;
 }
 
 export interface BookPage {
@@ -48,8 +52,37 @@ export const MIX_STAGE_RANGES: ReadonlyArray<[number, number]> = [
 ];
 export const MIXES_PER_PAGE = 3;
 
-/** The pages in order: each element in data order (fire, water, earth, air), then the mixes, 3 per page, 4 stages each. */
-export function bookPages(data: GameData): BookPage[] {
+/** The secret monsters' page: the five forms and the finale, each with its two parents. */
+function secretPage(data: GameData): BookPage {
+  const { level, forms, finale } = data.secret;
+  const slot = (kind: string, left: BookCreature, right: BookCreature): BookSlot => ({
+    kind,
+    level,
+    hybrid: false,
+    levels: [level, level],
+    stage: 0,
+    top: false,
+    secret: true,
+    recipe: { type: 'pair', left, right },
+  });
+  const champion = (kind: string): BookCreature => ({ kind, level: data.elements.maxLevel, champion: true });
+  // The finale takes any two different forms; the first two stand for that.
+  const [a, b] = [{ kind: forms[0]!.id, level }, { kind: forms[1]!.id, level }];
+  return {
+    id: 'secret',
+    tab: { kind: data.secret.unlock, level },
+    cols: 3,
+    rows: 2,
+    mixRows: false,
+    slots: [...forms.map((f) => slot(f.id, champion(f.a), champion(f.b))), slot(finale.id, a, b)],
+  };
+}
+
+/**
+ * The pages in order: each element in data order (fire, water, earth, air), then the mixes, 3 per page, 4 stages each.
+ * The secret page comes last, and only once `found` holds the unlock form.
+ */
+export function bookPages(data: GameData, found?: ReadonlySet<string>): BookPage[] {
   const max = data.elements.maxLevel;
   const pages: BookPage[] = data.elements.elements.map((e) => ({
     id: e.id,
@@ -97,6 +130,7 @@ export function bookPages(data: GameData): BookPage[] {
       slots,
     });
   }
+  if (found?.has(`${data.secret.unlock}:${data.secret.level}`)) pages.push(secretPage(data));
   return pages;
 }
 
@@ -158,13 +192,16 @@ export interface BookLayout {
 /** Everything's place for a world `worldW` wide (1200 high), a page with `tabCount` tabs and `slotCount` slots in `cols` x `rows`. */
 export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false): BookLayout {
   const back: Rect = { x: 85, y: 80, w: BOOK_BUTTON, h: BOOK_BUTTON };
+  const progress: Rect = { x: worldW - MARGIN - 110, y: TOP_Y, w: 220, h: 100 };
+  // Tabs close up when one more page would run them into the back button or the star count.
+  const half = Math.min(worldW / 2 - (back.x + back.w / 2), progress.x - progress.w / 2 - worldW / 2);
+  const spacing = Math.min(BOOK_TAB_SPACING, Math.floor(((half - BOOK_BUTTON / 2 - 1) * 2) / Math.max(1, tabCount - 1)));
   const tabs: Rect[] = Array.from({ length: tabCount }, (_, i) => ({
-    x: worldW / 2 + (i - (tabCount - 1) / 2) * BOOK_TAB_SPACING,
+    x: worldW / 2 + (i - (tabCount - 1) / 2) * spacing,
     y: TOP_Y,
     w: BOOK_BUTTON,
     h: BOOK_BUTTON,
   }));
-  const progress: Rect = { x: worldW - MARGIN - 110, y: TOP_Y, w: 220, h: 100 };
   if (mixRows) return mixLayout(worldW, back, tabs, progress, slotCount, cols, rows);
   const cellW = Math.min(cols >= 5 ? 300 : 400, (worldW - 2 * MARGIN) / cols);
   const cellH = (GRID_BOTTOM - GRID_TOP) / rows;

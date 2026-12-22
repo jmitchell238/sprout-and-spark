@@ -3,7 +3,7 @@
  * result plus a flat list of events the renderer can animate. Randomness (target ties) comes in as `rng`.
  * Model choices here are starters - James to approve.
  */
-import type { Board } from './board';
+import { isSecret, type Board } from './board';
 import type { FightRules } from './rules';
 
 /** One fight step is half a second; every living fighter hits once per tick. */
@@ -35,8 +35,13 @@ export interface EnemyTeam {
   enemies: EnemyFighter[];
 }
 
-/** Power of one creature. Element: powerPerLevel^(L-1). Hybrid (any kind that is not an element): factor times that. */
+/**
+ * Power of one creature. Element: powerPerLevel^(L-1). Hybrid (any kind that is not an element): factor times that.
+ * Secret monsters have a flat power, whatever the level.
+ */
 export function creaturePower(kind: string, level: number, rules: FightRules): number {
+  const secret = rules.secret;
+  if (secret && isSecret(kind, rules)) return kind === secret.finale.id ? secret.finalePower : secret.power;
   const base = Math.pow(rules.powerPerLevel, level - 1);
   return kind in rules.beats ? base : base * rules.hybridPowerFactor;
 }
@@ -133,6 +138,12 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
       });
       attackers.forEach((a, from) => {
         if (!alive(a)) return;
+        if (isSecret(a.kind, rules)) {
+          // The blast: every living enemy is hit, the power shared between them. No target pick, so no rng.
+          const damage = (a.power * TICK_SECONDS) / targets.length;
+          for (const to of targets) hits.push({ side, from, to, damage, strong: false });
+          return;
+        }
         const strongTargets = targets.filter((i) => strengthMultiplier(a.kind, defenders[i]!.kind, rules) > 1);
         const pool = strongTargets.length > 0 ? strongTargets : targets;
         const to = pool.length === 1 ? pool[0]! : pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))]!;

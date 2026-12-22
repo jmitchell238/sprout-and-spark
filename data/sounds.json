@@ -16,7 +16,9 @@
     { "id": "win", "prompt": "a happy cheerful victory jingle with glockenspiel, marimba and soft bells, bouncy and warm for kids", "duration": 3, "gain": 0.8 },
     { "id": "lose", "prompt": "a gentle warm descending three-note chime ending on a kind held note, comforting not sad", "duration": 2, "gain": 0.8 },
     { "id": "button", "prompt": "a soft friendly wooden button click with a tiny rising chirp, cute", "duration": 0.5, "gain": 0.8 },
-    { "id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.8 }
+    { "id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.8 },
+    { "id": "stomp", "prompt": "one giant storybook monster footstep, a deep soft earthy thud with a short low ground rumble, exciting but not loud or harsh", "duration": 0.8, "gain": 0.9 },
+    { "id": "roar", "prompt": "an original friendly giant volcano creature growl, a deep rumbling bubbling lava voice that swells and settles, thrilling but not harsh, not loud, not scary, not like any film monster", "duration": 2, "gain": 0.8 }
   ],
   "music": [
     { "id": "meadow", "external": true, "prompt": "Gentle cozy instrumental children's adventure music: warm acoustic guitar, soft marimba and glockenspiel, light strings, calm and sunny, relaxed 92 bpm, seamless loop, no vocals, no drums build-up, not intense", "lengthMs": 75000, "gain": 1 },

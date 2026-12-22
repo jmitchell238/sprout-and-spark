@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allArtKeys, artKey, hybridStage } from '../src/render/artKey';
+import secret from '../data/secret.json';
+import { allArtKeys, artKey, ART_SECRETS, hybridStage } from '../src/render/artKey';
 
 describe('artKey', () => {
   it('maps elements to <element>_<level>', () => {
@@ -24,10 +25,25 @@ describe('artKey', () => {
     expect(artKey('steam', 1, [])).toBeNull();
   });
 
-  it('lists 40 element + 24 hybrid stage + 3 prop keys without duplicates', () => {
+  it('has the same secret ids as data/secret.json', () => {
+    expect(ART_SECRETS).toEqual([...secret.forms.map((f) => f.id), secret.finale.id]);
+  });
+
+  it('maps secrets to their id at every level from 1 up', () => {
+    for (const id of ART_SECRETS) {
+      expect(artKey(id, 1)).toBe(id);
+      expect(artKey(id, 10)).toBe(id);
+      expect(artKey(id, 11)).toBe(id);
+      expect(artKey(id, 0)).toBeNull();
+      expect(artKey(id, NaN)).toBeNull();
+    }
+  });
+
+  it('lists 40 element + 24 hybrid stage + 3 prop + 6 secret keys without duplicates', () => {
     const keys = allArtKeys();
-    expect(keys).toHaveLength(67);
-    expect(new Set(keys).size).toBe(67);
+    expect(keys).toHaveLength(73);
+    expect(new Set(keys).size).toBe(73);
+    for (const id of ART_SECRETS) expect(keys).toContain(id);
     expect(keys).toContain('lava_s4');
     expect(keys).not.toContain('lava');
   });

@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
-import type { Piece } from '../../sim/board';
+import { isSecret, type Piece } from '../../sim/board';
 import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
-import { colorForKind, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
-import { fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
-import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots } from '../feel';
+import { colorForKind, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
+import { ART_ENABLED, fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
+import { MonsterSprite } from '../anim/MonsterSprite';
+import { monsterDef } from '../anim/monsterDefs';
+import { secretSpriteFit } from '../entranceTimeline';
+import { makeEruption } from '../eruption';
+import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
-import { makeBit, makeBolt, makeProjectile } from '../projectiles';
+import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
 import { audioBus } from '../../audio/audio';
 import { shootBend } from '../../audio/sfx';
 
@@ -31,6 +35,10 @@ const SKIP_SIZE = 130;
 const BANNER_W = 620;
 const BANNER_H = 217;
 const BANNER_Y = 108;
+/** The crossed swords fit inside the banner's round medallion. */
+const SWORDS_SIZE = 128;
+/** The boulder's arc goes no higher than this. */
+const LOB_TOP_Y = 270;
 const GREEN = 0x4caf50;
 const RED = 0xe53935;
 
@@ -53,6 +61,10 @@ interface Fighter {
   boss: boolean;
   level: number;
   champion: boolean;
+  /** A secret monster: bigger, and it attacks every enemy at once. */
+  secret: boolean;
+  /** Its moving picture, when there is a sheet for it (null: the still picture). */
+  sprite: MonsterSprite | null;
   /** Bumped on every wind-up so only the latest one snaps the fighter home. */
   lunge: number;
   maxHp: number;
@@ -92,6 +104,11 @@ export class FightScene extends Phaser.Scene {
   private generation = 0;
   /** Projectiles in flight (destroyed when they land, or all at once on skip). */
   private flying = new Set<Phaser.GameObjects.GameObject>();
+
+  /** Keeps the secret monsters breathing and roaring. */
+  override update(_time: number, delta: number): void {
+    for (const f of this.players) f.sprite?.update(delta);
+  }
 
   constructor() {
     super('Fight');
@@ -141,6 +158,8 @@ export class FightScene extends Phaser.Scene {
   private buildBanner(): Phaser.GameObjects.Container {
     const plank = makeUiImage(this, 'banner', BANNER_W, BANNER_H) ?? this.add.rectangle(0, 0, BANNER_W * 0.8, BANNER_H * 0.6, 0x8d6e63).setStrokeStyle(8, 0x4e342e);
     const medal = uiTexture('banner', this) ? null : this.add.circle(0, 0, 80, 0xd7b98e).setStrokeStyle(10, 0x4e342e);
+    const swords = makeUiImage(this, 'swords', SWORDS_SIZE, SWORDS_SIZE * (368 / 384));
+    if (swords) return this.add.container(0, 0, [plank, ...(medal ? [medal] : []), swords]);
     const sword = (angle: number): Phaser.GameObjects.Container => {
       const blade = this.add.rectangle(0, -20, 15, 100, 0xe3f2fd).setStrokeStyle(4, 0x607d8b);
       const tip = this.add.triangle(0, -83, -7.5, 13, 7.5, 13, 0, -17, 0xe3f2fd).setStrokeStyle(4, 0x607d8b);
@@ -151,14 +170,11 @@ export class FightScene extends Phaser.Scene {
     return this.add.container(0, 0, [plank, ...(medal ? [medal] : []), sword(-40), sword(40)]);
   }
 
-  /** Fast-forward on the round wooden disc (or the drawn button when there is no art). */
+  /** The painted fast-forward button (or the drawn one when there is no art). */
   private buildSkip(): Phaser.GameObjects.Container {
-    const disc = makeUiImage(this, 'button', SKIP_SIZE, SKIP_SIZE * (384 / 379));
-    if (!disc) return makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
-    const cream = this.add.circle(0, 0, 40, 0xfff3d6).setStrokeStyle(4, 0x8d5a3b);
-    const a = this.add.triangle(-9, 0, -14, -22, -14, 22, 14, 0, INK);
-    const b = this.add.triangle(15, 0, -14, -22, -14, 22, 14, 0, INK);
-    return this.add.container(0, 0, [disc, cream, a, b]).setSize(SKIP_SIZE, SKIP_SIZE);
+    const button = makeUiImage(this, 'fast', SKIP_SIZE, SKIP_SIZE * (384 / 379));
+    if (!button) return makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
+    return this.add.container(0, 0, [button]).setSize(SKIP_SIZE, SKIP_SIZE);
   }
 
   private buildFighters(): void {
@@ -169,7 +185,17 @@ export class FightScene extends Phaser.Scene {
   }
 
   private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false): Fighter {
-    const pic = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
+    const secret = isSecret(kind, this.fightData.rules);
+    const def = secret && ART_ENABLED ? monsterDef(kind) : null;
+    let sprite: MonsterSprite | null = null;
+    let pic: Phaser.GameObjects.Container;
+    if (def && this.textures.exists(def.key)) {
+      sprite = new MonsterSprite(this, 0, 0, 1, def);
+      sprite.face(side === 'player' ? 'right' : 'left');
+      pic = this.add.container(0, 0, [sprite.image]);
+    } else {
+      pic = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
+    }
     pic.setScale(1);
     const holder = this.add.container(0, 0, [pic]);
     const barBack = this.add.rectangle(0, 0, 100, 20, 0xffffff).setStrokeStyle(4, 0x5d4037);
@@ -181,7 +207,7 @@ export class FightScene extends Phaser.Scene {
     const standKey = side === 'player' ? 'stand' : 'stand_enemy';
     const stand = makeUiImage(this, standKey, 100, 66) ?? this.add.ellipse(0, 0, 100, 50, side === 'player' ? 0xc8a46a : 0x4e342e).setStrokeStyle(5, 0x3e2723);
     this.standLayer.add(stand);
-    return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
+    return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, secret, sprite, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
   }
 
   /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
@@ -222,10 +248,24 @@ export class FightScene extends Phaser.Scene {
       else f.stand.setDisplaySize(box.standW, box.standH * 0.7);
       const feetOff = box.centerUp - box.feetUp; // from the creature's center down to its feet
       f.holder.setPosition(0, feetOff);
-      f.pic.setPosition(0, -feetOff).setScale(radius / 50);
       const bh = box.barH;
       const bw = s * 0.74;
-      f.barGroup.setPosition(0, -(box.barBottomUp + bh / 2 - box.centerUp));
+      let barBottomUp = box.barBottomUp;
+      if (f.sprite) {
+        // The sheet's origin is his feet, so it sits at the holder (which is at his feet on the stump).
+        const def = monsterDef(f.kind)!;
+        const fit = secretSpriteFit(s, def.anchors.bodyHeight, def.anchors.cell.w);
+        const scale = Math.min(fit.scale, (2 * p.x) / def.anchors.cell.w); // never off the left edge
+        f.sprite.setScale(scale);
+        f.pic.setPosition(0, 0).setScale(1);
+        barBottomUp = box.feetUp + def.anchors.bodyHeight * scale;
+      } else {
+        // A secret's still picture is drawn 1.35x as big: lift it so its feet stay on the stump.
+        const lift = f.secret && hasCreatureArt(this, f.kind, f.level) ? box.pictureW * 0.175 : 0;
+        f.pic.setPosition(0, -feetOff - lift).setScale(radius / 50);
+        if (lift) barBottomUp = box.feetUp + box.pictureW * 1.27;
+      }
+      f.barGroup.setPosition(0, -(barBottomUp + bh / 2 - box.centerUp));
       this.setBox(f.barBack, bw, bh);
       f.barBack.setStrokeStyle(Math.max(3, bh * 0.2), 0x5d4037);
       f.bar.setPosition(-bw / 2, 0);
@@ -293,6 +333,7 @@ export class FightScene extends Phaser.Scene {
     f.down = false;
     f.hp = f.maxHp;
     f.holder.setAngle(0).setAlpha(1).setX(0);
+    f.sprite?.play('idle');
     f.barGroup.setAlpha(1).setVisible(true);
     this.updateBar(f);
   }
@@ -302,7 +343,7 @@ export class FightScene extends Phaser.Scene {
   /** Intro, then every hit one at a time, then the result, all on the timeline from fightTimeline. */
   private schedule(): void {
     const { fight } = this.fightData;
-    const timeline = fightTimeline(fight.events, fight.ticks, { player: this.players.map((f) => f.maxHp), enemy: this.enemies.map((f) => f.maxHp) });
+    const timeline = fightTimeline(fight.events, fight.ticks, { player: this.players.map((f) => f.maxHp), enemy: this.enemies.map((f) => f.maxHp) }, (side, from) => this.team(side)[from]?.secret === true);
     const gen = this.generation;
     this.playIntro();
     for (const step of timeline.steps) {
@@ -310,7 +351,8 @@ export class FightScene extends Phaser.Scene {
       const wait = step.event.type === 'down' ? Math.max(0, ATTACK_IMPACT_MAX_MS + 40 - Math.round(timeline.attackMs * 0.6)) : 0;
       this.time.delayedCall(step.atMs + wait, () => {
         if (gen !== this.generation || this.mode !== 'fight') return;
-        if (step.event.type === 'hit') this.playHit(step.event, timeline.attackMs);
+        if (step.volley) this.playVolley(step.volley, timeline.attackMs);
+        else if (step.event.type === 'hit') this.playHit(step.event, timeline.attackMs);
         else this.playDown(step.event);
       });
     }
@@ -397,6 +439,100 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * A secret monster's one attack: he glows and roars (sped up to fit a fight tick), lobs one big boulder from his mouth
+   * at the frame the roar releases, and where it bursts the ground erupts under every target at once. A roar still
+   * playing from the attack before is left to finish; only the boulder is lobbed.
+   */
+  private playVolley(hits: Extract<FightEvent, { type: 'hit' }>[], attackMs: number): void {
+    const side = hits[0]!.side;
+    const attacker = this.team(side)[hits[0]!.from];
+    const foes = this.team(side === 'player' ? 'enemy' : 'player');
+    const aimed = hits.flatMap((ev) => (foes[ev.to] ? [{ ev, target: foes[ev.to]! }] : []));
+    if (!attacker || aimed.length === 0) return;
+    const def = monsterDef(attacker.kind);
+    const timing = secretAttackTiming(def?.anchors.actions.roar?.release ?? 2, def?.actions.roar.fps ?? 6);
+    const color = colorForKind(this.data_, attacker.kind);
+    const gen = this.generation;
+    if (!attacker.down) {
+      audioBus.play('roar');
+      this.glow(attacker, color);
+      if (attacker.sprite?.current !== 'roar') {
+        if (attacker.sprite) attacker.sprite.play('roar', { rate: timing.rate });
+        else this.tweens.add({ targets: attacker.pic, scaleX: attacker.pic.scaleX * 1.12, duration: timing.releaseMs, yoyo: true });
+      }
+    }
+    this.time.delayedCall(timing.releaseMs, () => {
+      if (gen !== this.generation) return;
+      this.lob(attacker, aimed.map((a) => a.target), color, timing.flightMs, () => {
+        audioBus.play('hit');
+        for (const { ev, target } of aimed) {
+          makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, target.size);
+          this.hurt(target, ev.damage, attackMs);
+        }
+      });
+    });
+  }
+
+  /** A soft light in his colour behind him while he roars. */
+  private glow(f: Fighter, color: number): void {
+    const glow = this.add.circle(f.homeX, f.homeY + f.holder.y - f.size * 0.65, f.size * 0.75, color, 0.45).setScale(0.4);
+    this.standLayer.add(glow);
+    this.flying.add(glow);
+    this.tweens.add({
+      targets: glow,
+      scale: 1.15,
+      alpha: 0,
+      duration: 450,
+      ease: 'Quad.Out',
+      onComplete: () => {
+        this.flying.delete(glow);
+        glow.destroy();
+      },
+    });
+  }
+
+  /** One big boulder in a high arc from his mouth to the middle of the targets, where it bursts and `landed` runs. */
+  private lob(attacker: Fighter, targets: Fighter[], color: number, flightMs: number, landed: () => void): void {
+    const gen = this.generation;
+    const feet = { x: attacker.homeX, y: attacker.homeY + attacker.holder.y };
+    const mouth = attacker.sprite?.launchPoint() ?? { x: attacker.size * 0.35, y: -attacker.size * 0.8 };
+    const x1 = feet.x + mouth.x;
+    const y1 = feet.y + mouth.y;
+    const x2 = targets.reduce((sum, t) => sum + t.homeX, 0) / targets.length;
+    const y2 = targets.reduce((sum, t) => sum + t.homeY, 0) / targets.length;
+    // A high lob, but its top stays under the banner.
+    const arc = Math.max(40, Math.min(300, Math.abs(x2 - x1) * 0.3, (y1 + y2) / 2 - LOB_TOP_Y));
+    const d = Math.max(70, attacker.size * 0.5);
+    const boulder = makeBoulder(this, color, d).setPosition(x1, y1).setScale(0.4);
+    this.fxLayer.add(boulder);
+    this.flying.add(boulder);
+    const track = { t: 0 };
+    let last = 0;
+    this.tweens.add({
+      targets: track,
+      t: 1,
+      duration: flightMs,
+      onUpdate: () => {
+        if (!boulder.scene) return;
+        const t = track.t;
+        boulder.setPosition(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * arc);
+        boulder.setScale(Math.min(1, 0.4 + t * 2)).setRotation(t * 5);
+        const k = Math.floor(t * 8);
+        if (k === last) return;
+        last = k;
+        this.fly(this.add.circle(boulder.x, boulder.y, d * 0.22, color, 0.7), 0, d * 0.3, 260, { scale: 0.2 });
+      },
+      onComplete: () => {
+        this.flying.delete(boulder);
+        boulder.destroy();
+        if (gen !== this.generation) return;
+        this.burst(x2, y2, d * 0.9, color, true);
+        landed();
+      },
+    });
+  }
+
   /** Fly a projectile (or flash a bolt) from attacker to target, destroy it on landing, then call `landed`. */
   private shoot(attacker: Fighter, target: Fighter, style: ProjectileStyle, flightMs: number, gen: number, landed: () => void): void {
     const x1 = attacker.homeX;
@@ -464,14 +600,7 @@ export class FightScene extends Phaser.Scene {
   /** The shot has landed: health drops, the target shakes and flashes, and an element-coloured burst goes off. */
   private impact(attacker: Fighter, target: Fighter, style: ProjectileStyle, ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
     audioBus.play('hit');
-    target.hp -= ev.damage;
-    this.updateBar(target);
-    if (!target.down) {
-      this.tweens.killTweensOf(target.holder);
-      target.holder.setX(0);
-      this.tweens.add({ targets: target.holder, x: target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
-      this.flashPicture(target.pic);
-    }
+    this.hurt(target, ev.damage, attackMs);
     const x = target.homeX;
     const y = target.homeY;
     this.burst(x, y, target.radius * PROJECTILE_SCALE, style.burst, ev.strong);
@@ -484,6 +613,17 @@ export class FightScene extends Phaser.Scene {
     }
     if (ev.strong) this.strongEffect(attacker.kind, x, y, target.radius);
     else this.puff(x, y, target.radius);
+  }
+
+  /** Health drops and, if still standing, the target shakes and flashes. */
+  private hurt(target: Fighter, damage: number, attackMs: number): void {
+    target.hp -= damage;
+    this.updateBar(target);
+    if (target.down) return;
+    this.tweens.killTweensOf(target.holder);
+    target.holder.setX(0);
+    this.tweens.add({ targets: target.holder, x: target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
+    this.flashPicture(target.pic);
   }
 
   private playDown(ev: Extract<FightEvent, { type: 'down' }>): void {
@@ -623,6 +763,7 @@ export class FightScene extends Phaser.Scene {
       f.holder.setX(0).setAngle(f.down ? (f.side === 'player' ? -80 : 80) : 0).setAlpha(f.down ? 0 : 1);
       f.barGroup.setAlpha(f.down ? 0 : 1).setVisible(!f.down);
       f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);
+      f.sprite?.play('idle');
     }
     this.updateDots();
   }

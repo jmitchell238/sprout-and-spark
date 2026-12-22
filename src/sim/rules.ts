@@ -61,6 +61,7 @@ export function rulesFromData(data: GameData): FightRules {
       luckyLevelBonus: data.eggs.luckyLevelBonus,
       elements: data.elements.elements.map((e) => ({ id: e.id, weight: data.eggs.elementWeights[e.id] ?? 0 })),
     },
+    secret: data.secret,
     sell: data.coins.sell,
     coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
     shop: { creatureMultiplier: data.shop.creatureMultiplier },

@@ -22,6 +22,8 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Coin pot and market stall | `ui/pot.png`, `ui/stall.png` | `art/gen/ui_shop.png` | Generated with an AI image model (Figma image generator), original; cut by `tools/cut-ui-art.py` | 2026-12-20 |
 | Title screen meadow | `bg/title.jpg` | `art/gen/bg_title.png` | Generated with an AI image model (Figma image generator), original; resized to 1600 px wide JPEG | 2026-12-20 |
 | Shop stall | `bg/shop.jpg` | `art/gen/bg_shop.png` | Generated with an AI image model (Figma generate_image, gpt-image-2.5-flare), original; resized to 1600x900 JPEG | 2026-12-20 |
+| Crossed swords and fast-forward button | `ui/swords.png`, `ui/fast.png` | `art/gen/ui_swords.png`, `art/gen/ui_fast.png` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original; cut by `tools/cut-ui-art.py` | 2026-12-21 |
+| Secret giant monsters | `thumpadon`, `thumpadon_tidal`, `thumpadon_storm`, `thumpadon_grove`, `thumpadon_mist`, `thumpadon_prism` | `art/gen/thumpadon_v5.png`, `art/gen/thumpadon_<form>.png` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original; cut by `tools/cut-secret-art.py` | 2026-12-21 |
 
 ## Sound and music
 

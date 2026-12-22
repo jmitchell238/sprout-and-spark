@@ -53,6 +53,19 @@ export function fillBoard(save: SaveData, data: GameData, kind: string, level: n
   return clean({ ...save, board, found, best });
 }
 
+/**
+ * For testing the secret: the two champions that make the unlock form, in the first two cells of the board (the other
+ * cells stay). Makes a board of this fight level's size when there is none.
+ */
+export function placeSecretPair(save: SaveData, data: GameData): SaveData {
+  const form = data.secret.forms.find((f) => f.id === data.secret.unlock)!;
+  const grid = gridForFightLevel(data.board.start, data.board.growth, save.fightLevel);
+  const base = save.board ?? createBoard(grid.cols, grid.rows);
+  const cells = [...base.cells];
+  for (const [i, kind] of [form.a, form.b].entries()) cells[i] = { kind, level: data.elements.maxLevel, champion: true };
+  return clean({ ...save, board: { ...base, cells } });
+}
+
 /** A brand new save (the player keeps their face and slot). */
 export function resetSave(): SaveData {
   return defaultSave();

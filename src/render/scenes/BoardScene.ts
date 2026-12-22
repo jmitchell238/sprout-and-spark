@@ -23,12 +23,16 @@ import {
   type BoardEvent,
   type Piece,
 } from '../../sim/board';
+import { MonsterSprite } from '../anim/MonsterSprite';
+import { monsterDef } from '../anim/monsterDefs';
+import { secretSpriteFit } from '../entranceTimeline';
+import { playSecretEntrance } from '../secretEntrance';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyStrength, enemyTeamFor, simulateFight, teamStrength } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
-import { makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
+import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
@@ -133,6 +137,8 @@ const MOVE_MS = 160;
 
 interface PieceView {
   container: Phaser.GameObjects.Container;
+  /** The moving picture of a secret monster; null for everything else. */
+  sprite: MonsterSprite | null;
   glow: Phaser.GameObjects.Container | null;
   glowMode: 'pulse' | 'still' | 'none';
   key: string;
@@ -390,8 +396,12 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
-  /** The sword button pulses gently while there is at least one creature to send; still when the board is empty. */
-  update(): void {
+  /**
+   * Secret monsters on the board breathe. The sword button pulses gently while there is at least one creature to send;
+   * still when the board is empty.
+   */
+  update(_time: number, delta: number): void {
+    for (const view of this.views.values()) view.sprite?.update(delta);
     if (!this.swordButton) return;
     const has = this.board.cells.some((c) => c !== null);
     if (has && !this.swordPulse) {
@@ -986,13 +996,26 @@ export class BoardScene extends Phaser.Scene {
     const size = this.layout.cell;
     const { x, y } = cellCenter(this.layout, index);
     const radius = size * PIECE_RADIUS;
-    const art = makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, champion: piece.champion === true, labelPx: Math.round(size * 0.3) });
+    const sprite = this.makeMonster(piece.kind);
+    const art = sprite?.image ?? makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, champion: piece.champion === true, labelPx: Math.round(size * 0.3) });
     const container = this.add.container(x, y, [art]);
     container.setDepth(piece.level);
     this.pieceLayer.add(container);
-    const view: PieceView = { container, glow: null, glowMode: 'none', key: pieceKey(piece) };
+    const view: PieceView = { container, sprite, glow: null, glowMode: 'none', key: pieceKey(piece) };
     this.views.set(index, view);
     return view;
+  }
+
+  /**
+   * A secret monster's idle sprite, standing near the bottom of a cell (positions are relative to the cell center). Null
+   * for other creatures, or when the art is off or the sheet is missing (the still picture shows instead). It takes no
+   * input: taps and drags go to the cells.
+   */
+  private makeMonster(kind: string): MonsterSprite | null {
+    const def = ART_ENABLED ? monsterDef(kind) : null;
+    if (!def || !this.textures.exists(def.key)) return null;
+    const fit = secretSpriteFit(this.layout.cell, def.anchors.bodyHeight, def.anchors.cell.w);
+    return new MonsterSprite(this, 0, fit.feetY, fit.scale, def);
   }
 
   private destroyView(index: number): void {
@@ -1000,6 +1023,7 @@ export class BoardScene extends Phaser.Scene {
     if (!view) return;
     this.tweens.killTweensOf(view.container);
     if (view.glow) this.tweens.killTweensOf(view.glow);
+    view.sprite?.destroy();
     view.container.destroy();
     this.views.delete(index);
   }
@@ -1100,6 +1124,7 @@ export class BoardScene extends Phaser.Scene {
     this.busy = false;
     this.drag = null;
     this.tweens.killAll();
+    this.cameras.main.resetFX(); // a secret's footsteps shake the camera
     this.fxLayer.removeAll(true);
     this.pendingReveal = [];
     this.revealLayer.removeAll(true); // tweens are already killed, so nothing is left running on these
@@ -1200,7 +1225,7 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     if (target !== null && target !== d.from) {
-      const result = dragMerge(this.board, d.from, target, this.rules);
+      const result = dragMerge(this.board, d.from, target, this.rules, this.secretUnlocked());
       if (result.events.length > 0) {
         const view = this.views.get(d.from);
         if (view) {
@@ -1282,6 +1307,12 @@ export class BoardScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- animation
 
+  /** True once this player has found the unlock form; until then the other secret combos do nothing. */
+  private secretUnlocked(): boolean {
+    const secret = this.rules.secret;
+    return secret !== undefined && this.found.has(`${secret.unlock}:${secret.level}`);
+  }
+
   /** Update the sim right away, then let the pictures catch up. The pictures are settled to the old board first. */
   private apply(board: Board, events: BoardEvent[], draggedFrom: number | null): void {
     // Pictures show the old board here (settled), except a dragged piece that has already been placed.
@@ -1296,13 +1327,17 @@ export class BoardScene extends Phaser.Scene {
         champions: [...this.saved.champions, ...champions.filter((k) => !this.saved.champions.includes(k))],
       };
     }
-    this.pendingReveal = newlyFound(events, this.found);
+    // The very first unlock form gets the long entrance; worked out before it is counted as found.
+    const firstSecret = !this.secretUnlocked() && events.some((e) => e.type === 'secret' && e.kind === this.rules.secret?.unlock);
+    // Secrets have their own entrance instead of the reveal.
+    this.pendingReveal = newlyFound(events.filter((e) => e.type !== 'secret'), this.found);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
     this.persist();
     const steps = planAnimation(events, draggedFrom);
     this.busy = true;
     const gen = ++this.generation;
     if (steps.length > 0 && steps[0]!.type === 'champion') this.playChampion(steps[0]!, draggedFrom, gen);
+    else if (steps.length > 0 && steps[0]!.type === 'secret') this.playSecret(steps[0]!, draggedFrom, firstSecret, gen);
     else if (steps.length > 0 && steps[0]!.type === 'rescue') this.playRescue(steps[0]!, gen);
     else if (steps.length > 0 && steps[0]!.type === 'hatch') this.playHatches(steps, gen);
     else this.playHops(steps, 0, gen);
@@ -1352,6 +1387,38 @@ export class BoardScene extends Phaser.Scene {
       view.container.setScale(1.7);
       this.tweens.add({ targets: view.container, scale: 1, duration: pop, ease: 'Back.Out', onComplete: () => this.gate(gen) });
     };
+  }
+
+  /** A secret monster's entrance (see secretEntrance.ts). `busy` stays true so a tap or a new action ends it. */
+  private playSecret(step: Extract<AnimStep, { type: 'secret' }>, draggedFrom: number | null, first: boolean, gen: number): void {
+    const parents = [
+      { kind: step.a, index: step.from },
+      { kind: step.b, index: step.to },
+    ].map((p) => {
+      const at = cellCenter(this.layout, draggedFrom === p.index ? step.to : p.index);
+      return { kind: p.kind, level: step.level, x: at.x, y: at.y };
+    });
+    this.destroyView(step.from);
+    this.destroyView(step.to);
+    const end = (): void => this.endSecret(gen);
+    playSecretEntrance(this, {
+      data: this.data_,
+      layer: this.revealLayer,
+      kind: step.kind,
+      first,
+      parents,
+      cell: { ...cellCenter(this.layout, step.to), size: this.layout.cell },
+      pieceRadius: this.pieceRadius({ kind: step.kind, level: step.level }),
+      alive: () => gen === this.generation,
+      onSkip: end,
+      onDone: end,
+    });
+  }
+
+  /** The entrance is over (finished or skipped): no overlay, shake or tween left, the monster in his cell. */
+  private endSecret(gen: number): void {
+    if (gen !== this.generation) return;
+    this.settle(true);
   }
 
   /** The stuck creature poofs in a sparkle and pops in as its new self (or just vanishes when the cell is emptied). */

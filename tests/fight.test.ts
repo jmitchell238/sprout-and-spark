@@ -308,3 +308,24 @@ describe('strength sums', () => {
     }
   });
 });
+
+describe('fights without secret monsters', () => {
+  // Recorded before the secret blast was added: the same seed must keep giving exactly the same events.
+  it('give exactly the same events for the same seed as before', () => {
+    const team = boardOf(p('fire', 8), p('water', 8), p('steam', 7), p('lava', 6), { kind: 'air', level: 10, champion: true });
+    const digests = [7, 14, 22, 30].map((level) => {
+      const r = simulateFight(team, level, mulberry32(level * 31), realRules);
+      let h = 0;
+      for (const ch of JSON.stringify(r.events)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+      return `${level} ${r.result} ${r.ticks} ${r.events.length} ${h}`;
+    });
+    expect(digests).toMatchInlineSnapshot(`
+      [
+        "7 win 5 82 -2044903840",
+        "14 win 6 134 -1500744112",
+        "22 win 15 309 1562320962",
+        "30 tooWeak 17 367 2082076454",
+      ]
+    `);
+  });
+});

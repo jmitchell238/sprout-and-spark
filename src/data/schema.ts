@@ -81,6 +81,22 @@ export const ShopFileSchema = z.object({
   creatureMultiplier: z.number().min(0),
 });
 
+/** The hidden giant monsters (data/secret.json). */
+export const SecretFileSchema = z.object({
+  /** The level every secret monster has. */
+  level: z.number().int().min(1),
+  /** The form that must be found before the other forms and the finale can be made. */
+  unlock: z.string().min(1),
+  power: z.number().positive(),
+  finalePower: z.number().positive(),
+  sell: z.number().min(0),
+  finaleSell: z.number().min(0),
+  /** `a` and `b` are the kinds of the two champions that make the form. */
+  forms: z.array(z.object({ id: z.string().min(1), name: z.string().min(1), a: z.string().min(1), b: z.string().min(1), color: hexColor })).min(1),
+  /** Made from any two different forms. */
+  finale: z.object({ id: z.string().min(1), name: z.string().min(1), color: hexColor }),
+});
+
 export type ElementDef = z.infer<typeof ElementSchema>;
 export type Creature = z.infer<typeof CreatureSchema>;
 export type ElementsFile = z.infer<typeof ElementsFileSchema>;
@@ -91,6 +107,7 @@ export type BoardFile = z.infer<typeof BoardFileSchema>;
 export type CoinsFile = z.infer<typeof CoinsFileSchema>;
 export type ShopFile = z.infer<typeof ShopFileSchema>;
 export type FightsFile = z.infer<typeof FightsFileSchema>;
+export type SecretFile = z.infer<typeof SecretFileSchema>;
 
 export interface GameData {
   elements: ElementsFile;
@@ -101,4 +118,5 @@ export interface GameData {
   fights: FightsFile;
   coins: CoinsFile;
   shop: ShopFile;
+  secret: SecretFile;
 }

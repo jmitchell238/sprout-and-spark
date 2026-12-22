@@ -176,3 +176,17 @@ export function makeBit(scene: Phaser.Scene, style: ProjectileStyle, x: number, 
       return scene.add.star(x, y, 5, size * 0.2, size * 0.5, 0xfff59d);
   }
 }
+
+/** A secret monster's big glowing boulder, `d` across, in the form's colour. */
+export function makeBoulder(scene: Phaser.Scene, color: number, d: number): Phaser.GameObjects.Container {
+  const r = d / 2;
+  const g = scene.add.graphics();
+  g.fillStyle(color, 0.25).fillCircle(0, 0, r * 1.6);
+  g.fillStyle(color, 0.45).fillCircle(0, 0, r * 1.25);
+  const pts = poly(r, 10, 0.22, 2);
+  g.fillStyle(0x3e2723).fillPoints(pts, true);
+  g.lineStyle(Math.max(4, r * 0.14), color).strokePoints(pts, true);
+  g.fillStyle(color).fillPoints(poly(r * 0.6, 7, 0.3, 5), true);
+  g.fillStyle(0xffffff, 0.9).fillCircle(-r * 0.12, -r * 0.12, r * 0.24);
+  return scene.add.container(0, 0, [g]);
+}

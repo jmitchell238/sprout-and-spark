@@ -16,12 +16,19 @@ function hex(color: string): number {
   return parseInt(color.slice(1), 16);
 }
 
-/** Color of an element or hybrid id. */
+/** Color of an element, hybrid or secret monster id. */
 export function colorForKind(data: GameData, kind: string): number {
   const element = data.elements.elements.find((e) => e.id === kind);
   if (element) return hex(element.color);
   const hybrid = data.creatures.hybrids.find((h) => h.id === kind);
-  return hybrid ? hex(hybrid.color) : 0x999999;
+  if (hybrid) return hex(hybrid.color);
+  const secret = secretMonster(data, kind);
+  return secret ? hex(secret.color) : 0x999999;
+}
+
+/** The secret monster (a form or the finale) with this id, if any. */
+function secretMonster(data: GameData, kind: string): { color: string } | undefined {
+  return [...data.secret.forms, data.secret.finale].find((m) => m.id === kind);
 }
 
 /** True for the four pure elements (hybrids and anything else are false). */
@@ -64,6 +71,8 @@ export function makeCreatureDot(scene: Phaser.Scene, data: GameData, kind: strin
 
 /** The painted picture is drawn this many times the placeholder circle's radius across, so level growth stays visible. */
 export const ART_SIZE_PER_RADIUS = 1.95;
+/** A secret monster is drawn this many times the size of a normal level 10 creature. */
+const SECRET_SCALE = 1.35;
 
 /** True when a painted picture exists for this creature (so callers can size glows to the picture). */
 export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number): boolean {
@@ -73,16 +82,18 @@ export function hasCreatureArt(scene: Phaser.Scene, kind: string, level: number)
 /**
  * One creature, the shared way for every scene. With a painted picture: the image (about 1.95 x radius across), a gold
  * ring when lucky, a crown for a boss, and a small level badge in the bottom-right corner. Without one: the placeholder
- * colored circle with the level inside.
+ * colored circle with the level inside. A secret monster is drawn bigger, with no level badge and no crown.
  */
 export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: string, level: number, radius: number, opts: { boss?: boolean; lucky?: boolean; champion?: boolean; labelPx?: number; plain?: boolean } = {}): Phaser.GameObjects.Container {
   const champion = opts.champion === true;
+  const secret = secretMonster(data, kind) !== undefined;
   const tex = creatureTexture(kind, level, scene);
   if (!tex) return makeCreatureDot(scene, data, kind, level, radius, (opts.boss ?? false) || champion, { ...opts, lucky: (opts.lucky ?? false) || champion });
   const base = radius * ART_SIZE_PER_RADIUS;
   // `plain` (book pages, recipe icons) skips the size and power look by level.
   // A champion is drawn at the top level size, a little bigger, with a gold ring and a crown.
-  const size = opts.plain ? base : base * levelScale(champion ? 10 : level) * (champion ? 1.1 : 1);
+  // A secret monster is bigger again than a normal level 10.
+  const size = opts.plain ? base : secret ? base * levelScale(10) * SECRET_SCALE : base * levelScale(champion ? 10 : level) * (champion ? 1.1 : 1);
   const look = opts.plain ? powerLook(0) : powerLook(level);
   const parts: Phaser.GameObjects.GameObject[] = [];
   if (look.glow) {
@@ -91,7 +102,7 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
     stopTweensOnDestroy(scene, glow);
     parts.push(glow);
   }
-  if (opts.boss) parts.push(makeCrown(scene, radius * 0.75));
+  if (opts.boss && !secret) parts.push(makeCrown(scene, radius * 0.75));
   if (champion) {
     const halo = scene.add.circle(0, 0, size * 0.56, GOLD, 0.35);
     scene.tweens.add({ targets: halo, alpha: { from: 0.2, to: 0.5 }, scale: { from: 0.95, to: 1.08 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -118,6 +129,7 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
     stopTweensOnDestroy(scene, orbit);
     parts.push(orbit);
   }
+  if (secret) return scene.add.container(0, 0, parts);
   // The badge keeps today's size and corner (measured from the unscaled picture), so numbers stay readable at every level.
   const badgeD = base * 0.3 * look.badgeScale;
   const bx = base / 2 - (base * 0.3) / 2;

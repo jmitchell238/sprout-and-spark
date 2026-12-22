@@ -4,6 +4,7 @@ import { creaturePower, enemyTeamFor, simulateFight } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
 import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
+import { eruptionStyle, secretAttackTiming } from '../src/render/feel';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
 import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, projectileStyle, attackTiming, ATTACK_IMPACT_MAX_MS, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, PROJECTILE_SCALE, PROJECTILE_MIN_D, projectileSize, shortNumber, tugShare, tugLayout, TUG_TEXT_W, TUG_TEXT_H, RIBBON_RIGHT, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
@@ -865,4 +866,40 @@ describe('boardLayout settings gear', () => {
       });
     }
   }
+});
+
+describe('secret monster attacks', () => {
+  const data = loadGameData();
+  const hit = (tick: number, side: 'player' | 'enemy', from: number, to: number, damage = 1): FightEvent => ({ type: 'hit', tick, side, from, to, damage, strong: false });
+  const isVolley = (side: 'player' | 'enemy', from: number): boolean => side === 'player' && from === 0;
+
+  it('gives each form its own eruption', () => {
+    const ids = [...data.secret.forms.map((f) => f.id), data.secret.finale.id];
+    expect(ids.map(eruptionStyle)).toEqual(['geyser', 'wave', 'lightning', 'vines', 'mist', 'crystals']);
+  });
+  it('the sped-up roar releases and the boulder lands inside the normal impact window', () => {
+    const t = secretAttackTiming(2, 6);
+    expect(t.rate).toBeGreaterThan(1);
+    expect((2 * 1000) / 6 / t.rate).toBeCloseTo(t.releaseMs);
+    expect(t.impactMs).toBe(t.releaseMs + t.flightMs);
+    expect(t.impactMs).toBeLessThanOrEqual(ATTACK_IMPACT_MAX_MS);
+  });
+  it('one attack is one step holding all its hits, taking one slot', () => {
+    const events = [hit(1, 'player', 0, 0), hit(1, 'player', 0, 1), hit(1, 'player', 0, 2), hit(1, 'player', 1, 0), hit(1, 'enemy', 0, 0), hit(2, 'player', 0, 1)];
+    const t = fightTimeline(events, 2, undefined, isVolley);
+    expect(t.steps.length).toBe(4);
+    expect(t.steps[0]!.volley?.map((h) => h.to)).toEqual([0, 1, 2]);
+    expect(t.steps[3]!.volley?.map((h) => h.to)).toEqual([1]);
+    expect(t.steps.filter((s) => s.volley).length).toBe(2);
+    expect(new Set(t.steps.map((s) => s.atMs)).size).toBe(4);
+  });
+  it('knocks out everyone a volley empties, after it, and drops the fallen from later volleys', () => {
+    const events: FightEvent[] = [hit(1, 'player', 0, 0, 10), hit(1, 'player', 0, 1, 10), { type: 'down', tick: 1, side: 'enemy', index: 0 }, hit(2, 'player', 0, 0, 10), hit(2, 'player', 0, 1, 10), { type: 'down', tick: 2, side: 'enemy', index: 1 }];
+    const t = fightTimeline(events, 2, { player: [100], enemy: [10, 20] }, isVolley);
+    expect(t.steps.map((s) => (s.event.type === 'down' ? `down${s.event.index}` : s.volley!.map((h) => h.to).join('')))).toEqual(['01', 'down0', '1', 'down1']);
+  });
+  it('a fight with no secret is exactly as before', () => {
+    const events = [hit(1, 'player', 1, 0), hit(1, 'player', 1, 1), hit(1, 'enemy', 0, 1)];
+    expect(fightTimeline(events, 1, undefined, isVolley)).toEqual(fightTimeline(events, 1));
+  });
 });

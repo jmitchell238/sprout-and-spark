@@ -63,6 +63,16 @@ Two **different elements at the same level** can mix (`data/mixes.json`). The mi
 
 (All starter - James to approve. Open question for James: should a hybrid be one creature kind that levels up, as built, or six hybrids times ten levels each with their own picture?)
 
+### Secret giant monsters
+
+Hidden on purpose: no hint, glow or book page until the first one is made. Data in `data/secret.json` (starter numbers - James to approve); rules in `src/sim/board.ts` (`secretResult`).
+
+- Dragging one **champion** onto another makes a giant: fire + lava = **Thumpadon**. Until that player has found him, no other combo works. Then: water + rain cloud = Tidal, air + lightning = Storm, earth + mud = Grove, steam + dust bunny = Mist, and any two different giants (not Prism) = **Prism**. A tap never does this, and two of the same giant do not combine.
+- Fight power is flat: 4000, Prism 10000. A giant's attack is shared between every living enemy: he roars and lobs a boulder, and the ground erupts under all of them (lava, waves, lightning, vines, mist or crystals). They sell for 1500, Prism 4000, and are never in the shop.
+- The first Thumpadon has a 5 second entrance (dark, three footsteps, eyes, roar); every later giant has a 2.5 second one. A tap ends it.
+- They move with sprite sheets (`public/assets/anim`, cut by `tools/cut-secret-sheet.py`, played by `src/render/anim/MonsterSprite.ts`): idle, stomp and roar.
+- The grown-up tools have a "Secret test" button that puts the two champions in the first two cells, replacing what is there.
+
 ## 6. Eggs
 
 One big egg button (`data/eggs.json`, starter - James to approve):

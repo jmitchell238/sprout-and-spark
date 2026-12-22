@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { AudioBus } from '../src/audio/audio';
 import { TRACKS, eventsAt, loopSeconds, midiToFreq, parseNotes, stepSeconds, stepTime, trackForScene } from '../src/audio/music';
 import { chooseSource, clipRate, clipUrl, musicClip, parseManifest, sfxClip } from '../src/audio/clips';
+import sounds from '../data/sounds.json';
 import { CUE_GAP, cueLength, cueVoices, mergeFreq, mergeMidi, shootBend, type Cue } from '../src/audio/sfx';
 
-const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page'];
+const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page', 'stomp', 'roar'];
 
 describe('music helpers', () => {
   it('turns notes into frequencies', () => {
@@ -68,6 +69,25 @@ describe('sound helpers', () => {
       }
     }
     expect(CUE_GAP.shoot).toBeGreaterThan(0);
+  });
+});
+
+describe('the secret monster cues', () => {
+  it('never stacks roars', () => {
+    expect(CUE_GAP.roar).toBeGreaterThanOrEqual(1);
+  });
+  it('are deep and soft: low, smooth waves only, and fade in', () => {
+    for (const cue of ['stomp', 'roar'] as const) {
+      for (const v of cueVoices(cue)) {
+        expect(['sine', 'triangle']).toContain(v.type);
+        expect(Math.max(v.from, v.to ?? v.from)).toBeLessThanOrEqual(300);
+      }
+    }
+    expect(cueVoices('roar').some((v) => (v.attack ?? 0) >= 0.15)).toBe(true);
+    expect(cueLength('roar')).toBeGreaterThan(cueLength('stomp'));
+  });
+  it('have recording prompts', () => {
+    for (const id of ['stomp', 'roar']) expect(sounds.sfx.find((s) => s.id === id)?.prompt.length).toBeGreaterThan(0);
   });
 });
 

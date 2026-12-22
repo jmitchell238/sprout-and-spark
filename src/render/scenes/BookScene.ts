@@ -4,7 +4,7 @@ import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
 import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { creatureTexture, makeBackground, fitBackground } from '../art';
-import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, makeCreatureArt, makePropImage, makeStar } from '../draw';
+import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
 import { audioBus } from '../../audio/audio';
 
@@ -12,7 +12,8 @@ const CREAM = 0xfff3d6;
 const SILHOUETTE = 0x3e2723;
 
 /**
- * The collection book: one page per element and two for the mixes (one row per mix, four growth stages). Found creatures are in full color, unfound ones
+ * The collection book: one page per element, two for the mixes (one row per mix, four growth stages), and a secret page once
+ * the first secret monster is found. Found creatures are in full color, unfound ones
  * are dark silhouettes. Each slot shows its recipe in pictures (always in color). Tap a slot for a big close-up.
  * No reading needed: pictures and numbers only.
  */
@@ -40,8 +41,8 @@ export class BookScene extends Phaser.Scene {
   create(): void {
     setSafe(false);
     this.data_ = this.registry.get('data') as GameData;
-    this.pages = bookPages(this.data_);
     this.found = new Set(this.saved.found);
+    this.pages = bookPages(this.data_, this.found);
     this.champions = new Set(this.saved.champions);
     this.pageIndex = 0;
     audioBus.enterScene('Book');
@@ -167,6 +168,7 @@ export class BookScene extends Phaser.Scene {
   private creaturePicture(slot: BookSlot, found: boolean, size: number): Phaser.GameObjects.Container {
     if (found) return makeCreatureArt(this, this.data_, slot.kind, slot.level, size / ART_SIZE_PER_RADIUS, { plain: true });
     const parts: Phaser.GameObjects.GameObject[] = [this.silhouette(slot.kind, slot.level, size)];
+    if (slot.secret) return this.add.container(0, 0, parts);
     const d = size * 0.3;
     const b = size / 2 - d / 2;
     parts.push(this.add.circle(b, b, d / 2, SILHOUETTE).setStrokeStyle(Math.max(2, d * 0.08), 0xffffff));
@@ -199,12 +201,11 @@ export class BookScene extends Phaser.Scene {
   private plainPicture(kind: string, level: number, size: number): Phaser.GameObjects.GameObject {
     const tex = creatureTexture(kind, level, this);
     if (tex) return this.add.image(0, 0, tex).setDisplaySize(size, size);
-    const color = this.data_.elements.elements.find((e) => e.id === kind)?.color ?? this.data_.creatures.hybrids.find((h) => h.id === kind)?.color ?? '#999999';
-    return this.add.circle(0, 0, size * 0.42, parseInt(color.slice(1), 16)).setStrokeStyle(5, INK);
+    return this.add.circle(0, 0, size * 0.42, colorForKind(this.data_, kind)).setStrokeStyle(5, INK);
   }
 
   private recipeIcon(c: BookCreature, size: number): Phaser.GameObjects.Container {
-    return makeCreatureArt(this, this.data_, c.kind, c.level, size / ART_SIZE_PER_RADIUS, { plain: true });
+    return makeCreatureArt(this, this.data_, c.kind, c.level, size / ART_SIZE_PER_RADIUS, { plain: true, champion: c.champion === true });
   }
 
   /** The recipe in pictures, always in full color: an egg, or [left] + [right]. Centered at x,y. */

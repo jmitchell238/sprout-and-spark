@@ -8,8 +8,12 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_fight.png  -> stand.png, stand_enemy.png, banner.png  (one row of three)
   bg_fight.png  -> bg/fight.jpg
   ui_shop.png   -> pot.png, stall.png  (one row of two)
+  ui_swords.png -> swords.png
+  ui_fast.png   -> fast.png  (one row of two: the golden one on the right is used)
+Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button.
 """
 import os
+import sys
 from collections import deque
 
 import numpy as np
@@ -74,8 +78,28 @@ def save(im, name, max_side):
     print(name, im.size, os.path.getsize(path) // 1024, 'KB')
 
 
+def flat(name):
+    im = Image.open(os.path.join(GEN, name)).convert('RGBA')
+    bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
+    bg.alpha_composite(im)
+    return bg.convert('RGB')
+
+
+def fight_buttons():
+    save(trim(key(flat('ui_swords.png'))), 'swords.png', 384)
+    fast = flat('ui_fast.png')
+    cols = runs((np.asarray(key(fast).getchannel('A')) > 30).any(axis=0))
+    if len(cols) != 2:
+        print('WARN fast columns', cols)
+    x0, x1 = cols[-1]
+    save(trim(key(fast.crop((x0 - 4, 0, x1 + 4, fast.height)))), 'fast.png', 384)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    fight_buttons()
+    if 'fight' in sys.argv[1:]:
+        return
     frame = Image.open(os.path.join(GEN, 'ui_frame.png'))
     save(trim(key(frame, [(frame.width / 2, frame.height / 2)])), 'frame.png', 512)
 

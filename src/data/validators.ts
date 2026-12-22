@@ -3,7 +3,7 @@ import type { GameData } from './schema';
 /** Cross-file checks the schemas cannot do. Returns a list of problems; empty means the data is consistent. */
 export function crossCheck(data: GameData): string[] {
   const problems: string[] = [];
-  const { elements, creatures, mixes, eggs, board, fights } = data;
+  const { elements, creatures, mixes, eggs, board, fights, secret } = data;
   const elementIds = new Set(elements.elements.map((e) => e.id));
   const maxLevel = elements.maxLevel;
 
@@ -58,6 +58,26 @@ export function crossCheck(data: GameData): string[] {
   const ids2 = [...elementIds];
   for (let i = 0; i < ids2.length; i++) for (let j = i + 1; j < ids2.length; j++) if (!seenPairs.has(pairKey(ids2[i]!, ids2[j]!))) problems.push(`no mix for ${ids2[i]}+${ids2[j]}`);
   for (const h of hybridIds) if (!usedResults.has(h)) problems.push(`hybrid ${h} is not the result of any mix`);
+
+  // Secret monsters: their own ids, known champion parents, each champion kind used once.
+  for (const s of [...secret.forms, secret.finale]) {
+    if (ids.has(s.id)) problems.push(`duplicate creature id ${s.id}`);
+    ids.add(s.id);
+  }
+  const championParents = new Set<string>([...elementIds, ...hybridIds]);
+  const secretPairs = new Set<string>();
+  const usedChampions = new Set<string>();
+  for (const f of secret.forms) {
+    const key = pairKey(f.a, f.b);
+    if (secretPairs.has(key)) problems.push(`secret pair ${key} listed twice`);
+    secretPairs.add(key);
+    for (const parent of [f.a, f.b]) {
+      if (!championParents.has(parent)) problems.push(`secret form ${f.id} has unknown parent ${parent}`);
+      if (usedChampions.has(parent)) problems.push(`secret form ${f.id}: champion ${parent} is used twice`);
+      usedChampions.add(parent);
+    }
+  }
+  if (!secret.forms.some((f) => f.id === secret.unlock)) problems.push(`secret unlock ${secret.unlock} is not a form`);
 
   // Eggs.
   for (const e of Object.keys(eggs.elementWeights)) if (!elementIds.has(e)) problems.push(`egg weight for unknown element ${e}`);
