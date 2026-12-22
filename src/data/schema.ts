@@ -129,6 +129,8 @@ export const WorldsFileSchema = z.object({
         backing: hexColor,
         /** Every creature of the player's fights this many times harder here (the reward of the Big Hatch). */
         strength: z.number().min(1).finite(),
+        /** Enemy teams are this many times stronger here from fight level 20 on, and grow into it before that. */
+        enemies: z.number().min(1).finite(),
         /** The first board here, or null for data/board.json's. */
         start: z.object({ cols: z.number().int().min(1), rows: z.number().int().min(1) }).nullable(),
         /** How far under his best the eggs hatch here, or null for data/eggs.json's. */
@@ -136,6 +138,17 @@ export const WorldsFileSchema = z.object({
       }),
     )
     .min(1),
+});
+
+/** How strong enemy teams are (data/fightcurve.json). */
+export const FightCurveFileSchema = z.object({
+  boss: z.number().min(1).finite(),
+  easierPerLoss: z.number().min(0).max(0.5),
+  easiest: z.number().min(0.05).max(1),
+  points: z
+    .array(z.tuple([z.number().int().min(1), z.number().positive().finite()]))
+    .min(2)
+    .refine((p) => p.every(([level, power], i) => i === 0 || (level > p[i - 1]![0] && power >= p[i - 1]![1])), 'levels must rise and strength must never fall'),
 });
 
 /** The Big Hatch (data/hatch.json). */
@@ -168,6 +181,7 @@ export type FightsFile = z.infer<typeof FightsFileSchema>;
 export type SecretFile = z.infer<typeof SecretFileSchema>;
 export type JournalFile = z.infer<typeof JournalFileSchema>;
 export type RequestsFile = z.infer<typeof RequestsFileSchema>;
+export type FightCurveFile = z.infer<typeof FightCurveFileSchema>;
 export type HatchFile = z.infer<typeof HatchFileSchema>;
 
 export type WorldDef = z.infer<typeof WorldsFileSchema>['worlds'][number];
@@ -193,6 +207,7 @@ export interface GameData {
   world: number;
   full: FullContent;
   hatch: HatchFile;
+  curve: FightCurveFile;
   elements: ElementsFile;
   creatures: CreaturesFile;
   mixes: MixesFile;

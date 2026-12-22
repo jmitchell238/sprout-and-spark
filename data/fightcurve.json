@@ -1,0 +1,7 @@
+{
+  "_note": "starter - James to approve. How strong the whole enemy team is at a normal fight level; between two points it grows by an equal share each level, after the last one it goes on in a straight line. Levels before the first point keep the hand-made teams of data/fights.json as they are. boss: times that for a boss level (giant bosses: data/secret.json, bosses.strength). easierPerLoss: every loss in a row at one level takes this share off that team, never below `easiest` of it, so nobody is ever stuck.",
+  "boss": 1.5,
+  "easierPerLoss": 0.12,
+  "easiest": 0.3,
+  "points": [[4, 40], [5, 90], [7, 450], [10, 1800], [15, 6000], [20, 10000], [30, 13000], [50, 15000], [75, 22000], [100, 30000], [150, 45000]]
+}

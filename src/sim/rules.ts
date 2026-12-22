@@ -47,6 +47,12 @@ export interface FightRules extends Rules {
     fightSeconds: number;
     endless: { repeatLast: number; growthPerLevel: number; bossMultiplier: number };
     levels: FightLevelDef[];
+    /** Enemy strength by fight level (data/fightcurve.json). Without it the hand-made teams and `endless` decide. */
+    curve?: { boss: number; easierPerLoss: number; easiest: number; points: [number, number][] };
+    /** Set by `afterLosses`: the share of its strength a team has now. */
+    mercy?: number;
+    /** This world's enemies, once they have grown into it (GROWN_LEVEL). */
+    enemyStrength?: number;
   };
 }
 
@@ -84,8 +90,18 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
       fightSeconds: data.fights.fightSeconds,
       endless: data.fights.endless,
       levels: data.fights.fights,
+      curve: data.curve,
+      enemyStrength: data.worlds[data.world - 1]!.enemies,
     },
   };
+}
+
+/** The rules for a player who has just lost `losses` times in a row at his fight level: that team is a little weaker each time. */
+export function afterLosses(rules: FightRules, losses: number): FightRules {
+  const { curve } = rules.fight;
+  if (!curve) return rules;
+  const mercy = Math.max(curve.easiest, 1 - curve.easierPerLoss * losses);
+  return mercy === (rules.fight.mercy ?? 1) ? rules : { ...rules, fight: { ...rules.fight, mercy } };
 }
 
 /** Coins for a finished fight: a win pays base + perFightLevel x level (times the boss multiplier for a boss fight); a loss pays a small flat amount. */

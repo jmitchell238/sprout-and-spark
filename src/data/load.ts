@@ -4,6 +4,7 @@ import creaturesJson from '../../data/creatures.json';
 import eggsJson from '../../data/eggs.json';
 import elementsJson from '../../data/elements.json';
 import fightsJson from '../../data/fights.json';
+import fightCurveJson from '../../data/fightcurve.json';
 import hatchJson from '../../data/hatch.json';
 import journalJson from '../../data/journal.json';
 import mixesJson from '../../data/mixes.json';
@@ -18,6 +19,7 @@ import {
   EggsFileSchema,
   ElementsFileSchema,
   FightsFileSchema,
+  FightCurveFileSchema,
   HatchFileSchema,
   JournalFileSchema,
   MixesFileSchema,
@@ -47,6 +49,7 @@ export function loadGameData(): GameData {
         secret: SecretFileSchema.parse(secretJson),
         board: BoardFileSchema.parse(boardJson),
       },
+      curve: FightCurveFileSchema.parse(fightCurveJson),
       hatch: HatchFileSchema.parse(hatchJson),
       coins: CoinsFileSchema.parse(coinsJson),
       shop: ShopFileSchema.parse(shopJson),

@@ -97,11 +97,30 @@ function totalPower(enemies: EnemyFighter[]): number {
   return sum;
 }
 
+/** From this fight level on, a later world's enemies have all of its extra strength; before it he feels his new power. */
+export const GROWN_LEVEL = 20;
+
+/** A normal team's strength at this level from the curve, or null where the hand-made teams stay as they are. */
+export function curveTarget(fightLevel: number, rules: FightRules): number | null {
+  const points = rules.fight.curve?.points;
+  if (!points || fightLevel < points[0]![0]) return null;
+  const world = (rules.fight.mercy ?? 1) * (1 + ((rules.fight.enemyStrength ?? 1) - 1) * Math.min(1, fightLevel / GROWN_LEVEL));
+  const next = points.findIndex(([level]) => level > fightLevel);
+  if (next > 0) {
+    const [[l0, p0], [l1, p1]] = [points[next - 1]!, points[next]!];
+    return world * p0 * (p1 / p0) ** ((fightLevel - l0) / (l1 - l0));
+  }
+  const [[l0, p0], [l1, p1]] = [points[points.length - 2]!, points[points.length - 1]!];
+  return world * (p1 + ((p1 - p0) / (l1 - l0)) * (fightLevel - l1));
+}
+
 /**
- * The whole strength an enemy team should have past the hand-made levels. It starts from the last hand-made level that is
+ * The whole strength an enemy team should have past the hand-made levels. The curve decides when there is one; else It starts from the last hand-made level that is
  * not a boss and adds `growthPerLevel` of that for every level after it; a boss level is `bossMultiplier` times that.
  */
 function endlessTarget(fightLevel: number, boss: boolean, rules: FightRules): number {
+  const onCurve = curveTarget(fightLevel, rules);
+  if (onCurve !== null) return boss ? onCurve * rules.fight.curve!.boss : onCurve;
   const { growthPerLevel, bossMultiplier } = rules.fight.endless;
   let anchor = rules.fight.levels.length - 1;
   while (anchor > 0 && rules.fight.levels[anchor]!.boss) anchor--;
@@ -190,7 +209,7 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules, giants = fal
   // `index + 1` is the hand-made level this team was built for.
   const size = cellsAt(level, rules);
   if (size > cellsAt(index + 1, rules) && size > team.enemies.length) team.enemies = fillTeam(team.enemies, size);
-  if (level > last) team.enemies = scaleTeam(team.enemies, endlessTarget(level, team.boss, rules), rules);
+  if (level > last || curveTarget(level, rules) !== null) team.enemies = scaleTeam(team.enemies, endlessTarget(level, team.boss, rules), rules);
   return team;
 }
 

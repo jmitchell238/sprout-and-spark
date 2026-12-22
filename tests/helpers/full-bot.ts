@@ -10,7 +10,7 @@ import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
 import { isDone } from '../../src/sim/requests';
 import { mulberry32 } from '../../src/sim/rng';
-import type { FightRules } from '../../src/sim/rules';
+import { afterLosses, type FightRules } from '../../src/sim/rules';
 import { SECONDS_PER_FIGHT, SECONDS_PER_TAP } from './pacing-bot';
 
 export const EGG_BOSS = 50;
@@ -27,6 +27,8 @@ export interface FullRun {
   strength: number[];
   fights: number;
   lost: number;
+  /** Most losses in a row. */
+  worstStreak: number;
   requestsDone: number;
   /** Longest stretch without a new creature, a won fight or a finished wish, in minutes. */
   longestGap: number;
@@ -36,10 +38,11 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
   const rng = mulberry32(seed);
   const grid = gridForFightLevel(rules.grid.start, rules.grid.growth, 1);
   let save: SaveData = { ...defaultSave(), board: createBoard(grid.cols, grid.rows) };
-  const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, requestsDone: 0, longestGap: 0 };
+  const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, worstStreak: 0, requestsDone: 0, longestGap: 0 };
   const secret = rules.secret!;
   let taps = 0;
   let sinceFight = 0;
+  let losses = 0;
   let last = 0;
   const now = (): number => (taps * SECONDS_PER_TAP + run.fights * SECONDS_PER_FIGHT) / 60;
   const mark = (key: string): void => void (run.at[key] ??= now());
@@ -124,12 +127,16 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
     run.fights++;
     const level = save.fightLevel;
     const giants = giantsUnlocked(save.found, rules);
-    if (simulateFight(save.board!, level, rng, rules, giants).result !== 'win') {
+    const fair = afterLosses(rules, losses);
+    if (simulateFight(save.board!, level, rng, fair, giants).result !== 'win') {
       run.lost++;
+      losses++;
+      run.worstStreak = Math.max(run.worstStreak, losses);
       save = { ...save, luckyEggs: save.luckyEggs + 1 };
       continue;
     }
-    run.edge[level] = teamStrength(save.board!, rules) / enemyStrength(level, rules, giants);
+    losses = 0;
+    run.edge[level] = teamStrength(save.board!, rules) / enemyStrength(level, fair, giants);
     const team = enemyTeamFor(level, rules, giants);
     if (team.giant && level >= EGG_BOSS) mark('egg');
     const next = gridForFightLevel(rules.grid.start, rules.grid.growth, level + 1);
