@@ -127,10 +127,19 @@ export const WorldsFileSchema = z.object({
         ui: z.record(z.string(), z.string()),
         /** The color that shows between the board's tiles. */
         backing: hexColor,
+        /** Every creature of the player's fights this many times harder here (the reward of the Big Hatch). */
+        strength: z.number().min(1).finite(),
+        /** The first board here, or null for data/board.json's. */
+        start: z.object({ cols: z.number().int().min(1), rows: z.number().int().min(1) }).nullable(),
+        /** How far under his best the eggs hatch here, or null for data/eggs.json's. */
+        levelBelowBest: z.number().int().min(0).nullable(),
       }),
     )
     .min(1),
 });
+
+/** The Big Hatch (data/hatch.json). */
+export const HatchFileSchema = z.object({ eggAbove: z.number().int().min(1) });
 
 /** Friends ask (data/requests.json): when the friends arrive, what they ask for and what they pay. */
 const tierReward = { winCoins: z.number().int().min(0), luckyEggs: z.number().int().min(0).max(10) };
@@ -159,6 +168,7 @@ export type FightsFile = z.infer<typeof FightsFileSchema>;
 export type SecretFile = z.infer<typeof SecretFileSchema>;
 export type JournalFile = z.infer<typeof JournalFileSchema>;
 export type RequestsFile = z.infer<typeof RequestsFileSchema>;
+export type HatchFile = z.infer<typeof HatchFileSchema>;
 
 export type WorldDef = z.infer<typeof WorldsFileSchema>['worlds'][number];
 
@@ -170,6 +180,7 @@ export interface FullContent {
   eggs: EggsFile;
   fights: FightsFile;
   secret: SecretFile;
+  board: BoardFile;
 }
 
 /**
@@ -181,6 +192,7 @@ export interface GameData {
   /** Which world this view is (1 and up). */
   world: number;
   full: FullContent;
+  hatch: HatchFile;
   elements: ElementsFile;
   creatures: CreaturesFile;
   mixes: MixesFile;

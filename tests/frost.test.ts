@@ -52,9 +52,9 @@ describe('Frostadon: Snowy Peaks\' own secret giant', () => {
     expect(secretResult(giant(FROST), giant(FROST), rules, true)).toBeNull();
   });
 
-  it('has a giant\'s power, price and Mega levels', () => {
-    expect(pieceFightPower(giant(FROST), rules)).toBe(4000);
-    expect(pieceFightPower(giant(FROST, 8), rules)).toBe(12000);
+  it('has a giant\'s power (twice Meadow\'s, like everybody there), price and Mega levels', () => {
+    expect(pieceFightPower(giant(FROST), rules)).toBe(2 * 4000);
+    expect(pieceFightPower(giant(FROST, 8), rules)).toBe(2 * 12000);
     expect(sellPrice(giant(FROST), rules)).toBe(1500);
     expect(dragMerge(row(champ('ice'), giant(FROST, 7)), 0, 1, rules).board.cells[1]).toEqual(giant(FROST, 8));
   });

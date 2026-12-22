@@ -1,5 +1,5 @@
 {
-  "_note": "starter - James to approve. The worlds, in order. elements: four, in board and book order; each takes the place of the Meadow element at the same spot (in Snowy Peaks ice takes fire's place in the fight teams). beats: changes to the strength wheel of data/elements.json. unlockGiant: this world's own unlock giant (a form in data/secret.json whose parents can be made here), or null for none yet. backgrounds: pictures in public/assets/bg that replace a screen's usual one. ui: pieces in public/assets/ui that replace the usual ones (tile = a board cell). backing: the color between the board's tiles.",
+  "_note": "starter - James to approve. The worlds, in order. elements: four, in board and book order; each takes the place of the Meadow element at the same spot (in Snowy Peaks ice takes fire's place in the fight teams). beats: changes to the strength wheel of data/elements.json. unlockGiant: this world's own unlock giant (a form in data/secret.json whose parents can be made here), or null for none yet. backgrounds: pictures in public/assets/bg that replace a screen's usual one. ui: pieces in public/assets/ui that replace the usual ones (tile = a board cell). backing: the color between the board's tiles. strength: every creature of his fights this many times harder here; start: the first board here; levelBelowBest: how far under his best the eggs hatch here (both null: as in data/board.json and data/eggs.json).",
   "worlds": [
     {
       "id": "meadow",
@@ -9,7 +9,10 @@
       "unlockGiant": "thumpadon",
       "backgrounds": {},
       "ui": {},
-      "backing": "#3f6b22"
+      "backing": "#3f6b22",
+      "strength": 1,
+      "start": null,
+      "levelBelowBest": null
     },
     {
       "id": "snow",
@@ -19,7 +22,10 @@
       "unlockGiant": "thumpadon_frost",
       "backgrounds": { "board": "board_snow", "fight": "fight_snow", "map": "map_snow" },
       "ui": { "tile": "tile_snow" },
-      "backing": "#31486b"
+      "backing": "#31486b",
+      "strength": 2,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1
     }
   ]
 }

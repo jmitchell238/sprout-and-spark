@@ -195,11 +195,11 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules, giants = fal
 }
 
 /**
- * Power of one creature on the board, champion multiplier and a giant's Mega levels included. This is exactly what
+ * Power of one creature on the board, champion multiplier, a giant's Mega levels and this world's strength included. This is exactly what
  * simulateFight gives a player fighter.
  */
 export function pieceFightPower(cell: { kind: string; level: number; champion?: boolean; mega?: number }, rules: FightRules): number {
-  const power = creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
+  const power = rules.playerStrength * creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
   const secret = rules.secret;
   if (!secret || !isSecret(cell.kind, rules)) return power;
   return power * (1 + secret.mega.powerPerLevel * Math.min(secret.mega.max, megaOf(cell)));

@@ -50,6 +50,8 @@ const quietly = (run: () => void): void => {
 
 const LAST_GOOD = '.lastgood';
 const CORRUPT = '.corrupt';
+/** The whole save from just before the last Big Hatch. */
+const BEFORE_HATCH = '.beforehatch';
 
 /**
  * Load and save the device file. Each blob is "SS1:" + base64 JSON + checksum.
@@ -178,6 +180,52 @@ export function createSaveStore(primary: BlobStore | null, fallback: BlobStore, 
     flush(): Promise<void> {
       writeNow();
       return pending;
+    },
+
+    /**
+     * The Big Hatch of the current player: `before` is kept, then `after` becomes the save. In this order, and `after` only
+     * when the copy was written, so closing the game in between loses nothing. False when it did not happen.
+     * Nothing may save the old game after this call.
+     */
+    async hatch(before: SaveData, after: SaveData): Promise<boolean> {
+      const id = activeId;
+      if (id === null) return false;
+      latest = null;
+      let done = false;
+      await enqueue(async () => {
+        await active.set(storageKey(saveNameFor(id)) + BEFORE_HATCH, encodeBlob(before));
+        await writeBlob(saveNameFor(id), after, migrateSave);
+        done = true;
+      });
+      // The old game goes on: what was waiting to be written still counts.
+      if (!done) store.save(before);
+      else quietly(() => hooks.written?.(id, after));
+      return done;
+    },
+
+    /** The save from before the current player's last Big Hatch, or null when there is none to go back to. */
+    async beforeHatch(): Promise<SaveData | null> {
+      if (activeId === null) return null;
+      try {
+        return await readValid(await active.get(storageKey(saveNameFor(activeId)) + BEFORE_HATCH), migrateSave);
+      } catch {
+        return null;
+      }
+    },
+
+    /** Go back to before the last Big Hatch (once). Null when there is nothing to go back to. */
+    async undoHatch(): Promise<SaveData | null> {
+      const id = activeId;
+      const old = await store.beforeHatch();
+      if (id === null || !old) return null;
+      latest = null;
+      let done = false;
+      await enqueue(async () => {
+        await writeBlob(saveNameFor(id), old, migrateSave);
+        done = true;
+        await active.set(storageKey(saveNameFor(id)) + BEFORE_HATCH, '');
+      });
+      return done ? old : null;
     },
 
     /** One player's save as backup text. */

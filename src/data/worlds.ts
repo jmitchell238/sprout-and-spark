@@ -33,7 +33,7 @@ export function worldView(data: GameData, world: number): GameData {
   return n === data.world ? data : buildView(data, n);
 }
 
-export function buildView(data: Omit<GameData, 'world' | 'elements' | 'creatures' | 'mixes' | 'eggs' | 'fights' | 'secret'>, world: number): GameData {
+export function buildView(data: Omit<GameData, 'world' | 'elements' | 'creatures' | 'mixes' | 'eggs' | 'fights' | 'secret' | 'board'>, world: number): GameData {
   const { full, worlds } = data;
   const def = worlds[world - 1]!;
   const order = def.elements;
@@ -55,16 +55,25 @@ export function buildView(data: Omit<GameData, 'world' | 'elements' | 'creatures
   const unlock = def.unlockGiant ?? full.secret.unlock;
   // The unlock giant comes first: in the book, and in the turns the giant bosses take.
   const forms = full.secret.forms.filter((f) => canMake(f.a) && canMake(f.b)).sort((x, y) => Number(y.id === unlock) - Number(x.id === unlock));
+  const start = def.start ?? full.board.start;
+  const growth = def.start ? full.board.growth.filter((g) => g.cols * g.rows > start.cols * start.rows) : full.board.growth;
   return {
     ...data,
     world,
+    // A bigger first board skips the growth steps it already covers.
+    board: { ...full.board, start, growth },
     elements: { ...full.elements, elements },
     creatures: { creatures: full.creatures.creatures.filter((c) => here.has(c.element)), hybrids },
     mixes: { mixes },
-    eggs: { ...full.eggs, elementWeights: Object.fromEntries(Object.entries(full.eggs.elementWeights).filter(([id]) => here.has(id))) },
+    eggs: { ...full.eggs, levelBelowBest: def.levelBelowBest ?? full.eggs.levelBelowBest, elementWeights: Object.fromEntries(Object.entries(full.eggs.elementWeights).filter(([id]) => here.has(id))) },
     fights: {
       ...full.fights,
-      fights: full.fights.fights.map((f) => ({ ...f, enemies: f.enemies.map((e) => ({ ...e, element: swap.get(e.element) ?? e.element })) })),
+      fights: full.fights.fights.map((f) => {
+        // One enemy per board cell: on a bigger first board the early teams go round again.
+        const size = Math.max(f.enemies.length, def.start && f.level < (growth[0]?.atFightLevel ?? Infinity) ? start.cols * start.rows : 0);
+        const enemies = Array.from({ length: size }, (_, i) => f.enemies[i % f.enemies.length]!);
+        return { ...f, enemies: enemies.map((e) => ({ ...e, element: swap.get(e.element) ?? e.element })) };
+      }),
     },
     secret: { ...full.secret, unlock, forms },
   };

@@ -87,12 +87,17 @@ describe('world 2 rules', () => {
   });
 
   it('enemy teams are the same fights with ice for fire', () => {
-    for (const level of [1, 10, 29, 37, 60, 120]) {
+    for (const level of [4, 10, 29, 37, 60, 120]) {
       const want = enemyTeamFor(level, meadow);
       const got = enemyTeamFor(level, rules);
       expect(got.enemies.map((e) => e.kind)).toEqual(want.enemies.map((e) => (e.kind === 'fire' ? 'ice' : e.kind)));
       expect(got.enemies.map((e) => [e.level, e.power])).toEqual(want.enemies.map((e) => [e.level, e.power]));
     }
+  });
+
+  it('its bigger first board has an enemy in every cell from the first fight', () => {
+    expect(enemyTeamFor(1, rules).enemies).toHaveLength(16);
+    expect(enemyTeamFor(1, meadow).enemies).toHaveLength(12);
   });
 
   it('water is strong against ice in a fight', () => {

@@ -33,6 +33,8 @@ export interface FightRules extends Rules {
   coins: CoinRules;
   shop: ShopRules;
   requests: RequestRules;
+  /** The player's creatures fight this many times harder in this world. */
+  playerStrength: number;
   powerPerLevel: number;
   strengthMultiplier: number;
   /** Hybrid power is this times an element creature of the same level. */
@@ -73,6 +75,7 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
     shop: { creatureMultiplier: data.shop.creatureMultiplier },
     requests: data.requests,
     grid: { start: data.board.start, growth: data.board.growth },
+    playerStrength: data.worlds[data.world - 1]!.strength,
     powerPerLevel: data.elements.powerPerLevel,
     strengthMultiplier: data.elements.strengthMultiplier,
     hybridPowerFactor: hybrid && hybrid.level === 1 ? hybrid.power / base : HYBRID_POWER_FACTOR,
