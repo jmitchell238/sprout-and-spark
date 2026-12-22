@@ -6,9 +6,10 @@
 import Phaser from 'phaser';
 import type { MonsterSprite } from './anim/MonsterSprite';
 import { uiTexture } from './art';
-import { ART_SIZE_PER_RADIUS, CROWN_ASPECT, GOLD, GOLD_EDGE, hasCreatureArt, makeCrown } from './draw';
+import { ART_SIZE_PER_RADIUS, CROWN_ASPECT, DECO, GOLD, GOLD_EDGE, hasCreatureArt, makeCrown, textStamp } from './draw';
 import { levelScale } from './feel';
 import { megaFeatures, megaPoints } from './megaLook';
+import { css, disc as paintDisc, tryStamp } from './stamps';
 
 /** A still picture's feet, head top and width, measured from its center. */
 export interface StillBox {
@@ -25,6 +26,7 @@ const STILL_SECRET_SCALE = 1.35;
 const STILL_UNITS = 240;
 const GLOW_KEY = 'mega-glow';
 const SPARKS = 4;
+const STAMP_UP_TO = 1.2;
 /** The crystal glow breathes between these. It is added to the art, so more would bleach the painted facets. */
 const CRYSTAL_LOW = 0.15;
 const CRYSTAL_HIGH = 0.45;
@@ -53,10 +55,17 @@ export function growStill(art: Phaser.GameObjects.Container, box: StillBox, scal
 
 /** The gold level badge, `d` across, centered at 0,0. */
 export function makeMegaBadge(scene: Phaser.Scene, d: number, value: number): Phaser.GameObjects.Container {
+  const style = { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(d * 0.54))}px`, color: '#3e2723', fontStyle: 'bold' };
+  const line = Math.max(3, d * 0.1);
+  const s = textStamp(scene, `mega:${value}:${d.toFixed(1)}`, d + line + 2, String(value), style, (ctx) => {
+    paintDisc(ctx, d / 2, css(GOLD), line, css(GOLD_EDGE));
+    paintDisc(ctx, d * 0.37, css(0xffee58), Math.max(1, d * 0.04), css(0xfffde7));
+  });
+  if (s) return scene.add.container(0, 0, [scene.add.image(0, 0, s.key, s.frame).setName(DECO)]);
   const disc = scene.add.circle(0, 0, d / 2, GOLD).setStrokeStyle(Math.max(3, d * 0.1), GOLD_EDGE);
   const shine = scene.add.circle(0, 0, d * 0.37, 0xffee58).setStrokeStyle(Math.max(1, d * 0.04), 0xfffde7);
   const text = scene.add
-    .text(0, 0, String(value), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(d * 0.54))}px`, color: '#3e2723', fontStyle: 'bold' })
+    .text(0, 0, String(value), style)
     .setOrigin(0.5);
   return scene.add.container(0, 0, [disc, shine, text]);
 }
@@ -125,7 +134,9 @@ export class MegaArt {
     const has = megaFeatures(o.mega);
     const light = lighten(o.color, 0.45);
     if (has.ground) {
-      this.back.add(crackedGround(scene, o.color));
+      // The stamp is painted at sheet size; a giant drawn much bigger than that (the Mega moment) is drawn live.
+      const shown = o.sprite ? o.sprite.image.scaleX : (o.still?.width ?? STILL_UNITS) / STILL_UNITS;
+      this.back.add(crackedGround(scene, o.color, shown <= STAMP_UP_TO));
       this.ground = glowDot(scene, lighten(o.color, 0.2), 270, 80);
       this.back.add(this.ground);
     }
@@ -266,9 +277,7 @@ function wornCrown(scene: Phaser.Scene, w: number): Phaser.GameObjects.Container
 }
 
 /** A dark patch with glowing cracks running out from under the feet (0,0), in the giant's colour. */
-function crackedGround(scene: Phaser.Scene, color: number): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics();
-  g.fillStyle(0x1b0f0a, 0.5).fillEllipse(0, 0, 232, 58);
+function crackedGround(scene: Phaser.Scene, color: number, stamped: boolean): Phaser.GameObjects.Graphics | Phaser.GameObjects.Image {
   const cracks: Phaser.Math.Vector2[][] = [];
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * Math.PI * 2 + 0.3;
@@ -280,7 +289,30 @@ function crackedGround(scene: Phaser.Scene, color: number): Phaser.GameObjects.G
       }),
     );
   }
-  for (const [width, tint] of [[7, color], [2.5, lighten(color, 0.7)]] as const) {
+  const strokes = [[7, color], [2.5, lighten(color, 0.7)]] as const;
+  const s = !stamped
+    ? null
+    : tryStamp(scene, `cracks:${color}`, 280, 84, (ctx) => {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 116, 29, 0, 0, Math.PI * 2);
+        ctx.fillStyle = css(0x1b0f0a, 0.5);
+        ctx.fill();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const [width, tint] of strokes) {
+          ctx.lineWidth = width;
+          ctx.strokeStyle = css(tint);
+          for (const crack of cracks) {
+            ctx.beginPath();
+            for (const p of crack) ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+        }
+      });
+  if (s) return scene.add.image(0, 0, s.key, s.frame).setName(DECO);
+  const g = scene.add.graphics();
+  g.fillStyle(0x1b0f0a, 0.5).fillEllipse(0, 0, 232, 58);
+  for (const [width, tint] of strokes) {
     g.lineStyle(width, tint, 1);
     for (const crack of cracks) g.strokePoints(crack);
   }

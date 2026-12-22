@@ -27,6 +27,9 @@ import {
   type Piece,
 } from '../../sim/board';
 import { MonsterSprite } from '../anim/MonsterSprite';
+import { staleViews, viewKey } from '../boardViews';
+import { animate, breathe, idle, stopActionTweens } from '../idle';
+import { css, tryStamp, type Stamp } from '../stamps';
 import { monsterDef } from '../anim/monsterDefs';
 import { playSecretEntrance } from '../secretEntrance';
 import { growStill, MegaArt, stillBox } from '../megaArt';
@@ -150,9 +153,11 @@ interface PieceView {
   sprite: MonsterSprite | null;
   /** A giant's badge and Mega looks; null for everything else. */
   mega: MegaArt | null;
-  glow: Phaser.GameObjects.Container | null;
+  glow: Phaser.GameObjects.Container | Phaser.GameObjects.Image | null;
   glowMode: 'pulse' | 'still' | 'none';
   key: string;
+  /** An animation reached inside the picture, so it is made again instead of just being put back. */
+  dirty?: boolean;
 }
 
 interface DragState {
@@ -167,10 +172,6 @@ interface DragState {
 
 function hex(color: string): number {
   return parseInt(color.slice(1), 16);
-}
-
-function pieceKey(p: Piece): string {
-  return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}:${p.champion ? 1 : 0}:${megaOf(p)}`;
 }
 
 /** Tug-of-war colours: his side green, the enemy's red. */
@@ -421,7 +422,7 @@ export class BoardScene extends Phaser.Scene {
     if (!this.swordButton) return;
     const has = this.board.cells.some((c) => c !== null);
     if (has && !this.swordPulse) {
-      this.swordPulse = this.tweens.add({ targets: this.swordButton, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.swordPulse = idle(this.tweens.add({ targets: this.swordButton, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' }));
     } else if (!has && this.swordPulse) {
       this.swordPulse.remove();
       this.swordPulse = null;
@@ -537,12 +538,13 @@ export class BoardScene extends Phaser.Scene {
       this.tugShown = { v: target };
     } else if (this.tugShown.v !== target) {
       this.tugTween?.remove();
-      this.tugTween = this.tweens.add({ targets: this.tugShown, v: target, duration: TUG_SLIDE_MS, ease: 'Sine.InOut', onUpdate: () => this.drawTug(), onComplete: () => (this.tugTween = null) });
+      // The bar and the fist are not part of the board, so a settle lets them finish.
+      this.tugTween = idle(this.tweens.add({ targets: this.tugShown, v: target, duration: TUG_SLIDE_MS, ease: 'Sine.InOut', onUpdate: () => this.drawTug(), onComplete: () => (this.tugTween = null) }));
     }
     if (this.tugMine !== null && mine > this.tugMine) {
       this.tweens.killTweensOf(this.tugMineFist);
       this.tugMineFist.setScale(1);
-      this.tweens.add({ targets: this.tugMineFist, scale: 1.4, duration: TUG_POP_MS, yoyo: true, ease: 'Quad.Out', onComplete: () => this.tugMineFist.setScale(1) });
+      idle(this.tweens.add({ targets: this.tugMineFist, scale: 1.4, duration: TUG_POP_MS, yoyo: true, ease: 'Quad.Out', onComplete: () => this.tugMineFist.setScale(1) }));
     }
     this.tugMine = mine;
     this.drawTug();
@@ -609,18 +611,19 @@ export class BoardScene extends Phaser.Scene {
     this.faceButton.setInteractive({ useHandCursor: true });
     this.faceButton.on('pointerdown', () => {
       audioBus.play('button');
-      void this.onFace();
+      this.onFace();
     });
   }
 
   /** Face tap: settle the pictures, write the save, then show the title screen (which holds every player's face and the "+"). */
-  private async onFace(): Promise<void> {
+  private onFace(): void {
     if (this.drag || this.leaving) return;
     this.leaving = true;
     this.settle();
     this.persist();
     this.tweens.add({ targets: this.faceButton, scale: 1.1, duration: 80, yoyo: true });
-    await this.store?.flush();
+    // Not awaited: picking a player waits for any write still going.
+    void this.store?.flush();
     this.scene.start('Title');
   }
 
@@ -634,18 +637,18 @@ export class BoardScene extends Phaser.Scene {
     this.gearButton.setInteractive({ useHandCursor: true });
     this.gearButton.on('pointerdown', () => {
       audioBus.play('button');
-      void this.onGear();
+      this.onGear();
     });
   }
 
   /** Gear tap: settle the pictures, write the save, then open settings (its X comes back here with the same save). */
-  private async onGear(): Promise<void> {
+  private onGear(): void {
     if (this.drag || this.leaving) return;
     this.leaving = true;
     this.settle();
     this.persist();
     this.tweens.add({ targets: this.gearButton, scale: 1.1, duration: 80, yoyo: true });
-    await this.store?.flush();
+    void this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Settings', { from: 'Board', save });
   }
@@ -658,18 +661,18 @@ export class BoardScene extends Phaser.Scene {
     this.bookButton.setInteractive({ useHandCursor: true });
     this.bookButton.on('pointerdown', () => {
       audioBus.play('button');
-      void this.onBook();
+      this.onBook();
     });
   }
 
   /** Book tap: settle the pictures, write the save, then open the book with what this player has found. */
-  private async onBook(): Promise<void> {
+  private onBook(): void {
     if (this.drag || this.leaving) return;
     this.leaving = true;
     this.settle();
     this.persist();
     this.tweens.add({ targets: this.bookButton, scale: 1.1, duration: 80, yoyo: true });
-    await this.store?.flush();
+    void this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Book', { save });
   }
@@ -682,18 +685,18 @@ export class BoardScene extends Phaser.Scene {
     this.mapButton.setInteractive({ useHandCursor: true });
     this.mapButton.on('pointerdown', () => {
       audioBus.play('button');
-      void this.onMap();
+      this.onMap();
     });
   }
 
   /** Map tap: settle the pictures, write the save, then open the level map with this player's progress. */
-  private async onMap(): Promise<void> {
+  private onMap(): void {
     if (this.drag || this.leaving) return;
     this.leaving = true;
     this.settle();
     this.persist();
     this.tweens.add({ targets: this.mapButton, scale: 1.1, duration: 80, yoyo: true });
-    await this.store?.flush();
+    void this.store?.flush();
     const save: SaveData = { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board };
     this.scene.start('Map', { save });
   }
@@ -984,8 +987,8 @@ export class BoardScene extends Phaser.Scene {
       // Nothing can merge: the egg is the only move, so it shouts "press me" (golden pulse, bigger bounce, fully opaque).
       this.eggArt.setAlpha(1);
       this.eggGlow.setVisible(true);
-      this.tweens.add({ targets: this.eggGlow, scale: 1.08, alpha: 0.3, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      this.tweens.add({ targets: this.eggArt, y: -BUTTON_STUCK_BOB, scaleX: 1.08, scaleY: 0.94, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      idle(this.tweens.add({ targets: this.eggGlow, scale: 1.08, alpha: 0.3, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' }));
+      idle(this.tweens.add({ targets: this.eggArt, y: -BUTTON_STUCK_BOB, scaleX: 1.08, scaleY: 0.94, duration: BUTTON_STUCK_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' }));
       return;
     }
     if (state === 'calm') {
@@ -993,7 +996,7 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     this.eggArt.setAlpha(1);
-    this.tweens.add({ targets: this.eggArt, y: -BUTTON_BOB, scaleX: 1.03, scaleY: 0.98, duration: BUTTON_BOB_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    idle(this.tweens.add({ targets: this.eggArt, y: -BUTTON_BOB, scaleX: 1.03, scaleY: 0.98, duration: BUTTON_BOB_MS, yoyo: true, repeat: -1, ease: 'Sine.InOut' }));
   }
 
   /** A quick squash when the button is pressed. */
@@ -1029,7 +1032,8 @@ export class BoardScene extends Phaser.Scene {
       const tile = makeUiImage(this, 'tile', size - 6, size - 6);
       if (tile) this.slotLayer.add(tile.setPosition(x, y));
       else this.slotLayer.add(this.add.rectangle(x, y, size - 12, size - 12, 0xffe0b2).setStrokeStyle(4, 0xffcc80));
-      const hit = this.add.rectangle(x, y, size, size, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+      // A zone takes the taps without being drawn.
+      const hit = this.add.zone(x, y, size, size).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(i, p));
       this.hitLayer.add(hit);
     }
@@ -1046,7 +1050,7 @@ export class BoardScene extends Phaser.Scene {
     container.setDepth(piece.level);
     this.pieceLayer.add(container);
     const mega = giant ? this.makeMegaArt(piece, container, sprite, art) : null;
-    const view: PieceView = { container, sprite, mega, glow: null, glowMode: 'none', key: pieceKey(piece) };
+    const view: PieceView = { container, sprite, mega, glow: null, glowMode: 'none', key: viewKey(piece, size) };
     this.views.set(index, view);
     return view;
   }
@@ -1091,7 +1095,6 @@ export class BoardScene extends Phaser.Scene {
     const view = this.views.get(index);
     if (!view) return;
     this.tweens.killTweensOf(view.container);
-    if (view.glow) this.tweens.killTweensOf(view.glow);
     view.mega?.destroy();
     view.sprite?.destroy();
     view.container.destroy();
@@ -1111,25 +1114,30 @@ export class BoardScene extends Phaser.Scene {
   private setGlow(view: PieceView, mode: 'pulse' | 'still' | 'none', radius: number, index: number, colors: [number, number] | null): void {
     if (view.glowMode === mode && (mode === 'none' || view.glow)) return;
     if (view.glow) {
-      this.tweens.killTweensOf(view.glow);
       view.glow.destroy();
       view.glow = null;
     }
     view.glowMode = mode;
     if (mode === 'none') return;
     const r = radius + 12;
-    const glow = this.add.container(0, 0);
     // On the painted grass tiles a solid pale disc looks washed out: elements get only a ring, hybrids a fainter two-tone disc.
     const painted = uiTexture('tile', this) !== null;
     const aLow = painted && colors ? 0.2 : GLOW_ALPHA_LOW;
     const aHigh = painted && colors ? 0.35 : GLOW_ALPHA_HIGH;
-    if (colors) {
-      glow.add(this.add.arc(0, 0, r, -90, 90, false, colors[0], 1));
-      glow.add(this.add.arc(0, 0, r, 90, 270, false, colors[1], 1));
-    } else if (painted) {
-      glow.add(this.add.circle(0, 0, r - 4, 0xffffff, 0).setStrokeStyle(8, 0xffffff, 1));
+    const s = this.glowStamp(r, colors, painted);
+    let glow: NonNullable<PieceView['glow']>;
+    if (s) {
+      glow = this.add.image(0, 0, s.key, s.frame);
     } else {
-      glow.add(this.add.circle(0, 0, r, 0xffffff, 1));
+      glow = this.add.container(0, 0);
+      if (colors) {
+        glow.add(this.add.arc(0, 0, r, -90, 90, false, colors[0], 1));
+        glow.add(this.add.arc(0, 0, r, 90, 270, false, colors[1], 1));
+      } else if (painted) {
+        glow.add(this.add.circle(0, 0, r - 4, 0xffffff, 0).setStrokeStyle(8, 0xffffff, 1));
+      } else {
+        glow.add(this.add.circle(0, 0, r, 0xffffff, 1));
+      }
     }
     view.container.addAt(glow, 0);
     view.glow = glow;
@@ -1137,16 +1145,36 @@ export class BoardScene extends Phaser.Scene {
       glow.setAlpha(aLow * 0.7);
       return;
     }
-    glow.setAlpha(aLow);
-    this.tweens.add({
-      targets: glow,
-      alpha: aHigh,
-      scale: { from: GLOW_SCALE_LOW, to: GLOW_SCALE_HIGH },
-      duration: GLOW_PULSE_MS,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
-      delay: (index * 90) % 450,
+    // Neighbours start a little apart, so the board does not breathe all at once.
+    const delay = (index * 90) % 450;
+    animate(this, glow, (ms) => {
+      const t = breathe(ms - delay, GLOW_PULSE_MS);
+      glow.setAlpha(aLow + (aHigh - aLow) * t).setScale(GLOW_SCALE_LOW + (GLOW_SCALE_HIGH - GLOW_SCALE_LOW) * t);
+    });
+  }
+
+  /** The glow's picture: both parent colours in halves, or a white ring on the grass, or a white disc without it. */
+  private glowStamp(r: number, colors: [number, number] | null, painted: boolean): Stamp | null {
+    const name = `glow:${r.toFixed(1)}:${colors ? colors.join('-') : painted ? 'ring' : 'disc'}`;
+    return tryStamp(this, name, r * 2 + 2, r * 2 + 2, (ctx) => {
+      const part = (radius: number, from: number, to: number, color: number): void => {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, from, to);
+        ctx.fillStyle = css(color);
+        ctx.fill();
+      };
+      if (colors) {
+        part(r, -Math.PI / 2, Math.PI / 2, colors[0]);
+        part(r, Math.PI / 2, Math.PI * 1.5, colors[1]);
+      } else if (painted) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 4, 0, Math.PI * 2);
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = css(0xffffff);
+        ctx.stroke();
+      } else {
+        part(r, 0, Math.PI * 2, 0xffffff);
+      }
     });
   }
 
@@ -1156,26 +1184,30 @@ export class BoardScene extends Phaser.Scene {
    */
   private reconcile(): void {
     const { cells } = this.board;
-    for (const index of [...this.views.keys()]) {
-      if (index >= cells.length || !cells[index]) this.destroyView(index);
-    }
+    for (const index of staleViews(cells, this.views, this.layout.cell)) this.destroyView(index);
     for (let i = 0; i < cells.length; i++) {
       const piece = cells[i];
       if (!piece) continue;
-      let view = this.views.get(i);
-      if (view && view.key !== pieceKey(piece)) {
-        this.destroyView(i);
-        view = undefined;
-      }
-      if (!view) view = this.makeView(i, piece);
+      const view = this.views.get(i) ?? this.makeView(i, piece);
       const { x, y } = cellCenter(this.layout, i);
-      view.container.setPosition(x, y).setScale(1).setAlpha(1).setDepth(piece.level);
+      view.container.setPosition(x, y).setScale(1).setAngle(0).setAlpha(1).setDepth(piece.level);
       const colors = this.parentColors(piece.kind);
       const mode = canTap(this.board, i, this.rules) ? 'pulse' : colors ? 'still' : 'none';
       this.setGlow(view, mode, this.pieceRadius(piece) * (piece.champion ? levelScale(10) * 1.1 : levelScale(piece.level)), i, colors);
     }
-    this.pieceLayer.sort('depth');
+    this.sortPieces();
     this.updateEggButton();
+  }
+
+  /** Higher levels over lower ones, and among equals the later cell on top, however long each picture has lived. */
+  private sortPieces(): void {
+    const cellOf = new Map<unknown, number>();
+    for (const [index, view] of this.views) cellOf.set(view.container, index);
+    this.pieceLayer.list.sort((a, b) => {
+      const first = a as Phaser.GameObjects.Container;
+      const second = b as Phaser.GameObjects.Container;
+      return first.depth - second.depth || (cellOf.get(a) ?? 0) - (cellOf.get(b) ?? 0);
+    });
   }
 
   private pieceRadius(piece: Piece): number {
@@ -1187,13 +1219,16 @@ export class BoardScene extends Phaser.Scene {
     this.store?.save({ ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board });
   }
 
-  /** Throw away any running animation and show the true board. Called before every new action. */
+  /**
+   * Throw away any running animation and show the true board. Called before every new action. Pictures that are already
+   * right stay as they are, still glowing and breathing; `force` settles even when nothing is marked busy.
+   */
   private settle(force = false): void {
     if (!force && !this.busy && this.drag === null) return;
     this.generation++;
     this.busy = false;
     this.drag = null;
-    this.tweens.killAll();
+    stopActionTweens(this.tweens);
     this.cameras.main.resetFX(); // a secret's footsteps shake the camera
     this.fxLayer.removeAll(true);
     this.pendingReveal = [];
@@ -1205,8 +1240,6 @@ export class BoardScene extends Phaser.Scene {
     this.coinIcon.setScale(1);
     this.setJarActive(false);
     this.eggButton.setAngle(0).setScale(1);
-    this.eggState = null; // killAll stopped the button's bob too
-    for (const index of [...this.views.keys()]) this.destroyView(index);
     this.reconcile();
   }
 
@@ -1519,6 +1552,7 @@ export class BoardScene extends Phaser.Scene {
     this.destroyView(step.from);
     this.destroyView(step.to);
     const before = this.makeView(step.to, { kind: step.kind, level: step.level, mega: step.mega - 1 });
+    before.dirty = true;
     const champion = this.add.container(championStart.x, championStart.y, [
       makeCreatureArt(this, this.data_, step.eaten, this.data_.elements.maxLevel, radius, { champion: true, labelPx: Math.round(cell * 0.3) }),
     ]);
@@ -1569,6 +1603,7 @@ export class BoardScene extends Phaser.Scene {
       if (!alive()) return;
       this.destroyView(step.to);
       const view = this.makeView(step.to, { kind: step.kind, level: step.level, mega: step.mega });
+      view.dirty = true; // he roars, grows and pops his badge
       view.sprite?.play('roar', { rate: 0.85 });
       audioBus.play('megaRoar', step.mega);
       this.cameras.main.shake(650, 0.006 + 0.001 * step.mega, true);

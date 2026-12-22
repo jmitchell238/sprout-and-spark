@@ -4,7 +4,7 @@ import type { GameData } from '../../data/schema';
 import { isSecret, megaOf, type Piece } from '../../sim/board';
 import { pieceFightPower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
-import { colorForKind, CROWN_ASPECT, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
+import { colorForKind, CROWN_ASPECT, DECO, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
 import { ART_ENABLED, fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
 import { MonsterSprite } from '../anim/MonsterSprite';
 import { monsterDef } from '../anim/monsterDefs';
@@ -822,7 +822,7 @@ export class FightScene extends Phaser.Scene {
 
   /** A quick white flash of the target's picture (tint, cleared after 120 ms). */
   private flashPicture(dot: Phaser.GameObjects.Container): void {
-    const pics = dot.list.filter((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.name !== 'crown');
+    const pics = dot.list.filter((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.name !== 'crown' && o.name !== DECO);
     for (const pic of pics) pic.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.time.delayedCall(120, () => {
       for (const pic of pics) if (pic.scene) pic.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);

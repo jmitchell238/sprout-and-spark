@@ -5,6 +5,8 @@ import Phaser from 'phaser';
 import type { GameData } from '../data/schema';
 import { creatureTexture, makeUiImage, propTexture, uiTexture } from './art';
 import { levelScale, powerLook } from './feel';
+import { animate, breathe } from './idle';
+import { css, disc, stamped, tryStamp } from './stamps';
 
 export const GOLD = 0xffd600;
 export const GOLD_EDGE = 0xff8f00;
@@ -108,37 +110,19 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
   const size = opts.plain ? base : secret ? base * levelScale(10) * SECRET_SCALE : base * levelScale(champion ? 10 : level) * (champion ? 1.1 : 1);
   const look = opts.plain ? powerLook(0) : powerLook(level);
   const parts: Phaser.GameObjects.GameObject[] = [];
-  if (look.glow) {
-    const glow = scene.add.circle(0, 0, size * 0.52, colorForKind(data, kind), 0.4);
-    scene.tweens.add({ targets: glow, alpha: { from: 0.22, to: 0.5 }, scale: { from: 0.94, to: 1.1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    stopTweensOnDestroy(scene, glow);
-    parts.push(glow);
-  }
+  if (look.glow) parts.push(pulsingDisc(scene, size * 0.52, colorForKind(data, kind), 0.4, { alpha: [0.22, 0.5], scale: [0.94, 1.1], duration: 900 }));
   if (opts.boss && !secret) parts.push(makeCrown(scene, radius * 0.75));
-  if (champion) {
-    const halo = scene.add.circle(0, 0, size * 0.56, GOLD, 0.35);
-    scene.tweens.add({ targets: halo, alpha: { from: 0.2, to: 0.5 }, scale: { from: 0.95, to: 1.08 }, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    stopTweensOnDestroy(scene, halo);
-    parts.push(halo);
-  }
-  if (opts.lucky || champion) {
-    const ring = scene.add.circle(0, 0, size / 2, GOLD, 0);
-    ring.setStrokeStyle(Math.max(5, size * 0.04), GOLD);
-    parts.push(ring);
-  } else if (look.ring) {
-    const ring = scene.add.circle(0, 0, size * 0.48, GOLD, 0);
-    ring.setStrokeStyle(Math.max(4, size * 0.035), GOLD);
-    parts.push(ring);
-  }
+  if (champion) parts.push(pulsingDisc(scene, size * 0.56, GOLD, 0.35, { alpha: [0.2, 0.5], scale: [0.95, 1.08], duration: 800 }));
+  if (opts.lucky || champion) parts.push(goldRing(scene, size / 2, Math.max(5, size * 0.04)));
+  else if (look.ring) parts.push(goldRing(scene, size * 0.48, Math.max(4, size * 0.035)));
   parts.push(scene.add.image(0, 0, tex).setDisplaySize(size, size));
   if (look.sparkles > 0) {
     const orbit = scene.add.container(0, 0);
     for (let i = 0; i < look.sparkles; i++) {
       const a = (i / look.sparkles) * Math.PI * 2;
-      orbit.add(scene.add.star(Math.cos(a) * size * 0.56, Math.sin(a) * size * 0.56, 4, size * 0.02, size * 0.05, 0xfff59d));
+      orbit.add(sparkle(scene, size * 0.02, size * 0.05).setPosition(Math.cos(a) * size * 0.56, Math.sin(a) * size * 0.56));
     }
-    scene.tweens.add({ targets: orbit, angle: 360, duration: 7000, repeat: -1, ease: 'Linear' });
-    stopTweensOnDestroy(scene, orbit);
+    animate(scene, orbit, (ms) => orbit.setAngle(((ms % 7000) / 7000) * 360));
     parts.push(orbit);
   }
   // `badge: false` leaves the number off (the shop paints its own, shared between its cards).
@@ -146,18 +130,91 @@ export function makeCreatureArt(scene: Phaser.Scene, data: GameData, kind: strin
   // The badge keeps today's size and corner (measured from the unscaled picture), so numbers stay readable at every level.
   const badgeD = base * 0.3 * look.badgeScale;
   const bx = base / 2 - (base * 0.3) / 2;
-  const badge = scene.add.circle(bx, bx, badgeD / 2, INK).setStrokeStyle(Math.max(2, badgeD * 0.08), 0xffffff);
-  const num = scene.add
-    .text(bx, bx, String(level), { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(badgeD * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' })
-    .setOrigin(0.5);
-  parts.push(badge, num);
+  parts.push(...levelBadge(scene, bx, badgeD, level));
   if (champion) parts.push(makeCrown(scene, size * 0.38));
   return scene.add.container(0, 0, parts);
 }
 
-/** Kill an object's tweens when it is destroyed (so a creature that is moved, merged or removed leaves nothing running). */
-function stopTweensOnDestroy(scene: Phaser.Scene, obj: Phaser.GameObjects.GameObject): void {
-  obj.once('destroy', () => scene.tweens.killTweensOf(obj));
+/** The name of stamped decoration, so a hit flash lights only the creature's picture. */
+export const DECO = 'deco';
+
+/** A flat disc breathing behind a picture. `fill` is its own see-through; `alpha` and `scale` are the pulse's two ends. */
+function pulsingDisc(scene: Phaser.Scene, r: number, color: number, fill: number, pulse: { alpha: [number, number]; scale: [number, number]; duration: number }): Phaser.GameObjects.Image | Phaser.GameObjects.Arc {
+  const s = tryStamp(scene, `disc:${r.toFixed(1)}`, r * 2 + 2, r * 2 + 2, (ctx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  });
+  const obj = s ? scene.add.image(0, 0, s.key, s.frame).setTint(color).setName(DECO) : scene.add.circle(0, 0, r, color, fill);
+  // A shape keeps its own see-through apart from its alpha; an image has only the one, so it carries both.
+  const k = s ? fill : 1;
+  const [a0, a1] = pulse.alpha;
+  const [s0, s1] = pulse.scale;
+  animate(scene, obj, (ms) => {
+    const t = breathe(ms, pulse.duration);
+    obj.setAlpha((a0 + (a1 - a0) * t) * k).setScale(s0 + (s1 - s0) * t);
+  });
+  return obj;
+}
+
+function goldRing(scene: Phaser.Scene, r: number, line: number): Phaser.GameObjects.Image | Phaser.GameObjects.Arc {
+  const side = r * 2 + line + 2;
+  const s = tryStamp(scene, `ring:${r.toFixed(1)}:${line.toFixed(1)}`, side, side, (ctx) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.lineWidth = line;
+    ctx.strokeStyle = css(GOLD);
+    ctx.stroke();
+  });
+  return s ? scene.add.image(0, 0, s.key, s.frame).setName(DECO) : scene.add.circle(0, 0, r, GOLD, 0).setStrokeStyle(line, GOLD);
+}
+
+/** A little four-point star. */
+function sparkle(scene: Phaser.Scene, inner: number, outer: number): Phaser.GameObjects.Image | Phaser.GameObjects.Star {
+  const side = outer * 2 + 2;
+  const s = tryStamp(scene, `sparkle:${outer.toFixed(1)}`, side, side, (ctx) => {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 4;
+      const r = i % 2 ? inner : outer;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = css(0xfff59d);
+    ctx.fill();
+  });
+  return s ? scene.add.image(0, 0, s.key, s.frame).setName(DECO) : scene.add.star(0, 0, 4, inner, outer, 0xfff59d);
+}
+
+/**
+ * Draw `text` in the middle of a stamp, with the very pixels a Text object would show. `side` is widened so the letters
+ * land on whole pixels and stay sharp.
+ */
+export function textStamp(scene: Phaser.Scene, name: string, side: number, text: string, style: Phaser.Types.GameObjects.Text.TextStyle, under: (ctx: CanvasRenderingContext2D) => void): ReturnType<typeof tryStamp> {
+  const done = stamped(scene, name);
+  if (done) return done;
+  const probe = scene.make.text({ x: 0, y: 0, text, style }, false);
+  const even = (size: number): number => {
+    const whole = Math.ceil(Math.max(side, size));
+    return (whole - size) % 2 === 0 ? whole : whole + 1;
+  };
+  const out = tryStamp(scene, name, even(probe.width), even(probe.height), (ctx) => {
+    under(ctx);
+    ctx.drawImage(probe.canvas, -probe.width / 2, -probe.height / 2);
+  });
+  probe.destroy();
+  return out;
+}
+
+/** The level number on its round badge, `d` across, at (`at`, `at`). */
+function levelBadge(scene: Phaser.Scene, at: number, d: number, level: number): Phaser.GameObjects.GameObject[] {
+  const line = Math.max(2, d * 0.08);
+  const style = { fontFamily: 'Arial, sans-serif', fontSize: `${Math.max(12, Math.round(d * 0.62))}px`, color: '#ffffff', fontStyle: 'bold' };
+  const s = textStamp(scene, `level:${level}:${d.toFixed(1)}`, d + line + 2, String(level), style, (ctx) => disc(ctx, d / 2, css(INK), line, css(0xffffff)));
+  if (s) return [scene.add.image(at, at, s.key, s.frame).setName(DECO)];
+  const badge = scene.add.circle(at, at, d / 2, INK).setStrokeStyle(line, 0xffffff);
+  return [badge, scene.add.text(at, at, String(level), style).setOrigin(0.5)];
 }
 
 /** A painted prop picture (`egg`, `egg_lucky`, `sword`) fitted into a `size` square, or null when there is no art. */

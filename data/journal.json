@@ -1,0 +1,285 @@
+{
+  "_note": "Names and journal entries for the book, by picture key (see artKey). Two or three short sentences to read aloud to a 5-year-old. Element and giant names must match creatures.json and secret.json. Starter - James to approve.",
+  "entries": {
+    "fire_1": {
+      "name": "Spark",
+      "text": "A tiny ball of fire with a big smile. Spark is warm like a cozy blanket."
+    },
+    "fire_2": {
+      "name": "Flicker",
+      "text": "Flicker loves to dance. When he giggles, his fiery hair wiggles too!"
+    },
+    "fire_3": {
+      "name": "Ember",
+      "text": "Ember is a round, glowing coal. She stays warm all night long."
+    },
+    "fire_4": {
+      "name": "Cinder",
+      "text": "This fluffy pup has a smoky tail. He leaves warm paw prints everywhere!"
+    },
+    "fire_5": {
+      "name": "Blaze",
+      "text": "Blaze has a mane made of fire. She loves to run and never gets cold."
+    },
+    "fire_6": {
+      "name": "Torchtail",
+      "text": "This little fox has a torch for a tail. He lights the way in the dark!"
+    },
+    "fire_7": {
+      "name": "Sunfox",
+      "text": "Sunfox shines like the morning sun. Her fluffy mane is as bright as gold."
+    },
+    "fire_8": {
+      "name": "Flamewing",
+      "text": "Flamewing zooms through the sky. Little sparks fall from his wings!"
+    },
+    "fire_9": {
+      "name": "Magmaroar",
+      "text": "A mighty lion with hot lava stripes. His roar can shake the ground!"
+    },
+    "fire_10": {
+      "name": "Solar Phoenix",
+      "text": "A grand bird as bright as the sun. She is the strongest fire friend of all!"
+    },
+    "water_1": {
+      "name": "Drip",
+      "text": "Drip is one happy little drop of water. Plip, plop!"
+    },
+    "water_2": {
+      "name": "Splash",
+      "text": "Splash jumps in every puddle he sees. Watch out, you will get wet!"
+    },
+    "water_3": {
+      "name": "Bubble",
+      "text": "Bubble floats up, up, up! Please do not pop her."
+    },
+    "water_4": {
+      "name": "Puddle",
+      "text": "This chubby frog loves to sit in the rain. Ribbit!"
+    },
+    "water_5": {
+      "name": "Ripple",
+      "text": "Ripple swims in circles just for fun. Swish goes his tail!"
+    },
+    "water_6": {
+      "name": "Wavelet",
+      "text": "This playful otter has a wave for a tail. She surfs all day long."
+    },
+    "water_7": {
+      "name": "Tidepup",
+      "text": "Tidepup is a baby seal who loves to clap. Give him a fish and he will spin!"
+    },
+    "water_8": {
+      "name": "Reefray",
+      "text": "Reefray glides through the sea like a kite. Pink coral grows on her fins."
+    },
+    "water_9": {
+      "name": "Stormwhale",
+      "text": "This big, gentle whale has his very own rain cloud. It follows him everywhere!"
+    },
+    "water_10": {
+      "name": "Ocean Serpent",
+      "text": "She swirls through the deep blue sea with a pearl on her head. She is the queen of the water!"
+    },
+    "earth_1": {
+      "name": "Sprout",
+      "text": "Sprout just popped out of the ground. Hello, little plant!"
+    },
+    "earth_2": {
+      "name": "Seedling",
+      "text": "Seedling has leaves for hands. He loves to wave at everybody."
+    },
+    "earth_3": {
+      "name": "Pebble",
+      "text": "Pebble is a round little rock. He is very good at rolling down hills!"
+    },
+    "earth_4": {
+      "name": "Moss",
+      "text": "This bunny is covered in soft green moss. Hop, hop, hop!"
+    },
+    "earth_5": {
+      "name": "Bramble",
+      "text": "This hedgehog grows berries on his back. He always has a snack to share!"
+    },
+    "earth_6": {
+      "name": "Boulder",
+      "text": "Boulder is a slow and steady turtle. His shell is as hard as stone."
+    },
+    "earth_7": {
+      "name": "Rootbear",
+      "text": "This big bear is made of roots and leaves. He gives the very best hugs."
+    },
+    "earth_8": {
+      "name": "Cliffram",
+      "text": "Cliffram climbs the tallest cliffs. Flowers grow all over his coat."
+    },
+    "earth_9": {
+      "name": "Crystaling",
+      "text": "Shiny crystals grow on her back. They sparkle when the sun comes out!"
+    },
+    "earth_10": {
+      "name": "Mountain Giant",
+      "text": "He is as big as a mountain, with waterfalls on his shoulders. Nobody is stronger on land!"
+    },
+    "air_1": {
+      "name": "Puff",
+      "text": "Puff is a soft little cloud. He feels just like a pillow!"
+    },
+    "air_2": {
+      "name": "Breeze",
+      "text": "Breeze floats along with a swirly tail. She tickles your nose when she goes by."
+    },
+    "air_3": {
+      "name": "Feather",
+      "text": "This fluffy bird is learning to fly. Flap, flap, flap!"
+    },
+    "air_4": {
+      "name": "Gust",
+      "text": "Gust has wings made of clouds. One big flap and hats fly off!"
+    },
+    "air_5": {
+      "name": "Whirl",
+      "text": "Whirl is a tiny tornado who loves to spin. Round and round he goes!"
+    },
+    "air_6": {
+      "name": "Swoop",
+      "text": "Swoop is super fast. Blink and you will miss her!"
+    },
+    "air_7": {
+      "name": "Skyfin",
+      "text": "Is it a fish or a bird? Skyfin swims through the sky!"
+    },
+    "air_8": {
+      "name": "Cloudbird",
+      "text": "Cloudbird's feathers are as soft as clouds. He naps up in the sky."
+    },
+    "air_9": {
+      "name": "Galewing",
+      "text": "This long wind dragon twists and twirls. You can hear him whistle on windy days."
+    },
+    "air_10": {
+      "name": "Storm Eagle",
+      "text": "The storm eagle rules the sky. When she spreads her wings, the wind follows her!"
+    },
+    "steam_s1": {
+      "name": "Steamy",
+      "text": "Fire and water made a new friend! Steamy is warm, puffy and a little bit silly."
+    },
+    "steam_s2": {
+      "name": "Steam Sprite",
+      "text": "She holds warm in one hand and cool in the other. Then she claps. Poof!"
+    },
+    "steam_s3": {
+      "name": "Teapot Genie",
+      "text": "He floats out of a golden teapot. Whistle for him and he will come!"
+    },
+    "steam_s4": {
+      "name": "Steam Phoenix",
+      "text": "One wing is fire and one wing is water. She is the best of both!"
+    },
+    "lava_s1": {
+      "name": "Lavabug",
+      "text": "A round little rock with hot lava inside. He is cute, but do not touch!"
+    },
+    "lava_s2": {
+      "name": "Lava Cub",
+      "text": "He has a little flame on top of his head. His feet go stomp, stomp, stomp."
+    },
+    "lava_s3": {
+      "name": "Magma Rhino",
+      "text": "His horn is as hot as a volcano. When he charges, everybody moves!"
+    },
+    "lava_s4": {
+      "name": "Volcano King",
+      "text": "A giant made of rock and lava with a crown of fire. The ground glows when he walks!"
+    },
+    "lightning_s1": {
+      "name": "Zap",
+      "text": "Zap is full of energy. He never, ever wants a nap!"
+    },
+    "lightning_s2": {
+      "name": "Bolt",
+      "text": "Bolt is as quick as a flash. He holds lightning in his hands!"
+    },
+    "lightning_s3": {
+      "name": "Thunder Beast",
+      "text": "He is big, bright and brave. His horns crackle and pop!"
+    },
+    "lightning_s4": {
+      "name": "Lightning Dragon",
+      "text": "A golden dragon made of light. When she flies by, night looks like day!"
+    },
+    "mud_s1": {
+      "name": "Mudbud",
+      "text": "A lump of mud with one little leaf. He thinks bath time is yucky!"
+    },
+    "mud_s2": {
+      "name": "Mudling",
+      "text": "She has a leafy hat and muddy feet. She makes the best mud pies."
+    },
+    "mud_s3": {
+      "name": "Mud Brute",
+      "text": "He is big, strong and very messy. He can lift a whole tree!"
+    },
+    "mud_s4": {
+      "name": "Forest Guardian",
+      "text": "Branches grow from his head like a crown. He keeps all the forest animals safe."
+    },
+    "rain_cloud_s1": {
+      "name": "Drizzle",
+      "text": "Drizzle is a little blue cloud. He waters all the flowers."
+    },
+    "rain_cloud_s2": {
+      "name": "Rainbow Cloud",
+      "text": "She brings the rain, and then she brings a rainbow!"
+    },
+    "rain_cloud_s3": {
+      "name": "Thundercloud",
+      "text": "He looks grumpy, but he is only loud. Boom goes the thunder!"
+    },
+    "rain_cloud_s4": {
+      "name": "Sky Whale",
+      "text": "This giant whale swims through the clouds with a rainbow on her back. She sings when it rains."
+    },
+    "dust_bunny_s1": {
+      "name": "Dust Bunny",
+      "text": "He came from under the bed! He is soft, fluffy and makes you sneeze. Achoo!"
+    },
+    "dust_bunny_s2": {
+      "name": "Dust Hare",
+      "text": "Her long ears hear everything. She can run faster than the wind!"
+    },
+    "dust_bunny_s3": {
+      "name": "Dust Stag",
+      "text": "He has tall, swirly antlers. He runs without making a sound."
+    },
+    "dust_bunny_s4": {
+      "name": "Sandstorm King",
+      "text": "He wears a cape made of swirling sand. When he runs, a storm runs with him!"
+    },
+    "thumpadon": {
+      "name": "Thumpadon",
+      "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"
+    },
+    "thumpadon_tidal": {
+      "name": "Tidal",
+      "text": "He came up from the bottom of the sea. One stomp makes a giant wave!"
+    },
+    "thumpadon_storm": {
+      "name": "Storm",
+      "text": "Lightning jumps from his horns. When you hear thunder, that is Storm saying hello!"
+    },
+    "thumpadon_grove": {
+      "name": "Grove",
+      "text": "A whole forest grows on his back. He is so big that birds live on him!"
+    },
+    "thumpadon_mist": {
+      "name": "Mist",
+      "text": "Shhh! He is tall and quiet, and he hides in the fog. You never know where he will be!"
+    },
+    "thumpadon_prism": {
+      "name": "Prism",
+      "text": "He is every color of the rainbow. Two giants joined together to make him, and he is the strongest of all!"
+    }
+  }
+}

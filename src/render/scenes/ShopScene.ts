@@ -11,7 +11,7 @@ import { ART_ENABLED } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, hasCreatureArt, makeCoin, makeCreatureArt, makeJarArt, JAR_ART_H, JAR_ART_W, makePropImage } from '../draw';
 import { WORLD_H, powerLook } from '../feel';
 import { shopLayout, SHOP_BG_H, SHOP_BG_W, type ShopLayout } from '../shop';
-import { css, disc, label, stamp, uploadStamps, type Stamp } from '../shopStamps';
+import { css, disc, label, stamp, uploadStamps, type Stamp } from '../stamps';
 import { cardStates, changedCards, doubleTapGuard, handOff, startVisit, visitBuy, type CardState, type Visit } from '../shopVisit';
 import { audioBus } from '../../audio/audio';
 
