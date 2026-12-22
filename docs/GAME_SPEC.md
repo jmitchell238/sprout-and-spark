@@ -214,3 +214,12 @@ Grid growth details, the enemy curve numbers, creature art and names, the sound,
 - **Save:** `world` (where the player is, default 1) and `worldsSeen` (the furthest reached). Unusable values are world 1; a number past the last world is the last. The collection, best levels, champions, Mega levels, coins and fight level are shared by all worlds.
 - **Book:** shows the current world's pages. Once a second world is reached, a round button beside the back arrow (that world's first creature inside two turning arrows) flips to its pages. Before that nothing hints at it.
 - **Changing world** in the grown-up menu clears the creatures that cannot exist there off the board (the book keeps them) and sizes the board for the fight level.
+
+## The Big Hatch (0.0.051)
+
+- **The rainbow egg** stands in the daily gift's place (after the gift is taken) once this world's own giant is found and a fight level above `eggAbove` (50, `data/hatch.json`) is reached. It waits for ever. The last world has none.
+- Tapping it opens the `Hatch` scene: the next world behind frost, the big egg, and pictures of what he gets. Only holding the egg 1.5 seconds hatches it; letting go or sliding off closes the cracks. The arrow goes back with nothing changed.
+- **Kept:** found creatures, champions, Mega levels, stars, lucky eggs, requests done. **Starts again:** board, best levels, coins, fight level, the three wishes (`src/save/hatch.ts`).
+- **He gets** (per world, in `data/worlds.json`, starters - James to approve): creatures that fight twice as hard, a 4 x 4 first board, eggs one level below his best, and a baby giant by the nest. Baby Thumpadon makes every egg tap hatch two eggs when there is room.
+- **Safe:** the whole old save is written as `<player>.beforehatch` before the new one (`SaveStore.hatch`). "Undo hatch" in the grown-up tools goes back to it once; what was played since is then lost. "Rainbow egg" makes the egg appear.
+- The egg picture is made by `tools/make-rainbow-egg.py`.

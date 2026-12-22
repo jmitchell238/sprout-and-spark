@@ -63,7 +63,7 @@ export function preloadWorldArt(scene: Phaser.Scene, world: number): void {
 }
 
 /** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
-const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall', 'swords', 'fast', 'crown', 'gift'];
+const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall', 'swords', 'fast', 'crown', 'gift', 'egg_rainbow'];
 
 /** Texture key of a painted UI piece, or null when art is off or the picture is missing (callers then draw their plain shapes). */
 export function uiTexture(name: string, scene: Phaser.Scene): string | null {

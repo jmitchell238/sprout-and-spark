@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { worldView } from '../src/data/worlds';
-import { bigHatch, eggReady } from '../src/save/hatch';
+import { rainbowEggTest } from '../src/save/debug';
+import { bigHatch, eggReady, hatchesTwo } from '../src/save/hatch';
 import { createSaveStore, type BlobStore } from '../src/save/saveStore';
 import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
 import { createBoard, eggLevel, gridForFightLevel } from '../src/sim/board';
@@ -57,6 +58,22 @@ describe('the Big Hatch', () => {
     expect([1, 5, 8, 100].map((l) => gridForFightLevel(view.board.start, view.board.growth, l))).toEqual([{ cols: 4, rows: 4 }, { cols: 4, rows: 4 }, { cols: 5, rows: 4 }, { cols: 7, rows: 7 }]);
     expect(worldView(view, 1).board).toEqual(data.board);
     expect(worldView(view, 1).eggs).toEqual(data.eggs);
+  });
+});
+
+describe('helpers', () => {
+  it('Baby Thumpadon hatches two eggs, and only he does', () => {
+    expect(hatchesTwo(bigHatch(ready, data)!)).toBe(true);
+    expect(hatchesTwo(ready)).toBe(false);
+    expect(hatchesTwo({ ...ready, buddies: ['thumpadon_frost'] })).toBe(false);
+  });
+  it('the grown-up button makes the egg appear and never lowers a fight level', () => {
+    expect(eggReady(rainbowEggTest(defaultSave(), data), data)).toBe(true);
+    expect(rainbowEggTest(ready, data).fightLevel).toBe(64);
+  });
+  it('broken stored values are put right', () => {
+    expect(migrateSave({ hatches: -2, buddies: ['thumpadon', 'thumpadon', 7, '<b>'] })).toMatchObject({ hatches: 0, buddies: ['thumpadon'] });
+    expect(migrateSave({})).toMatchObject({ hatches: 0, buddies: [] });
   });
 });
 

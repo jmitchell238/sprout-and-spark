@@ -16,6 +16,11 @@ export function buddyFor(data: GameData, world: number): string {
   return worldView(data, world).secret.unlock;
 }
 
+/** Baby Thumpadon's power: every egg tap hatches two eggs when there is room. */
+export function hatchesTwo(save: SaveData): boolean {
+  return save.buddies.includes('thumpadon');
+}
+
 /**
  * The save after the Big Hatch, or null when the egg is not there. Everything he found, his giants' Mega levels, stars and
  * lucky eggs stay; the board, levels, coins and fights start again in the next world.

@@ -38,9 +38,11 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
+import { eggReady, hatchesTwo } from '../../save/hatch';
 import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, requestReward, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
+import { BUDDY_H, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
 import { wishPicture, wishRecipe } from '../friendModel';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
@@ -308,6 +310,11 @@ export class BoardScene extends Phaser.Scene {
   private gearButton!: Phaser.GameObjects.Container;
   /** The daily gift: visible only while today's is waiting. The scaler sizes the picture; the hopper inside the button hops. */
   private giftButton!: Phaser.GameObjects.Container;
+  /** The Big Hatch's rainbow egg, in the gift's place when no gift is waiting. */
+  private rainbowEgg!: Phaser.GameObjects.Container;
+  private rainbowScaler!: Phaser.GameObjects.Container;
+  /** His baby giants, sitting by the nest. */
+  private buddies!: Phaser.GameObjects.Container;
   private giftScaler!: Phaser.GameObjects.Container;
   /** The opening gift and a kept egg on its way to the nest: over the buttons, under a reveal. */
   private giftFx!: Phaser.GameObjects.Container;
@@ -534,6 +541,12 @@ export class BoardScene extends Phaser.Scene {
     this.giftButton.removeInteractive();
     this.giftButton.setSize(l.gift.w, l.gift.h);
     this.giftButton.setInteractive({ useHandCursor: true });
+    this.rainbowEgg.setPosition(l.gift.x, l.gift.y);
+    this.rainbowScaler.setScale(l.gift.h / RAINBOW_H);
+    this.rainbowEgg.removeInteractive();
+    this.rainbowEgg.setSize(l.gift.w, l.gift.h);
+    this.rainbowEgg.setInteractive({ useHandCursor: true });
+    this.buddies.setPosition(l.egg.x - l.egg.w * 0.26, l.egg.y + l.egg.h * 0.62).setScale(l.eggScale);
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
     this.eggButton.removeInteractive();
@@ -936,11 +949,30 @@ export class BoardScene extends Phaser.Scene {
     this.giftButton.on('pointerdown', () => this.onGift());
     animate(this, hopper, (ms) => hopper.setY(giftHop(ms)));
     this.giftFx = this.add.container(0, 0).setDepth(900);
+    this.rainbowScaler = this.add.container(0, 0, [makeRainbowEgg(this)]);
+    const eggHopper = this.add.container(0, 0, [this.rainbowScaler]);
+    this.rainbowEgg = this.add.container(0, 0, [eggHopper]).setVisible(false);
+    this.rainbowEgg.on('pointerdown', () => this.onRainbowEgg());
+    animate(this, eggHopper, (ms) => eggHopper.setY(giftHop(ms)));
+    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind, i) => makeBuddy(this, this.data_.full, kind, BUDDY_H).setX(-i * BUDDY_H * 0.7)));
+  }
+
+  /** The rainbow egg opens its own page; nothing changes in the game until he holds the egg there. */
+  private onRainbowEgg(): void {
+    if (this.drag || this.leaving) return;
+    this.leaving = true;
+    this.settle();
+    audioBus.play('button');
+    this.persist();
+    void this.store?.flush();
+    this.scene.start('Hatch', { save: { ...this.saved, best: { ...this.best }, found: [...this.found], board: this.board } });
   }
 
   /** Shown when today's gift is waiting, otherwise nothing at all. */
   private updateGift(): void {
-    this.giftButton.setVisible(giftReady(this.saved.lastGift, today()));
+    const gift = giftReady(this.saved.lastGift, today());
+    this.giftButton.setVisible(gift);
+    this.rainbowEgg.setVisible(!gift && eggReady({ ...this.saved, found: [...this.found] }, this.data_));
   }
 
   /** Gift tap: one lucky egg, hatched at once, or kept for the next egg press when the board is full. */
@@ -1497,8 +1529,14 @@ export class BoardScene extends Phaser.Scene {
     }
     // One tap hatches one creature; a saved lucky egg (if any) is spent on that single hatch.
     const forced = this.saved.luckyEggs;
-    const result = spawnEggs(this.board, this.rng, this.best, this.rules, forced);
+    let result = spawnEggs(this.board, this.rng, this.best, this.rules, forced);
     if (forced > 0 && result.events.length > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - 1) };
+    if (hatchesTwo(this.saved)) {
+      // Baby Thumpadon stomps out a second egg when there is room.
+      const second = spawnEggs(result.board, this.rng, this.best, this.rules);
+      result = { board: second.board, events: [...result.events, ...second.events] };
+      this.tweens.add({ targets: this.buddies, y: this.buddies.y - 26, duration: 110, yoyo: true, ease: 'Quad.Out' });
+    }
     this.apply(result.board, result.events, null);
     this.updateEggButton();
   }
@@ -1772,6 +1810,7 @@ export class BoardScene extends Phaser.Scene {
   private endSecret(gen: number): void {
     if (gen !== this.generation) return;
     this.settle(true);
+    this.updateGift(); // the rainbow egg may be waiting for him
   }
 
   /**

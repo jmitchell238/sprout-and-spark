@@ -4,7 +4,7 @@ import type { GameData } from '../../data/schema';
 import { worldDef, worldView } from '../../data/worlds';
 import type { Player } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { addCoins, addLuckyEggs, fillBoard, finishAllRequests, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, resetSave, setFightLevel, setWorld, unlockBook } from '../../save/debug';
+import { addCoins, addLuckyEggs, fillBoard, finishAllRequests, giantBossTest, giftAgain, placeMegaTest, placeSecretPair, rainbowEggTest, resetSave, setFightLevel, setWorld, unlockBook } from '../../save/debug';
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
@@ -165,6 +165,8 @@ export class DebugScene extends Phaser.Scene {
     this.button(bx(2) + 400, this.row(6) + 10, 340, '', () => this.apply(setWorld(this.save, this.base, (this.save.world % this.base.worlds.length) + 1)), 0xce93d8);
     this.worldText = this.add.text(bx(2) + 400, this.row(6) + 10, 'World', { fontFamily: 'Arial, sans-serif', fontSize: '34px', fontStyle: 'bold', color: INK }).setOrigin(0.5);
 
+    this.button(bx(0) - 230, this.row(6) + 10, 300, 'Rainbow egg', () => this.apply(rainbowEggTest(this.save, this.data_)), 0xce93d8);
+    this.button(bx(0) - 230, this.row(7), 300, 'Undo hatch', () => void this.undoHatch(), 0xef9a9a);
     this.button(w / 2, this.row(6) + 10, 360, 'Close', () => void this.close(), 0xb3e5fc, true);
   }
 
@@ -180,6 +182,18 @@ export class DebugScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- doing
+
+  /** Back to the game from just before the last Big Hatch. */
+  private async undoHatch(): Promise<void> {
+    const old = await this.store.undoHatch();
+    if (!old) {
+      this.status.setText('There is no Big Hatch to undo.');
+      return;
+    }
+    this.save = old;
+    this.refresh();
+    this.status.setText(`Undone: back at fight level ${old.fightLevel}.`);
+  }
 
   private apply(next: SaveData): void {
     this.save = next;

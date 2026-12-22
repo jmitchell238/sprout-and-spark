@@ -134,6 +134,13 @@ export function finishAllRequests(save: SaveData, data: GameData): SaveData {
   return clean({ ...here, requests: finishRequests(here.requests) });
 }
 
+/** The rainbow egg stands by the board (James's own test of the Big Hatch). */
+export function rainbowEggTest(save: SaveData, data: GameData): SaveData {
+  const { unlock, level } = data.secret;
+  const key = `${unlock}:${level}`;
+  return setFightLevel(clean({ ...save, found: save.found.includes(key) ? save.found : [...save.found, key] }), Math.max(save.fightLevel, data.hatch.eggAbove + 1));
+}
+
 /** A brand new save (the player keeps their face and slot). */
 export function resetSave(): SaveData {
   return defaultSave();

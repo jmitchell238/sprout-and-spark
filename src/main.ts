@@ -8,6 +8,7 @@ import { BootScene } from './render/scenes/BootScene';
 import { TitleScene } from './render/scenes/TitleScene';
 import { SettingsScene } from './render/scenes/SettingsScene';
 import { DebugScene } from './render/scenes/DebugScene';
+import { HatchScene } from './render/scenes/HatchScene';
 import { GrownUpScene } from './render/scenes/GrownUpScene';
 import { startDiagnostics, watchGame } from './platform/diagnostics';
 import { gameSave } from './save/device';
@@ -22,7 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
   backgroundColor: '#fff3d6',
   banner: false,
   scale: fitScale(),
-  scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, ShopScene, SettingsScene, DebugScene, GrownUpScene],
+  scene: [BootScene, TitleScene, BoardScene, FightScene, BookScene, MapScene, HatchScene, ShopScene, SettingsScene, DebugScene, GrownUpScene],
 };
 
 startDiagnostics();
