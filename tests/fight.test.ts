@@ -5,6 +5,7 @@ import { TICK_SECONDS, creaturePower, enemyStrength, enemyTeamFor, simulateFight
 import { mulberry32 } from '../src/sim/rng';
 import { gridForFightLevel } from '../src/sim/board';
 import { rulesFromData, type FightRules } from '../src/sim/rules';
+import { FightsFileSchema } from '../src/data/schema';
 import originalFights from '../data/fights.original.json';
 
 const data = loadGameData();
@@ -74,20 +75,16 @@ describe('enemy teams', () => {
     expect(t.enemies[0]!.power).toBe(creaturePower('earth', 5, rules) * 3);
   });
   it('endless maps back onto the last 10 levels', () => {
-    const base = (l: number) => enemyTeamFor(l, rules);
-    expect(base(30).boss).toBe(true);
-    expect(enemyTeamFor(31, rules).enemies.map((e) => [e.kind, e.level])).toEqual(base(21).enemies.map((e) => [e.kind, e.level]));
+    const kinds = (l: number) => enemyTeamFor(l, rules).enemies.map((e) => e.kind);
+    expect(enemyTeamFor(30, rules).boss).toBe(true);
+    expect(kinds(31)).toEqual(kinds(21));
     expect(enemyTeamFor(40, rules).boss).toBe(true);
-    expect(enemyTeamFor(40, rules).enemies.map((e) => [e.kind, e.level])).toEqual(base(30).enemies.map((e) => [e.kind, e.level]));
-    expect(enemyTeamFor(41, rules).enemies.map((e) => [e.kind, e.level])).toEqual(base(21).enemies.map((e) => [e.kind, e.level]));
-    expect(enemyTeamFor(55, rules).enemies.map((e) => [e.kind, e.level])).toEqual(base(25).enemies.map((e) => [e.kind, e.level]));
+    expect(kinds(40)).toEqual(kinds(30));
+    expect(kinds(41)).toEqual(kinds(21));
+    expect(kinds(55)).toEqual(kinds(25));
   });
-  it('endless power grows 0.1 per lap and the boss flag carries over', () => {
+  it('the boss flag carries over past the hand-made levels', () => {
     expect(enemyTeamFor(30, rules).enemies[0]!.power).toBe(creaturePower('earth', 10, rules) * 3);
-    expect(enemyTeamFor(40, rules).enemies[0]!.power).toBeCloseTo(creaturePower('earth', 10, rules) * 3 * 1.1);
-    expect(enemyTeamFor(41, rules).enemies[0]!.power).toBeCloseTo(creaturePower('water', 7, rules) * 1.2);
-    expect(enemyTeamFor(31, rules).enemies[0]!.power).toBeCloseTo(creaturePower('water', 7, rules) * 1.1);
-    expect(enemyTeamFor(55, rules).enemies[0]!.power).toBeCloseTo(creaturePower('water', 9, rules) * 1.3);
     expect(enemyTeamFor(50, rules).boss).toBe(true);
   });
 });
@@ -224,18 +221,14 @@ describe('board against board fights (the real data)', () => {
   it('non-boss levels have no boss enemy', () => {
     for (const level of [1, 9, 11, 29]) expect(enemyTeamFor(level, realRules).enemies.some((e) => e.boss)).toBe(false);
   });
-  it('endless levels still work: same shape, +0.1 power per lap, boss carried over', () => {
+  it('endless levels keep the shape of the hand-made team they repeat', () => {
     const base = enemyTeamFor(21, realRules);
     const lap = enemyTeamFor(31, realRules);
     expect(lap.enemies).toHaveLength(25);
-    lap.enemies.forEach((e, i) => {
-      expect([e.kind, e.level, e.boss]).toEqual([base.enemies[i]!.kind, base.enemies[i]!.level, base.enemies[i]!.boss]);
-      expect(e.power).toBeCloseTo(base.enemies[i]!.power * 1.1);
-    });
+    expect(lap.enemies.map((e) => [e.kind, e.boss])).toEqual(base.enemies.map((e) => [e.kind, e.boss]));
     const bossLap = enemyTeamFor(40, realRules);
     expect(bossLap.boss).toBe(true);
     expect(bossLap.enemies.filter((e) => e.boss)).toHaveLength(1);
-    expect(bossLap.enemies.filter((e) => e.boss)[0]!.power).toBeCloseTo(enemyTeamFor(30, realRules).enemies.filter((e) => e.boss)[0]!.power * 1.1);
   });
   it('a full 25 board fights a 25 enemy board with matching indexes', () => {
     const b = createBoard(5, 5);
@@ -330,26 +323,99 @@ describe('fights without secret monsters', () => {
   });
 });
 
-describe('levels 1..74 are untouched by the 6x6 and 7x7 boards', () => {
-  // Recorded from 0.0.037, before the enemy teams learned to fill bigger boards.
+describe('levels 1..30 are untouched by the endless rule', () => {
+  // Recorded from 0.0.037.
   const line = (level: number): string => {
     const t = enemyTeamFor(level, realRules);
     return `${level} ${t.boss} ${t.enemies.map((e) => `${e.boss ? '*' : ''}${e.kind[0]}${e.level}:${+e.power.toFixed(3)}`).join(' ')}`;
   };
-  it('levels 31, 40, 57 and 74', async () => {
-    await expect([31, 40, 57, 74].map(line).join('\n')).toMatchFileSnapshot('./fixtures/enemy-teams-0.0.037.txt');
-  });
-  it('every level from 1 to 74', async () => {
-    const all = Array.from({ length: 74 }, (_, i) => line(i + 1)).join('\n');
+  it('every level from 1 to 30', async () => {
+    const all = Array.from({ length: 30 }, (_, i) => line(i + 1)).join('\n');
     await expect(all).toMatchFileSnapshot('./fixtures/enemy-teams-0.0.037-all.txt');
+  });
+});
+
+/** The hand-made team a level past 30 repeats. */
+const source = (level: number) => enemyTeamFor(21 + ((level - 31) % 10), realRules);
+/** The source team's enemies, filled up to `size` the way bigger boards are: helpers cycle, one boss in the middle. */
+const filled = (level: number, size: number) => {
+  const from = source(level).enemies;
+  const boss = from.find((e) => e.boss);
+  const others = from.filter((e) => e !== boss);
+  const out = Array.from({ length: size - (boss ? 1 : 0) }, (_, i) => others[i % others.length]!);
+  if (boss) out.splice(Math.floor(size / 2), 0, boss);
+  return out;
+};
+const clampLevel = (l: number) => Math.min(realRules.maxLevel, Math.max(1, l));
+const naturalPower = (e: { kind: string; level: number; boss: boolean }) => creaturePower(e.kind, e.level, realRules) * (e.boss ? 3 : 1);
+
+describe('enemy strength past level 30 rises smoothly', () => {
+  const total = (level: number): number => enemyStrength(level, realRules);
+  const isBoss = (level: number): boolean => level % 10 === 0;
+
+  it('reads its numbers from the data', () => {
+    expect(data.fights.endless).toEqual({ repeatLast: 10, growthPerLevel: 0.01, bossMultiplier: 1.5 });
+  });
+  it('rejects endless numbers that would break the climb', () => {
+    const bad = (patch: object) => FightsFileSchema.safeParse({ ...data.fights, endless: { ...data.fights.endless, ...patch } }).success;
+    expect(bad({})).toBe(true);
+    for (const patch of [{ growthPerLevel: 0 }, { growthPerLevel: -0.01 }, { growthPerLevel: Infinity }, { growthPerLevel: undefined }, { bossMultiplier: 1 }, { bossMultiplier: Infinity }, { bossMultiplier: undefined }]) {
+      expect(bad(patch), JSON.stringify(patch)).toBe(false);
+    }
+  });
+  it('grows 1 percent of level 29 per level, bosses 1.5x that', () => {
+    expect(total(29)).toBe(2240);
+    const expected: [number, number][] = [[31, 2284.8], [39, 2464], [40, 3729.6], [74, 3248], [75, 3270.4], [99, 3808], [100, 5745.6], [101, 3852.8]];
+    for (const [level, want] of expected) expect(total(level), `level ${level}`).toBeCloseTo(want, 6);
+  });
+  it('takes the growth and the boss multiplier from the rules', () => {
+    const other: FightRules = { ...realRules, fight: { ...realRules.fight, endless: { repeatLast: 10, growthPerLevel: 0.5, bossMultiplier: 4 } } };
+    expect(enemyStrength(31, other)).toBeCloseTo(2240 * 2, 6);
+    expect(enemyStrength(40, other)).toBeCloseTo(2240 * 6.5 * 4, 6);
+  });
+  it('every normal level from 31 to 300 is stronger than the normal level before it', () => {
+    let previous = total(29);
+    for (let level = 31; level <= 300; level++) {
+      if (isBoss(level)) continue;
+      expect(total(level), `level ${level}`).toBeGreaterThan(previous);
+      previous = total(level);
+    }
+  });
+  it('every endless boss is stronger than both neighbours', () => {
+    // From 40: the hand-made level 30 boss is already weaker than level 29, and levels 1..30 do not change.
+    for (let level = 40; level <= 2000; level += 10) {
+      expect(total(level), `level ${level} vs ${level - 1}`).toBeGreaterThan(total(level - 1));
+      expect(total(level), `level ${level} vs ${level + 1}`).toBeGreaterThan(total(level + 1));
+    }
+  });
+  it('shifts the whole team by one level step, the closest one, then scales every power by one factor', () => {
+    for (let level = 31; level <= 300; level++) {
+      const team = enemyTeamFor(level, realRules).enemies;
+      const from = filled(level, team.length);
+      const factor = team[0]!.power / naturalPower(team[0]!);
+      for (const e of team) expect(e.power / naturalPower(e)).toBeCloseTo(factor, 9);
+      const shifted = (d: number) => from.map((e) => ({ ...e, level: clampLevel(e.level + d) }));
+      const miss = (d: number) => Math.abs(shifted(d).reduce((s, e) => s + naturalPower(e), 0) - total(level));
+      const shifts = Array.from({ length: 2 * realRules.maxLevel - 1 }, (_, i) => i - realRules.maxLevel + 1);
+      const best = Math.min(...shifts.map(miss));
+      const fits = shifts.filter((d) => miss(d) <= best + 1e-6 && shifted(d).every((e, i) => e.level === team[i]!.level));
+      expect(fits.length, `level ${level}`).toBeGreaterThan(0);
+    }
+  });
+  it('every level up to 2000 has one enemy per cell, levels 1..10, finite positive power and at most one boss', () => {
+    for (let level = 31; level <= 2000; level++) {
+      const team = enemyTeamFor(level, realRules);
+      const g = gridForFightLevel(data.board.start, data.board.growth, level);
+      expect(team.enemies).toHaveLength(g.cols * g.rows);
+      expect(team.boss).toBe(isBoss(level));
+      expect(team.enemies.filter((e) => e.boss)).toHaveLength(isBoss(level) ? 1 : 0);
+      expect(team.enemies.every((e) => Number.isInteger(e.level) && e.level >= 1 && e.level <= 10 && Number.isFinite(e.power) && e.power > 0)).toBe(true);
+    }
   });
 });
 
 describe('6x6 from level 75 and 7x7 from level 100', () => {
   const size = (level: number): number => enemyTeamFor(level, realRules).enemies.length;
-  /** The hand-made team (with the lap bonus) a level past 30 repeats, read off the same lap slot of an earlier, 5x5 level. */
-  const base = (level: number) => enemyTeamFor(31 + ((level - 31) % 10), realRules).enemies;
-  const lapRatio = (level: number): number => (1 + 0.1 * (Math.floor((level - 31) / 10) + 1)) / 1.1;
 
   it('has one enemy per cell', () => {
     expect([74, 75, 80, 99, 100, 101, 250].map(size)).toEqual([25, 36, 36, 36, 49, 49, 49]);
@@ -358,37 +424,21 @@ describe('6x6 from level 75 and 7x7 from level 100', () => {
       expect(size(level)).toBe(g.cols * g.rows);
     }
   });
-  it('fills a plain fight by cycling through its own enemies in order, lap bonus included', () => {
+  it('fills a plain fight by cycling through its own enemies in order', () => {
     for (const level of [75, 99, 101]) {
       const team = enemyTeamFor(level, realRules);
-      const from = base(level);
       expect(team.boss).toBe(false);
-      team.enemies.forEach((e, i) => {
-        const b = from[i % from.length]!;
-        expect([e.kind, e.level, e.boss]).toEqual([b.kind, b.level, false]);
-        expect(e.power).toBeCloseTo(b.power * lapRatio(level));
-      });
+      expect(team.enemies.map((e) => [e.kind, e.boss])).toEqual(filled(level, team.enemies.length).map((e) => [e.kind, false]));
     }
   });
   it('a boss fight keeps exactly one boss, in the middle of the bigger team, and cycles only the helpers', () => {
     for (const level of [80, 90, 100, 110]) {
       const team = enemyTeamFor(level, realRules);
-      const from = base(level);
-      const boss = from.find((e) => e.boss)!;
-      const helpers = from.filter((e) => !e.boss);
       const mid = Math.floor(team.enemies.length / 2);
       expect(team.boss).toBe(true);
       expect(team.enemies.filter((e) => e.boss)).toHaveLength(1);
       expect(team.enemies[mid]!.boss).toBe(true);
-      expect([team.enemies[mid]!.kind, team.enemies[mid]!.level]).toEqual([boss.kind, boss.level]);
-      expect(team.enemies[mid]!.power).toBeCloseTo(boss.power * lapRatio(level));
-      team.enemies
-        .filter((e) => !e.boss)
-        .forEach((e, i) => {
-          const b = helpers[i % helpers.length]!;
-          expect([e.kind, e.level]).toEqual([b.kind, b.level]);
-          expect(e.power).toBeCloseTo(b.power * lapRatio(level));
-        });
+      expect(team.enemies.map((e) => [e.kind, e.boss])).toEqual(filled(level, team.enemies.length).map((e) => [e.kind, e.boss]));
     }
   });
   it('takes the grid from the rules, not from a fixed size', () => {

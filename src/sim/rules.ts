@@ -40,7 +40,7 @@ export interface FightRules extends Rules {
   beats: Record<string, string>;
   fight: {
     fightSeconds: number;
-    endless: { repeatLast: number; powerBonusPerLevel: number };
+    endless: { repeatLast: number; growthPerLevel: number; bossMultiplier: number };
     levels: FightLevelDef[];
   };
 }

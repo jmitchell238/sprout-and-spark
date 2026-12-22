@@ -68,39 +68,79 @@ function fillTeam(team: EnemyFighter[], size: number): EnemyFighter[] {
   return filled;
 }
 
-/**
- * The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` repeat, stronger each lap.
- * When the board has grown since the repeated level, the team is filled so there is still one enemy per cell.
- */
-export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
-  const levels = rules.fight.levels;
-  const last = levels.length;
-  const { repeatLast, powerBonusPerLevel } = rules.fight.endless;
-  let index = Math.max(1, Math.floor(fightLevel)) - 1;
-  let bonus = 1;
-  if (fightLevel > last) {
-    const over = fightLevel - last - 1;
-    index = last - repeatLast + (over % repeatLast);
-    bonus = 1 + powerBonusPerLevel * (Math.floor(over / repeatLast) + 1);
-  }
-  const def = levels[index]!;
+/** The hand-made team at `index` (0-based), exactly as data/fights.json has it, on its own board. */
+function handMadeTeam(index: number, rules: FightRules): EnemyTeam {
+  const def = rules.fight.levels[index]!;
   // With a per-enemy boss flag the multiplier is for the boss only; without one it applies to everybody.
   const perEnemy = def.enemies.some((e) => e.boss === true);
-  const team: EnemyTeam = {
+  return {
     boss: def.boss,
     enemies: def.enemies.map((e) => {
       const mult = !perEnemy || e.boss === true ? def.powerMultiplier : 1;
       return {
         kind: e.element,
         level: e.level,
-        power: creaturePower(e.element, e.level, rules) * mult * bonus,
+        power: creaturePower(e.element, e.level, rules) * mult,
         boss: e.boss === true || (!perEnemy && def.boss),
       };
     }),
   };
+}
+
+function totalPower(enemies: EnemyFighter[]): number {
+  let sum = 0;
+  for (const e of enemies) sum += e.power;
+  return sum;
+}
+
+/**
+ * The whole strength an enemy team should have past the hand-made levels. It starts from the last hand-made level that is
+ * not a boss and adds `growthPerLevel` of that for every level after it; a boss level is `bossMultiplier` times that.
+ */
+function endlessTarget(fightLevel: number, boss: boolean, rules: FightRules): number {
+  const { growthPerLevel, bossMultiplier } = rules.fight.endless;
+  let anchor = rules.fight.levels.length - 1;
+  while (anchor > 0 && rules.fight.levels[anchor]!.boss) anchor--;
+  // `anchor + 1` is the anchor's fight level.
+  const normal = totalPower(handMadeTeam(anchor, rules).enemies) * (1 + growthPerLevel * (fightLevel - (anchor + 1)));
+  return boss ? normal * bossMultiplier : normal;
+}
+
+/**
+ * The same team at a new total strength. Every level moves by one shared whole step (kept inside 1..maxLevel), the step
+ * that brings the total closest to `target`, so the level shown on a creature stays honest; then every power is scaled by
+ * one shared factor to hit `target` exactly. A boss keeps its multiple of a normal creature of its level.
+ */
+function scaleTeam(enemies: EnemyFighter[], target: number, rules: FightRules): EnemyFighter[] {
+  const shifted = (step: number): EnemyFighter[] =>
+    enemies.map((e) => {
+      const level = Math.min(rules.maxLevel, Math.max(1, e.level + step));
+      const multiple = e.power / creaturePower(e.kind, e.level, rules);
+      return { ...e, level, power: creaturePower(e.kind, level, rules) * multiple };
+    });
+  let best = enemies;
+  for (let step = 1 - rules.maxLevel; step < rules.maxLevel; step++) {
+    const team = shifted(step);
+    if (Math.abs(totalPower(team) - target) < Math.abs(totalPower(best) - target)) best = team;
+  }
+  const factor = target / totalPower(best);
+  return best.map((e) => ({ ...e, power: e.power * factor }));
+}
+
+/**
+ * The enemy team for a fight level (1 and up). Past the hand-made levels the last `repeatLast` teams repeat, each filled
+ * to one enemy per cell of the board and then set to that level's strength.
+ */
+export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
+  const last = rules.fight.levels.length;
+  const { repeatLast } = rules.fight.endless;
+  const level = Math.max(1, Math.floor(fightLevel));
+  const index = level <= last ? level - 1 : last - repeatLast + ((level - last - 1) % repeatLast);
+  const team = handMadeTeam(index, rules);
   // `index + 1` is the hand-made level this team was built for.
-  const size = cellsAt(fightLevel, rules);
+  const size = cellsAt(level, rules);
   if (size > cellsAt(index + 1, rules) && size > team.enemies.length) team.enemies = fillTeam(team.enemies, size);
+  if (level > last) team.enemies = scaleTeam(team.enemies, endlessTarget(level, team.boss, rules), rules);
   return team;
 }
 
@@ -118,9 +158,7 @@ export function teamStrength(board: Board, rules: FightRules): number {
 
 /** The enemy team's whole strength for a fight level: the sum of its fighters' power. */
 export function enemyStrength(fightLevel: number, rules: FightRules): number {
-  let sum = 0;
-  for (const e of enemyTeamFor(fightLevel, rules).enemies) sum += e.power;
-  return sum;
+  return totalPower(enemyTeamFor(fightLevel, rules).enemies);
 }
 
 interface Fighter {

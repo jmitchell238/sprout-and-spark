@@ -28,12 +28,13 @@ const TARGET_MEDIAN_LONGEST_GAP = 10 * 60;
  * level 10s become ONE champion that stays on the board and never merges again, so champions slowly fill the board and
  * the last element levels get slow (measured: water:10 and earth:10 step medians are never reached, and "every element
  * reaches level 10" fails; fire and air reach 10 in about half the seeds). They are marked it.fails (not loosened) and
- * reported in docs/PACING.md. Add an entry when a target fails again; remove it when it passes.
+ * reported in docs/PACING.md (see the dated notes below for what passes now). Add an entry when a target fails again; remove it when it passes.
  */
 // egg one-per-tap 2026-12-20, James to rebalance: water:4, earth:4, earth:9, air:9 and air:10 newly fail now that one
 // egg tap hatches one creature (the bot needs one tap per hatch). Data and targets are unchanged.
 // 2026-12-21: air:9 and air:10 pass again with the 6x6 and 7x7 boards (fight levels 75 and 100).
-const KNOWN_FAILING = new Set<string>(['water:10', 'earth:10', 'water:4', 'earth:4', 'earth:9']);
+// 2026-12-21: water:10, earth:9 and earth:10 pass again with the smoother enemy strength past level 30.
+const KNOWN_FAILING = new Set<string>(['water:4', 'earth:4']);
 const KNOWN_FAILING_TOP = true; // "every element reaches level 10 for every seed"
 const KNOWN_FAILING_GAP = false; // "median longest gap"
 

@@ -1,9 +1,10 @@
 {
-  "_note": "starter - James to approve. Fight level 1..30 by hand; after 30 it is endless: repeat the last 10 with powerBonusPerLevel added.",
+  "_note": "starter - James to approve. Fight level 1..30 by hand; after 30 it is endless: repeat the last 10 teams, with strength set by growthPerLevel and bossMultiplier.",
   "fightSeconds": 10,
   "endless": {
     "repeatLast": 10,
-    "powerBonusPerLevel": 0.1
+    "growthPerLevel": 0.01,
+    "bossMultiplier": 1.5
   },
   "fights": [
     {

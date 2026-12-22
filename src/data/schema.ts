@@ -57,7 +57,12 @@ export const BoardFileSchema = z.object({
 
 export const FightsFileSchema = z.object({
   fightSeconds: z.number().positive(),
-  endless: z.object({ repeatLast: z.number().int().min(1), powerBonusPerLevel: z.number().min(0) }),
+  /** Past the hand-made fights. Both numbers keep the climb: each level beats the last, each boss beats its neighbours. */
+  endless: z.object({
+    repeatLast: z.number().int().min(1),
+    growthPerLevel: z.number().positive().finite(),
+    bossMultiplier: z.number().gt(1).finite(),
+  }),
   fights: z.array(
     z.object({
       level: z.number().int().min(1),
