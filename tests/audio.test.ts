@@ -5,7 +5,7 @@ import { chooseSource, clipRate, clipUrl, musicClip, parseManifest, sfxClip } fr
 import sounds from '../data/sounds.json';
 import { CUE_GAP, cueLength, cueVoices, mergeFreq, mergeMidi, shootBend, type Cue } from '../src/audio/sfx';
 
-const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page', 'stomp', 'roar'];
+const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page', 'stomp', 'roar', 'chomp', 'megaRoar'];
 
 describe('music helpers', () => {
   it('turns notes into frequencies', () => {
@@ -62,7 +62,8 @@ describe('sound helpers', () => {
     for (const cue of CUES) {
       const voices = cueVoices(cue, 5);
       expect(voices.length).toBeGreaterThan(0);
-      expect(cueLength(cue)).toBeLessThanOrEqual(1.5);
+      // The giant roar is the one long, big cue (see mega-render.test.ts).
+      expect(cueLength(cue)).toBeLessThanOrEqual(cue === 'megaRoar' ? 2.6 : 1.5);
       for (const v of voices) {
         expect(v.peak).toBeLessThanOrEqual(0.7);
         expect(v.from).toBeGreaterThan(0);

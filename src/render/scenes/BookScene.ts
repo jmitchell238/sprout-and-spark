@@ -6,6 +6,8 @@ import { bookLayout, bookPages, pageProgress, slotChampion, slotFound, type Book
 import { creatureTexture, makeBackground, fitBackground } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, makeCreatureArt, makePropImage, makeStar } from '../draw';
 import { WORLD_H } from '../feel';
+import { makeMegaBadge } from '../megaArt';
+import { megaBadge } from '../megaLook';
 import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
@@ -65,7 +67,7 @@ export class BookScene extends Phaser.Scene {
   private render(): void {
     const w = this.scale.width;
     const page = this.pages[this.pageIndex]!;
-    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows, page.mixRows);
+    const l = bookLayout(w, this.pages.length, page.slots.length, page.cols, page.rows, page.mixRows, page.slots.some((s) => s.secret));
     this.tweens.killAll();
     this.content.removeAll(true);
     this.background.setPosition(w / 2, WORLD_H / 2).setSize(w, WORLD_H);
@@ -147,6 +149,10 @@ export class BookScene extends Phaser.Scene {
     const btn = this.button(s.art, () => this.openPopup(slot, found));
     btn.add(this.creaturePicture(slot, found, s.art.w));
     if (found && slotChampion(slot, this.champions)) btn.add(this.championBadge(s.art.w));
+    if (found && slot.secret) {
+      btn.add(this.levelBadge(slot, s.art.w));
+      if (s.stars) this.content.add(this.megaStars(slot.kind, s.stars.x, s.stars.y, s.stars.w, s.stars.h));
+    }
     if (s.arrow && s.recipe) {
       const arrow = this.add.graphics();
       arrow.fillStyle(GOLD_EDGE, 1);
@@ -154,6 +160,29 @@ export class BookScene extends Phaser.Scene {
       this.content.add(arrow);
       this.content.add(this.recipeRow(slot.recipe, s.recipe.x, s.recipe.y, l.icon, l.plus, l.iconGap));
     }
+  }
+
+  /** The best Mega level this player has reached with a giant. */
+  private bestMega(kind: string): number {
+    return this.saved.mega?.[kind] ?? 0;
+  }
+
+  /** The gold level badge with the giant's best level, in the bottom-right corner of a picture `size` wide. */
+  private levelBadge(slot: BookSlot, size: number): Phaser.GameObjects.Container {
+    const d = size * 0.3;
+    return makeMegaBadge(this, d, megaBadge(slot.level, this.bestMega(slot.kind))).setPosition(size / 2 - d / 2, size / 2 - d / 2);
+  }
+
+  /** One star for every Mega level, filled gold up to the best reached and only outlined after that. */
+  private megaStars(kind: string, x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {
+    const n = this.data_.secret.mega.max;
+    const pitch = w / n;
+    const r = Math.min(h / 2, pitch * 0.5);
+    const best = this.bestMega(kind);
+    const stars = Array.from({ length: n }, (_, i) =>
+      this.add.star((i - (n - 1) / 2) * pitch, 0, 5, r * 0.45, r, GOLD, i < best ? 1 : 0).setStrokeStyle(3, i < best ? GOLD_EDGE : 0xbcaaa4),
+    );
+    return this.add.container(x, y, stars);
   }
 
   /** A gold triangle pointing right, filling rect r. */
@@ -236,9 +265,12 @@ export class BookScene extends Phaser.Scene {
     const cy = 450;
     const parts: Phaser.GameObjects.GameObject[] = [this.creaturePicture(slot, found, size)];
     if (found && slotChampion(slot, this.champions)) parts.push(this.championBadge(size));
+    const giant = found && slot.secret === true;
+    if (giant) parts.push(this.levelBadge(slot, size));
     const pic = this.add.container(w / 2, cy, parts).setScale(0.3);
     const recipe = this.recipeRow(slot.recipe, w / 2, cy + size / 2 + 150, 130, 64, 14);
     this.popup.add([scrim, pic, recipe]);
+    if (giant) this.popup.add(this.megaStars(slot.kind, w / 2, cy + size / 2 + 36, 480, 56));
     this.tweens.add({ targets: pic, scale: 1, duration: 320, ease: 'Back.Out' });
     if (found) this.sparkle(w / 2, cy, size);
   }

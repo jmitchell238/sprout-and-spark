@@ -59,7 +59,9 @@ export type AnimStep =
   /** Two identical top-level creatures become a champion: both fly together at `to`, a gold burst, one champion stays there; `from` is empty. */
   | { type: 'champion'; from: number; to: number; kind: string; level: number }
   /** A secret monster appears at `to`, made from `a` (at `from`) and `b`; `from` is empty. */
-  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number }
+  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number; mega?: number }
+  /** The giant at `to` eats the champion (`eaten`); `from` is empty, whichever of the two was dragged. */
+  | { type: 'mega'; from: number; to: number; kind: string; level: number; mega: number; eaten: string }
   | { type: 'hop'; from: number; to: number; kind: string; level: number; mix: boolean; parents: [string, string] | null; chain: boolean; skipTravel: boolean };
 
 /**
@@ -86,7 +88,11 @@ export function planAnimation(events: BoardEvent[], draggedFrom: number | null =
       continue;
     }
     if (ev.type === 'secret') {
-      steps.push({ type: 'secret', from: ev.from, to: ev.to, a: ev.a, b: ev.b, kind: ev.kind, level: ev.level });
+      steps.push({ type: 'secret', from: ev.from, to: ev.to, a: ev.a, b: ev.b, kind: ev.kind, level: ev.level, ...(ev.mega !== undefined ? { mega: ev.mega } : {}) });
+      continue;
+    }
+    if (ev.type === 'mega') {
+      steps.push({ type: 'mega', from: ev.from, to: ev.to, kind: ev.kind, level: ev.level, mega: ev.mega, eaten: ev.eaten });
       continue;
     }
     const skipTravel = !dragUsed && draggedFrom !== null && ev.from === draggedFrom;
@@ -204,7 +210,7 @@ export function newlyFound(events: BoardEvent[], found: ReadonlySet<string>): Fo
   const out: FoundCreature[] = [];
   const seen = new Set<string>();
   for (const ev of events) {
-    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || ev.type === 'mega' || (ev.type === 'rescue' && ev.cleared)) continue;
     const key = `${ev.kind}:${ev.level}`;
     if (found.has(key) || seen.has(key)) continue;
     seen.add(key);

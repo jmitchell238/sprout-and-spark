@@ -163,6 +163,8 @@ const ARROW_H = 32;
 const ARROW_GAP = 14;
 const ART_MAX = 230;
 const ICON_MAX = 86;
+const STAR_ROW_H = 32;
+const STAR_ROW_W = 300;
 
 export interface BookSlotLayout {
   /** The creature picture; also the tap target. */
@@ -171,6 +173,8 @@ export interface BookSlotLayout {
   arrow?: Rect;
   /** The row of recipe pictures (two icons and a plus, or one egg) (element pages only). */
   recipe?: Rect;
+  /** The row of Mega stars under a secret monster (secret page only). */
+  stars?: Rect;
 }
 
 export interface BookLayout {
@@ -190,7 +194,7 @@ export interface BookLayout {
 }
 
 /** Everything's place for a world `worldW` wide (1200 high), a page with `tabCount` tabs and `slotCount` slots in `cols` x `rows`. */
-export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false): BookLayout {
+export function bookLayout(worldW: number, tabCount: number, slotCount: number, cols: number, rows: number, mixRows = false, starRow = false): BookLayout {
   const back: Rect = { x: 85, y: 80, w: BOOK_BUTTON, h: BOOK_BUTTON };
   const progress: Rect = { x: worldW - MARGIN - 110, y: TOP_Y, w: 220, h: 100 };
   // Tabs close up when one more page would run them into the back button or the star count.
@@ -209,7 +213,8 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
   const plus = Math.round(icon * 0.5);
   const iconGap = 8;
   const art = Math.floor(Math.min(cellW * 0.74, cellH * 0.5, ART_MAX));
-  const contentH = art + ARROW_GAP + ARROW_H + ARROW_GAP + icon;
+  const starH = starRow ? STAR_ROW_H + ARROW_GAP : 0;
+  const contentH = art + starH + ARROW_GAP + ARROW_H + ARROW_GAP + icon;
   const left = (worldW - cellW * cols) / 2;
   const slots: BookSlotLayout[] = [];
   for (let i = 0; i < slotCount; i++) {
@@ -217,8 +222,9 @@ export function bookLayout(worldW: number, tabCount: number, slotCount: number, 
     const top = GRID_TOP + Math.floor(i / cols) * cellH + (cellH - contentH) / 2;
     slots.push({
       art: { x: cx, y: top + art / 2, w: art, h: art },
-      arrow: { x: cx, y: top + art + ARROW_GAP + ARROW_H / 2, w: ARROW_W, h: ARROW_H },
-      recipe: { x: cx, y: top + art + 2 * ARROW_GAP + ARROW_H + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
+      ...(starRow ? { stars: { x: cx, y: top + art + ARROW_GAP + STAR_ROW_H / 2, w: Math.min(STAR_ROW_W, cellW - 20), h: STAR_ROW_H } } : {}),
+      arrow: { x: cx, y: top + art + starH + ARROW_GAP + ARROW_H / 2, w: ARROW_W, h: ARROW_H },
+      recipe: { x: cx, y: top + art + starH + 2 * ARROW_GAP + ARROW_H + icon / 2, w: 2 * icon + plus + 2 * iconGap, h: icon },
     });
   }
   return { back, tabs, progress, slots, rowRecipes: [], rowArrows: [], icon, plus, iconGap };

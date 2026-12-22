@@ -3,7 +3,7 @@
  */
 import Phaser from 'phaser';
 import type { GameData } from '../data/schema';
-import { creatureTexture, makeUiImage, propTexture } from './art';
+import { creatureTexture, makeUiImage, propTexture, uiTexture } from './art';
 import { levelScale, powerLook } from './feel';
 
 export const GOLD = 0xffd600;
@@ -36,9 +36,21 @@ export function isElement(data: GameData, kind: string): boolean {
   return data.elements.elements.some((e) => e.id === kind);
 }
 
-/** A gold crown shape sitting on top of a circle of `radius` (drawn at 0,0 = circle center). */
-export function makeCrown(scene: Phaser.Scene, radius: number): Phaser.GameObjects.Graphics {
+/** The painted crown's height for its width. */
+export const CROWN_ASPECT = 281 / 320;
+
+/**
+ * A gold crown sitting on top of a circle of `radius` (drawn at 0,0 = circle center): the painted picture, or a drawn
+ * shape of the same width in the same place when the picture is missing.
+ */
+export function makeCrown(scene: Phaser.Scene, radius: number): Phaser.GameObjects.Image | Phaser.GameObjects.Graphics {
   const r = radius;
+  const key = uiTexture('crown', scene);
+  if (key) {
+    const w = r * 1.12;
+    // Named so a hit flash can leave it alone.
+    return scene.add.image(0, -r * 0.97, key).setOrigin(0.5, 1).setDisplaySize(w, w * CROWN_ASPECT).setName('crown');
+  }
   const pts = [
     [-0.7, 0.1],
     [-0.7, -0.55],

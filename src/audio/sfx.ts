@@ -18,7 +18,9 @@ export type Cue =
   | 'button'
   | 'page'
   | 'stomp'
-  | 'roar';
+  | 'roar'
+  | 'chomp'
+  | 'megaRoar';
 
 interface Voice {
   type: OscillatorType;
@@ -28,6 +30,8 @@ interface Voice {
   dur: number;
   peak: number;
   attack?: number;
+  /** Seconds into the voice where it starts to fade: it stays at its peak until then. */
+  hold?: number;
 }
 
 /** Semitones above G4 for creature levels 1 to 10: a happy pentatonic ladder, so every merge sounds nice. */
@@ -52,11 +56,57 @@ export function shootBend(element: string): number {
 }
 
 /** Cues that must not stack up (a fight can fire many a second): the least gap in seconds. */
-export const CUE_GAP: Partial<Record<Cue, number>> = { shoot: 0.07, hit: 0.07, tap: 0.03, button: 0.05, roar: 1.2 };
+export const CUE_GAP: Partial<Record<Cue, number>> = { shoot: 0.07, hit: 0.07, tap: 0.03, button: 0.05, roar: 1.2, chomp: 0.1, megaRoar: 0.8 };
 
-/** The voices for a cue. `arg` is the result level for 'merge' and 'mix', or the pitch bend for 'shoot'. */
+/**
+ * The giant roar for feeding a giant, deeper and longer for each Mega level (1 to 8). Phone and tablet speakers lose
+ * everything under about 150 Hz, so the growl itself sits above that: saws and triangles beating against each other, with
+ * a low rumble under them for bigger speakers. The peaks add to well under the point where the effects bus would clip.
+ */
+function megaRoarVoices(mega: number): Voice[] {
+  const m = Math.min(8, Math.max(1, Math.round(mega)));
+  const t = (m - 1) / 7;
+  const dur = 1.6 + t;
+  const base = 250 - 80 * t;
+  const loud = 0.85 + 0.15 * t;
+  const voice = (type: OscillatorType, from: number, to: number, at: number, len: number, peak: number, attack: number, hold: number): Voice => ({
+    type,
+    from,
+    to,
+    at,
+    dur: len,
+    peak: peak * loud,
+    attack,
+    hold,
+  });
+  const rattles: Voice[] = [];
+  for (let n = 0; n < 9 + m; n++) {
+    const at = 0.14 + n * ((dur - 0.55) / (9 + m));
+    rattles.push(voice('sawtooth', base * (1.5 + (n % 3) * 0.2), base * (1.1 + (n % 3) * 0.2), at, 0.11, 0.2, 0.015, 0.05));
+  }
+  return [
+    voice('sawtooth', base, base * 0.72, 0, dur, 0.5, 0.12, dur * 0.6),
+    voice('sawtooth', base * 1.06, base * 0.77, 0.03, dur - 0.03, 0.42, 0.14, dur * 0.6),
+    voice('triangle', base * 2.02, base * 1.38, 0.08, dur - 0.18, 0.4, 0.2, dur * 0.5),
+    voice('triangle', base * 2.11, base * 1.47, 0.1, dur - 0.2, 0.3, 0.2, dur * 0.5),
+    voice('triangle', base * 0.5, base * 0.34, 0, dur, 0.6, 0.1, dur * 0.65),
+    voice('sine', base * 0.33, base * 0.22, 0, dur, 0.55, 0.15, dur * 0.65),
+    ...rattles,
+  ];
+}
+
+/** The voices for a cue. `arg` is the result level for 'merge' and 'mix', the pitch bend for 'shoot', or the Mega level. */
 export function cueVoices(cue: Cue, arg = 1): Voice[] {
   switch (cue) {
+    case 'chomp':
+      // two quick soft snaps: a mouth closing
+      return [
+        { type: 'triangle', from: 520, to: 180, at: 0, dur: 0.09, peak: 0.55, attack: 0.004 },
+        { type: 'sine', from: 260, to: 110, at: 0.11, dur: 0.12, peak: 0.6, attack: 0.004 },
+        { type: 'triangle', from: 700, to: 300, at: 0.11, dur: 0.05, peak: 0.2, attack: 0.003 },
+      ];
+    case 'megaRoar':
+      return megaRoarVoices(arg);
     case 'tap':
       return [{ type: 'sine', from: 660, to: 560, at: 0, dur: 0.07, peak: 0.45, attack: 0.005 }];
     case 'drop':
@@ -154,8 +204,8 @@ export function cueVoices(cue: Cue, arg = 1): Voice[] {
 }
 
 /** Longest a cue rings, in seconds. */
-export function cueLength(cue: Cue): number {
-  return Math.max(...cueVoices(cue).map((v) => v.at + v.dur));
+export function cueLength(cue: Cue, arg = 1): number {
+  return Math.max(...cueVoices(cue, arg).map((v) => v.at + v.dur));
 }
 
 export function playCue(ctx: AudioContext, out: AudioNode, cue: Cue, arg = 1): void {
@@ -169,6 +219,7 @@ export function playCue(ctx: AudioContext, out: AudioNode, cue: Cue, arg = 1): v
     if (voice.to) osc.frequency.exponentialRampToValueAtTime(voice.to, t0 + voice.dur);
     gain.gain.setValueAtTime(0.0001, t0);
     gain.gain.exponentialRampToValueAtTime(voice.peak, t0 + (voice.attack ?? 0.01));
+    if (voice.hold !== undefined) gain.gain.setValueAtTime(voice.peak, t0 + voice.hold);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + voice.dur);
     osc.connect(gain);
     gain.connect(out);

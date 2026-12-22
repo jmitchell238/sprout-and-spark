@@ -133,14 +133,13 @@ describe('two champions make a secret monster', () => {
   it('two identical secret monsters stay as they are', () => {
     for (const id of [...FORMS, 'thumpadon_prism']) expectNothing(monster(id), monster(id));
   });
-  it('the finale combines with nothing', () => {
-    for (const other of [monster('thumpadon'), champ('fire'), champ('lava'), monster('fire')]) expectNothing(monster('thumpadon_prism'), other);
+  it('the finale makes nothing with a giant or a plain creature', () => {
+    for (const other of [monster('thumpadon'), monster('fire')]) expectNothing(monster('thumpadon_prism'), other);
   });
   it('one parent that is not a champion does nothing', () => {
     expectNothing(champ('fire'), monster('lava'));
     expectNothing(monster('fire'), champ('lava'));
     expectNothing(monster('fire'), monster('lava'));
-    expectNothing(champ('fire'), monster('thumpadon'));
   });
   it('unlisted champion pairs do nothing', () => {
     expectNothing(champ('fire'), champ('water'));

@@ -10,7 +10,9 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_shop.png   -> pot.png, stall.png  (one row of two)
   ui_swords.png -> swords.png
   ui_fast.png   -> fast.png  (one row of two: the golden one on the right is used)
-Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button.
+  ui_crown.png  -> crown.png
+Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
+`crown` for only the crown.
 """
 import os
 import sys
@@ -95,11 +97,19 @@ def fight_buttons():
     save(trim(key(fast.crop((x0 - 4, 0, x1 + 4, fast.height)))), 'fast.png', 384)
 
 
+def crown():
+    save(trim(key(flat('ui_crown.png'))), 'crown.png', 320)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if 'crown' in sys.argv[1:]:
+        crown()
+        return
     fight_buttons()
     if 'fight' in sys.argv[1:]:
         return
+    crown()
     frame = Image.open(os.path.join(GEN, 'ui_frame.png'))
     save(trim(key(frame, [(frame.width / 2, frame.height / 2)])), 'frame.png', 512)
 

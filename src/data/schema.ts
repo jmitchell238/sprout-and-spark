@@ -100,6 +100,8 @@ export const SecretFileSchema = z.object({
   forms: z.array(z.object({ id: z.string().min(1), name: z.string().min(1), a: z.string().min(1), b: z.string().min(1), color: hexColor })).min(1),
   /** Made from any two different forms. */
   finale: z.object({ id: z.string().min(1), name: z.string().min(1), color: hexColor }),
+  /** A giant gains a Mega level for each champion it eats: the most it can have, and the fight power each one adds. */
+  mega: z.object({ max: z.number().int().min(1).max(20), powerPerLevel: z.number().positive().finite() }),
 });
 
 export type ElementDef = z.infer<typeof ElementSchema>;

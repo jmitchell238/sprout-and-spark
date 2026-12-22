@@ -1,15 +1,16 @@
 import Phaser from 'phaser';
 import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
-import { isSecret, type Piece } from '../../sim/board';
-import { creaturePower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
+import { isSecret, megaOf, type Piece } from '../../sim/board';
+import { pieceFightPower, type EnemyTeam, type FightEvent, type FightResult, type FightSide } from '../../sim/fight';
 import type { FightRules } from '../../sim/rules';
-import { colorForKind, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
+import { colorForKind, CROWN_ASPECT, hasCreatureArt, isElement, makeCreatureArt, makePropImage, makeSkipArt, makeStar, GOLD, GOLD_EDGE, INK } from '../draw';
 import { ART_ENABLED, fitBackground, makeBackground, makeUiImage, uiTexture } from '../art';
 import { MonsterSprite } from '../anim/MonsterSprite';
 import { monsterDef } from '../anim/monsterDefs';
-import { secretSpriteFit } from '../entranceTimeline';
-import { makeEruption } from '../eruption';
+import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
+import { megaBadge, megaFit, megaPoints, megaScale } from '../megaLook';
+import { ERUPTION_MS, makeEruption } from '../eruption';
 import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
@@ -39,6 +40,8 @@ const BANNER_Y = 108;
 const SWORDS_SIZE = 128;
 /** The boulder's arc goes no higher than this. */
 const LOB_TOP_Y = 270;
+/** A top Mega giant's second eruption starts this long after the first, and ends with it. */
+const SECOND_ERUPTION_MS = 150;
 const GREEN = 0x4caf50;
 const RED = 0xe53935;
 
@@ -65,6 +68,11 @@ interface Fighter {
   secret: boolean;
   /** Its moving picture, when there is a sheet for it (null: the still picture). */
   sprite: MonsterSprite | null;
+  /** A giant's Mega level (0 for everything else). */
+  mega: number;
+  /** His Mega looks, and the gold badge (null for everything that is not a giant). */
+  megaArt: MegaArt | null;
+  badge: Phaser.GameObjects.Container | null;
   /** Bumped on every wind-up so only the latest one snaps the fighter home. */
   lunge: number;
   maxHp: number;
@@ -107,7 +115,10 @@ export class FightScene extends Phaser.Scene {
 
   /** Keeps the secret monsters breathing and roaring. */
   override update(_time: number, delta: number): void {
-    for (const f of this.players) f.sprite?.update(delta);
+    for (const f of this.players) {
+      f.sprite?.update(delta);
+      f.megaArt?.update(delta);
+    }
   }
 
   constructor() {
@@ -180,11 +191,11 @@ export class FightScene extends Phaser.Scene {
   private buildFighters(): void {
     const { team, enemy, rules } = this.fightData;
     const seconds = rules.fight.fightSeconds;
-    team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, creaturePower(p.kind, p.level, rules) * (p.champion ? rules.champion.powerMultiplier : 1) * seconds, false, p.champion === true)));
+    team.forEach((p) => this.players.push(this.makeFighter('player', p.kind, p.level, pieceFightPower(p, rules) * seconds, false, p.champion === true, megaOf(p))));
     enemy.enemies.forEach((e) => this.enemies.push(this.makeFighter('enemy', e.kind, e.level, e.power * seconds, e.boss)));
   }
 
-  private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false): Fighter {
+  private makeFighter(side: FightSide, kind: string, level: number, maxHp: number, boss: boolean, champion = false, mega = 0): Fighter {
     const secret = isSecret(kind, this.fightData.rules);
     const def = secret && ART_ENABLED ? monsterDef(kind) : null;
     let sprite: MonsterSprite | null = null;
@@ -197,17 +208,27 @@ export class FightScene extends Phaser.Scene {
       pic = makeCreatureArt(this, this.data_, kind, level, 50, { boss, champion });
     }
     pic.setScale(1);
+    let megaArt: MegaArt | null = null;
+    let badge: Phaser.GameObjects.Container | null = null;
+    if (secret) {
+      const color = colorForKind(this.data_, kind);
+      // A still picture's overlay goes inside the picture, so the Mega growth in `place` sizes both.
+      megaArt = new MegaArt(this, { kind, mega, color, sprite, still: sprite ? undefined : stillBox(this, kind, level, 50, 1) });
+      pic.addAt(megaArt.back, 0);
+      pic.add(megaArt.front);
+      badge = makeMegaBadge(this, 100, megaBadge(level, mega));
+    }
     const holder = this.add.container(0, 0, [pic]);
     const barBack = this.add.rectangle(0, 0, 100, 20, 0xffffff).setStrokeStyle(4, 0x5d4037);
     const bar = this.add.rectangle(0, 0, 100, 20, side === 'player' ? GREEN : RED).setOrigin(0, 0.5);
     const heart = this.add.graphics();
     const barGroup = this.add.container(0, 0, [barBack, bar, heart]);
-    const container = this.add.container(0, 0, [holder, barGroup]);
+    const container = this.add.container(0, 0, badge ? [holder, barGroup, badge] : [holder, barGroup]);
     this.fighterLayer.add(container);
     const standKey = side === 'player' ? 'stand' : 'stand_enemy';
     const stand = makeUiImage(this, standKey, 100, 66) ?? this.add.ellipse(0, 0, 100, 50, side === 'player' ? 0xc8a46a : 0x4e342e).setStrokeStyle(5, 0x3e2723);
     this.standLayer.add(stand);
-    return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, secret, sprite, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
+    return { side, kind, container, holder, pic, barGroup, bar, barBack, heart, stand, radius: 50, size: 100, boss, level, champion, secret, sprite, mega, megaArt, badge, lunge: 0, maxHp, hp: maxHp, homeX: 0, homeY: 0, down: false };
   }
 
   /** Put everything where it belongs for the current world width. Safe to call at any time (resize). */
@@ -254,17 +275,29 @@ export class FightScene extends Phaser.Scene {
       if (f.sprite) {
         // The sheet's origin is his feet, so it sits at the holder (which is at his feet on the stump).
         const def = monsterDef(f.kind)!;
-        const fit = secretSpriteFit(s, def.anchors.bodyHeight, def.anchors.bodyWidth, f.kind === this.data_.secret.finale.id);
-        const scale = fit.scale;
+        const { max } = this.data_.secret.mega;
+        const scale = megaFit(s, def.anchors.bodyHeight, def.anchors.bodyWidth, f.kind === this.data_.secret.finale.id, f.mega, max).scale;
         f.sprite.setScale(scale);
         // Near the left edge he steps right a little, so his tail stays on screen and he keeps his full size.
         f.pic.setPosition(Math.max(0, def.anchors.bodyLeft * scale - p.x), 0).setScale(1);
-        barBottomUp = box.feetUp + def.anchors.bodyHeight * scale;
+        f.megaArt?.update(0);
+        // The bar clears his crown too, but never leaves the screen.
+        const crown = f.mega >= max ? megaPoints(f.kind, 'idle', 0)!.crown : null;
+        const tall = crown ? Math.max(def.anchors.bodyHeight, crown.w * CROWN_ASPECT - crown.y) : def.anchors.bodyHeight;
+        barBottomUp = Math.min(box.feetUp + tall * scale, p.y - box.barH - 8);
       } else {
         // A secret's still picture is drawn 1.35x as big: lift it so its feet stay on the stump.
         const lift = f.secret && hasCreatureArt(this, f.kind, f.level) ? box.pictureW * 0.175 : 0;
-        f.pic.setPosition(0, -feetOff - lift).setScale(radius / 50);
-        if (lift) barBottomUp = box.feetUp + box.pictureW * 1.27;
+        const grow = f.secret ? megaScale(f.mega, this.data_.secret.mega.max) : 1;
+        f.pic.setPosition(0, -(feetOff + lift) * grow).setScale((radius / 50) * grow);
+        if (lift) barBottomUp = box.feetUp + box.pictureW * 1.27 * grow;
+        // Mega 8's crown sits above the still picture: the bar goes over it, but never off the screen.
+        if (f.secret && f.mega >= this.data_.secret.mega.max) barBottomUp = Math.min(barBottomUp + box.pictureW * 0.3, p.y - box.barH - 8);
+        f.megaArt?.update(0);
+      }
+      if (f.badge) {
+        const d = s * 0.34;
+        f.badge.setPosition(s * 0.34, feetOff - d * 0.35).setScale(d / 100);
       }
       f.barGroup.setPosition(0, -(barBottomUp + bh / 2 - box.centerUp));
       this.setBox(f.barBack, bw, bh);
@@ -336,6 +369,7 @@ export class FightScene extends Phaser.Scene {
     f.holder.setAngle(0).setAlpha(1).setX(0);
     f.sprite?.play('idle');
     f.barGroup.setAlpha(1).setVisible(true);
+    f.badge?.setAlpha(1);
     this.updateBar(f);
   }
 
@@ -470,6 +504,15 @@ export class FightScene extends Phaser.Scene {
         for (const { ev, target } of aimed) {
           makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, target.size);
           this.hurt(target, ev.damage, attackMs);
+        }
+        // A giant at the top Mega level: a second, bigger eruption a moment later (pictures only).
+        if (attacker.mega >= this.data_.secret.mega.max) {
+          this.time.delayedCall(SECOND_ERUPTION_MS, () => {
+            if (gen !== this.generation) return;
+            for (const { target } of aimed) {
+              makeEruption(this, this.fxLayer, eruptionStyle(attacker.kind), color, target.homeX, target.homeY + target.holder.y, target.size * 1.4, ERUPTION_MS - SECOND_ERUPTION_MS);
+            }
+          });
         }
       });
     });
@@ -639,6 +682,7 @@ export class FightScene extends Phaser.Scene {
     // Tips over onto its back (away from the middle) and fades; the stand stays.
     this.tweens.add({ targets: f.holder, angle: f.side === 'player' ? -80 : 80, alpha: 0, duration: 450, ease: 'Quad.In' });
     this.tweens.add({ targets: f.barGroup, alpha: 0, duration: 250, onComplete: () => f.barGroup.setVisible(false) });
+    if (f.badge) this.tweens.add({ targets: f.badge, alpha: 0, duration: 250 });
   }
 
   /** A big star-shaped spark where an attack lands: white core, a colored star behind it, spikes flying out. */
@@ -660,7 +704,7 @@ export class FightScene extends Phaser.Scene {
 
   /** A quick white flash of the target's picture (tint, cleared after 120 ms). */
   private flashPicture(dot: Phaser.GameObjects.Container): void {
-    const pics = dot.list.filter((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image);
+    const pics = dot.list.filter((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.name !== 'crown');
     for (const pic of pics) pic.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     this.time.delayedCall(120, () => {
       for (const pic of pics) if (pic.scene) pic.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
@@ -763,6 +807,7 @@ export class FightScene extends Phaser.Scene {
       this.updateBar(f);
       f.holder.setX(0).setAngle(f.down ? (f.side === 'player' ? -80 : 80) : 0).setAlpha(f.down ? 0 : 1);
       f.barGroup.setAlpha(f.down ? 0 : 1).setVisible(!f.down);
+      f.badge?.setAlpha(f.down ? 0 : 1);
       f.container.setPosition(f.homeX, f.homeY).setScale(1).setAlpha(1);
       f.sprite?.play('idle');
     }

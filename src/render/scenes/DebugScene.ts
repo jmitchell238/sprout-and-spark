@@ -3,7 +3,7 @@ import { setSafe } from '../../platform/update';
 import type { GameData } from '../../data/schema';
 import type { Player } from '../../save/profiles';
 import type { SaveStore } from '../../save/saveStore';
-import { addCoins, addLuckyEggs, fillBoard, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
+import { addCoins, addLuckyEggs, fillBoard, placeMegaTest, placeSecretPair, resetSave, setFightLevel, unlockBook } from '../../save/debug';
 import { holdProgress, HOLD_MS } from '../../save/debugTaps';
 import { defaultSave, type SaveData } from '../../save/types';
 import { WORLD_H } from '../feel';
@@ -106,6 +106,8 @@ export class DebugScene extends Phaser.Scene {
     this.button(bx(0), this.row(1), 170, '+5', () => this.apply(addLuckyEggs(this.save, 5)));
 
     this.button(bx(2) + 20, this.row(1), 360, 'Secret test', () => this.apply(placeSecretPair(this.save, this.data_)), 0xce93d8);
+
+    this.button(bx(2) + 400, this.row(1), 340, 'Mega test', () => this.apply(placeMegaTest(this.save, this.data_)), 0xce93d8);
 
     this.label(left, this.row(2), 'Fight level');
     this.button(bx(0), this.row(2), 110, '-', () => this.apply(setFightLevel(this.save, this.save.fightLevel - 1)));

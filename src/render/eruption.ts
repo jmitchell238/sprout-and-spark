@@ -7,10 +7,11 @@ import Phaser from 'phaser';
 import type { EruptionStyle, ProjectileStyle } from './feel';
 import { makeBolt } from './projectiles';
 
-const LIFE_MS = 620;
+/** How long an eruption lasts unless a shorter life is asked for. */
+export const ERUPTION_MS = 620;
 
 /** `x`,`y` is the ground under the target; `size` is the fight's slot width. */
-export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, style: EruptionStyle, color: number, x: number, y: number, size: number): void {
+export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, style: EruptionStyle, color: number, x: number, y: number, size: number, lifeMs = ERUPTION_MS): void {
   const s = size;
   const root = scene.add.container(x, y);
   const growing = scene.add.container(0, 0);
@@ -25,7 +26,7 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
   /** A bit that flies up and out from the ground and fades. */
   const toss = (bit: Phaser.GameObjects.Shape, dx: number, dy: number): void => {
     root.add(bit);
-    scene.tweens.add({ targets: bit, x: bit.x + dx, y: bit.y + dy, alpha: 0, duration: LIFE_MS * 0.8, ease: 'Quad.Out' });
+    scene.tweens.add({ targets: bit, x: bit.x + dx, y: bit.y + dy, alpha: 0, duration: lifeMs * 0.8, ease: 'Quad.Out' });
   };
 
   switch (style) {
@@ -94,9 +95,9 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
   growing.setScale(0.7, 0.1);
   scene.tweens.add({ targets: growing, scaleX: 1, scaleY: 1, duration: 130, ease: 'Back.Out' });
   pool.setScale(0.3);
-  scene.tweens.add({ targets: pool, scale: 1.2, duration: LIFE_MS, ease: 'Quad.Out' });
-  scene.tweens.add({ targets: root, alpha: 0, delay: LIFE_MS * 0.6, duration: LIFE_MS * 0.4 });
-  scene.time.delayedCall(LIFE_MS + 20, () => {
+  scene.tweens.add({ targets: pool, scale: 1.2, duration: lifeMs, ease: 'Quad.Out' });
+  scene.tweens.add({ targets: root, alpha: 0, delay: lifeMs * 0.6, duration: lifeMs * 0.4 });
+  scene.time.delayedCall(lifeMs + 20, () => {
     if (root.scene) root.destroy();
   });
 }

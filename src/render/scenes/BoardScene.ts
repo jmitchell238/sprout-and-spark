@@ -10,10 +10,13 @@ import {
   emptyCount,
   giftLuckyEgg,
   championKinds,
+  megaOf,
+  megaReached,
   isStuck,
   rescueBoard,
   sell,
   gridForFightLevel,
+  isSecret,
   resizeBoard,
   spawnEggs,
   tapMerge,
@@ -25,15 +28,17 @@ import {
 } from '../../sim/board';
 import { MonsterSprite } from '../anim/MonsterSprite';
 import { monsterDef } from '../anim/monsterDefs';
-import { secretSpriteFit } from '../entranceTimeline';
 import { playSecretEntrance } from '../secretEntrance';
+import { growStill, MegaArt, stillBox } from '../megaArt';
+import { playMegaFinale } from '../megaFinale';
+import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyStrength, enemyTeamFor, simulateFight, teamStrength } from '../../sim/fight';
 import { fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
 import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture } from '../art';
-import { BOOK_ART, FACE_ART, SWORD_ART, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
+import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
   boardLayout,
@@ -126,6 +131,9 @@ const DRAG_THRESHOLD = 20; // finger must move this far to count as a drag
 const DRAG_SCALE = 1.12;
 /** Circle radius of every piece as a share of a cell; the picture itself grows with level (levelScale), so level 10 can spill a little past its cell. */
 const PIECE_RADIUS = 0.46;
+/** A giant's Mega badge: its size and how far from the cell's middle it sits (shares of a cell). */
+const MEGA_BADGE_D = 0.34;
+const MEGA_BADGE_AT = 0.31;
 const SNAP_BACK_MS = 180;
 const SELL_SHRINK_MS = 260; // a sold creature shrinks into the jar
 const JAR_DROP_PAD = 30; // the jar accepts a drop a little outside its picture
@@ -139,6 +147,8 @@ interface PieceView {
   container: Phaser.GameObjects.Container;
   /** The moving picture of a secret monster; null for everything else. */
   sprite: MonsterSprite | null;
+  /** A giant's badge and Mega looks; null for everything else. */
+  mega: MegaArt | null;
   glow: Phaser.GameObjects.Container | null;
   glowMode: 'pulse' | 'still' | 'none';
   key: string;
@@ -159,7 +169,7 @@ function hex(color: string): number {
 }
 
 function pieceKey(p: Piece): string {
-  return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}:${p.champion ? 1 : 0}`;
+  return `${p.kind}:${p.level}:${p.lucky ? 1 : 0}:${p.champion ? 1 : 0}:${megaOf(p)}`;
 }
 
 /** Tug-of-war colours: his side green, the enemy's red. */
@@ -401,7 +411,10 @@ export class BoardScene extends Phaser.Scene {
    * still when the board is empty.
    */
   update(_time: number, delta: number): void {
-    for (const view of this.views.values()) view.sprite?.update(delta);
+    for (const view of this.views.values()) {
+      view.sprite?.update(delta);
+      view.mega?.update(delta);
+    }
     if (!this.swordButton) return;
     const has = this.board.cells.some((c) => c !== null);
     if (has && !this.swordPulse) {
@@ -996,12 +1009,14 @@ export class BoardScene extends Phaser.Scene {
     const size = this.layout.cell;
     const { x, y } = cellCenter(this.layout, index);
     const radius = size * PIECE_RADIUS;
-    const sprite = this.makeMonster(piece.kind);
+    const giant = isSecret(piece.kind, this.rules);
+    const sprite = giant ? this.makeMonster(piece.kind, megaOf(piece)) : null;
     const art = sprite?.image ?? makeCreatureArt(this, this.data_, piece.kind, piece.level, radius, { lucky: piece.lucky, champion: piece.champion === true, labelPx: Math.round(size * 0.3) });
     const container = this.add.container(x, y, [art]);
     container.setDepth(piece.level);
     this.pieceLayer.add(container);
-    const view: PieceView = { container, sprite, glow: null, glowMode: 'none', key: pieceKey(piece) };
+    const mega = giant ? this.makeMegaArt(piece, container, sprite, art) : null;
+    const view: PieceView = { container, sprite, mega, glow: null, glowMode: 'none', key: pieceKey(piece) };
     this.views.set(index, view);
     return view;
   }
@@ -1011,11 +1026,35 @@ export class BoardScene extends Phaser.Scene {
    * for other creatures, or when the art is off or the sheet is missing (the still picture shows instead). It takes no
    * input: taps and drags go to the cells.
    */
-  private makeMonster(kind: string): MonsterSprite | null {
+  private makeMonster(kind: string, mega: number): MonsterSprite | null {
     const def = ART_ENABLED ? monsterDef(kind) : null;
     if (!def || !this.textures.exists(def.key)) return null;
-    const fit = secretSpriteFit(this.layout.cell, def.anchors.bodyHeight, def.anchors.bodyWidth, kind === this.data_.secret.finale.id);
+    const fit = megaFit(this.layout.cell, def.anchors.bodyHeight, def.anchors.bodyWidth, kind === this.data_.secret.finale.id, mega, this.data_.secret.mega.max);
     return new MonsterSprite(this, 0, fit.feetY, fit.scale, def);
+  }
+
+  /** A giant's badge and Mega looks, put around his picture in `container`. */
+  private makeMegaArt(piece: Piece, container: Phaser.GameObjects.Container, sprite: MonsterSprite | null, art: Phaser.GameObjects.GameObject): MegaArt {
+    const cell = this.layout.cell;
+    const mega = megaOf(piece);
+    const k = megaScale(mega, this.data_.secret.mega.max);
+    let still;
+    if (!sprite) {
+      const radius = cell * PIECE_RADIUS;
+      growStill(art as Phaser.GameObjects.Container, stillBox(this, piece.kind, piece.level, radius, 1), k);
+      still = stillBox(this, piece.kind, piece.level, radius, k);
+    }
+    const out = new MegaArt(this, {
+      kind: piece.kind,
+      mega,
+      color: colorForKind(this.data_, piece.kind),
+      sprite,
+      still,
+      badge: { layer: this.pieceLayer, target: container, value: megaBadge(piece.level, mega), d: cell * MEGA_BADGE_D, dx: cell * MEGA_BADGE_AT, dy: cell * MEGA_BADGE_AT },
+    });
+    container.addAt(out.back, 0);
+    container.add(out.front);
+    return out;
   }
 
   private destroyView(index: number): void {
@@ -1023,6 +1062,7 @@ export class BoardScene extends Phaser.Scene {
     if (!view) return;
     this.tweens.killTweensOf(view.container);
     if (view.glow) this.tweens.killTweensOf(view.glow);
+    view.mega?.destroy();
     view.sprite?.destroy();
     view.container.destroy();
     this.views.delete(index);
@@ -1320,6 +1360,15 @@ export class BoardScene extends Phaser.Scene {
     this.updateTug();
     this.updateEggButton();
     this.best = updateBest(this.best, events, this.rules);
+    // The Mega 8 moment plays only the first time this giant gets there, so it is worked out before the best is updated.
+    const fed = events.find((e) => e.type === 'mega');
+    const firstTop = fed?.type === 'mega' && fed.mega >= this.data_.secret.mega.max && (this.saved.mega[fed.kind] ?? 0) < this.data_.secret.mega.max;
+    const reached = Object.entries(megaReached(events));
+    if (reached.length > 0) {
+      const mega = { ...this.saved.mega };
+      for (const [kind, level] of reached) mega[kind] = Math.max(mega[kind] ?? 0, level);
+      this.saved = { ...this.saved, mega };
+    }
     const champions = championKinds(events);
     if (champions.length > 0) {
       this.saved = {
@@ -1330,7 +1379,7 @@ export class BoardScene extends Phaser.Scene {
     // The very first unlock form gets the long entrance; worked out before it is counted as found.
     const firstSecret = !this.secretUnlocked() && events.some((e) => e.type === 'secret' && e.kind === this.rules.secret?.unlock);
     // Secrets have their own entrance instead of the reveal.
-    this.pendingReveal = newlyFound(events.filter((e) => e.type !== 'secret'), this.found);
+    this.pendingReveal = newlyFound(events.filter((e) => e.type !== 'secret' && e.type !== 'mega'), this.found);
     for (const made of creaturesMade(events)) this.found.add(`${made.kind}:${made.level}`);
     this.persist();
     const steps = planAnimation(events, draggedFrom);
@@ -1338,6 +1387,7 @@ export class BoardScene extends Phaser.Scene {
     const gen = ++this.generation;
     if (steps.length > 0 && steps[0]!.type === 'champion') this.playChampion(steps[0]!, draggedFrom, gen);
     else if (steps.length > 0 && steps[0]!.type === 'secret') this.playSecret(steps[0]!, draggedFrom, firstSecret, gen);
+    else if (steps.length > 0 && steps[0]!.type === 'mega') this.playMega(steps[0]!, draggedFrom, firstTop, gen);
     else if (steps.length > 0 && steps[0]!.type === 'rescue') this.playRescue(steps[0]!, gen);
     else if (steps.length > 0 && steps[0]!.type === 'hatch') this.playHatches(steps, gen);
     else this.playHops(steps, 0, gen);
@@ -1405,6 +1455,7 @@ export class BoardScene extends Phaser.Scene {
       data: this.data_,
       layer: this.revealLayer,
       kind: step.kind,
+      mega: step.mega ?? 0,
       first,
       parents,
       cell: { ...cellCenter(this.layout, step.to), size: this.layout.cell },
@@ -1417,6 +1468,105 @@ export class BoardScene extends Phaser.Scene {
 
   /** The entrance is over (finished or skipped): no overlay, shake or tween left, the monster in his cell. */
   private endSecret(gen: number): void {
+    if (gen !== this.generation) return;
+    this.settle(true);
+  }
+
+  /**
+   * A giant eats a champion: it shrinks into his mouth with a chomp, a flash in his colour, then he roars with the screen
+   * shaking and his new badge and size pop in. The first time he reaches the top Mega level it is the full-screen moment
+   * instead (see megaFinale.ts). The sim and the save are done already; `busy` stays true so a tap ends it.
+   */
+  private playMega(step: Extract<AnimStep, { type: 'mega' }>, draggedFrom: number | null, firstTop: boolean, gen: number): void {
+    const layer = this.revealLayer;
+    const cell = this.layout.cell;
+    const target = cellCenter(this.layout, step.to);
+    const radius = this.pieceRadius({ kind: step.kind, level: step.level });
+    // The champion's picture is the one that was not the giant; whichever was dragged already sits at the target.
+    const championAt = this.views.get(step.from)?.key.startsWith(`${step.eaten}:`) ? step.from : step.to;
+    const championStart = cellCenter(this.layout, draggedFrom === championAt ? step.to : championAt);
+    this.destroyView(step.from);
+    this.destroyView(step.to);
+    const before = this.makeView(step.to, { kind: step.kind, level: step.level, mega: step.mega - 1 });
+    const champion = this.add.container(championStart.x, championStart.y, [
+      makeCreatureArt(this, this.data_, step.eaten, this.data_.elements.maxLevel, radius, { champion: true, labelPx: Math.round(cell * 0.3) }),
+    ]);
+    layer.add(champion);
+    const local = before.sprite?.launchPoint() ?? { x: cell * 0.15, y: -cell * 0.35 };
+    const mouth = { x: target.x + local.x, y: target.y + local.y };
+    const t = feedTimeline();
+    const alive = (): boolean => gen === this.generation;
+    const end = (): void => this.endMega(gen);
+    audioBus.play('chomp');
+    this.tweens.add({ targets: champion, x: mouth.x, y: mouth.y, scaleX: 0.08, scaleY: 0.05, angle: 40, duration: t.chompMs, ease: 'Quad.In', onComplete: () => champion.destroy() });
+    this.tweens.add({ targets: before.container, scaleX: 1.08, scaleY: 0.9, duration: t.chompMs / 2, delay: t.chompMs / 2, yoyo: true });
+
+    // A tap anywhere skips to the finished board.
+    if (!firstTop) {
+      const w = this.scale.width;
+      const blocker = this.add.rectangle(w / 2, WORLD_HEIGHT / 2, w, WORLD_HEIGHT, 0, 0.001).setInteractive();
+      blocker.on('pointerdown', end);
+      layer.addAt(blocker, 0);
+    } else {
+      // The finale's scrim is the skip; it starts at once, over the chomp.
+      playMegaFinale(this, {
+        data: this.data_,
+        layer,
+        kind: step.kind,
+        mega: step.mega,
+        cell: { ...target, size: cell },
+        pieceRadius: radius,
+        alive,
+        onSkip: end,
+        onDone: end,
+      });
+      layer.bringToTop(champion);
+      this.time.delayedCall(t.chompMs, () => {
+        if (alive()) this.destroyView(step.to);
+      });
+      return;
+    }
+
+    this.time.delayedCall(t.flashAt, () => {
+      if (!alive()) return;
+      const flash = this.add.circle(target.x, target.y, cell * 0.8, colorForKind(this.data_, step.kind), 0.45).setScale(0.3);
+      layer.add(flash);
+      this.tweens.add({ targets: flash, scale: 1.8, alpha: 0, duration: 420, ease: 'Quad.Out', onComplete: () => flash.destroy() });
+      this.sparkleBurst(mouth.x, mouth.y, cell, layer);
+    });
+    this.time.delayedCall(t.roarAt, () => {
+      if (!alive()) return;
+      this.destroyView(step.to);
+      const view = this.makeView(step.to, { kind: step.kind, level: step.level, mega: step.mega });
+      view.sprite?.play('roar', { rate: 0.85 });
+      audioBus.play('megaRoar', step.mega);
+      this.cameras.main.shake(650, 0.006 + 0.001 * step.mega, true);
+      this.settleSize(view, step.mega);
+      if (view.mega) {
+        view.mega.badgePop = 0.4;
+        this.tweens.add({ targets: view.mega, badgePop: 1.6, duration: 200, delay: t.badgeAt - t.roarAt, yoyo: false, ease: 'Back.Out', onComplete: () => this.tweens.add({ targets: view.mega, badgePop: 1, duration: 180 }) });
+      }
+    });
+    this.time.delayedCall(t.endMs, end);
+  }
+
+  /** The new size pops in: from the old Mega size, a little past the new one, then settles. His feet stay put. */
+  private settleSize(view: PieceView, mega: number): void {
+    const { max } = this.data_.secret.mega;
+    const target: Phaser.GameObjects.Components.Transform | undefined = view.sprite?.image ?? (view.container.list[1] as Phaser.GameObjects.Container | undefined);
+    if (!target) return;
+    if (!view.sprite) {
+      this.tweens.add({ targets: view.container, scale: { from: 0.9, to: 1 }, duration: 300, ease: 'Back.Out' });
+      return;
+    }
+    const full = target.scaleX;
+    const from = (full * megaScale(mega - 1, max)) / megaScale(mega, max);
+    target.setScale(from);
+    this.tweens.add({ targets: target, scaleX: full, scaleY: full, duration: 320, ease: 'Back.Out', easeParams: [3] });
+  }
+
+  /** The feeding is over (finished or skipped): no overlay, shake or tween left, the giant in his cell. */
+  private endMega(gen: number): void {
     if (gen !== this.generation) return;
     this.settle(true);
   }

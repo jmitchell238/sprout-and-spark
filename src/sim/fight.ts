@@ -3,7 +3,7 @@
  * result plus a flat list of events the renderer can animate. Randomness (target ties) comes in as `rng`.
  * Model choices here are starters - James to approve.
  */
-import { gridForFightLevel, isSecret, type Board } from './board';
+import { gridForFightLevel, isSecret, megaOf, type Board } from './board';
 import type { FightRules } from './rules';
 
 /** One fight step is half a second; every living fighter hits once per tick. */
@@ -144,9 +144,15 @@ export function enemyTeamFor(fightLevel: number, rules: FightRules): EnemyTeam {
   return team;
 }
 
-/** Power of one creature on the board, champion multiplier included. This is exactly what simulateFight gives a player fighter. */
-function pieceFightPower(cell: { kind: string; level: number; champion?: boolean }, rules: FightRules): number {
-  return creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
+/**
+ * Power of one creature on the board, champion multiplier and a giant's Mega levels included. This is exactly what
+ * simulateFight gives a player fighter.
+ */
+export function pieceFightPower(cell: { kind: string; level: number; champion?: boolean; mega?: number }, rules: FightRules): number {
+  const power = creaturePower(cell.kind, cell.level, rules) * (cell.champion ? rules.champion.powerMultiplier : 1);
+  const secret = rules.secret;
+  if (!secret || !isSecret(cell.kind, rules)) return power;
+  return power * (1 + secret.mega.powerPerLevel * Math.min(secret.mega.max, megaOf(cell)));
 }
 
 /** The player's whole team strength: the sum of every creature's fight power on the board. */

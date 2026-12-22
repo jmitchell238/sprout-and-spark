@@ -17,15 +17,21 @@ export interface SaveData {
   luckyEggs: number;
   /** Creature kinds (element or hybrid id) that have become champions, for the book's gold badge. */
   champions: string[];
+  /** Best Mega level reached per giant kind, for the book's stars. */
+  mega: Record<string, number>;
   board: Board | null;
 }
 
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, champions: [], board: null };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, champions: [], mega: {}, board: null };
 }
 
 const MAX_SIDE = 12;
 const MAX_LEVEL = 99;
+/** The top Mega level; must equal `mega.max` in data/secret.json (a test checks). */
+export const MAX_MEGA = 8;
+/** Keys that must never be written into a plain object from stored data. */
+const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -33,6 +39,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function wholeNumber(value: unknown, min: number, max: number): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+/** A stored Mega level: floored and capped, or 0 when it is not a usable number. */
+function readMega(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.min(MAX_MEGA, Math.floor(value)) : 0;
 }
 
 function readCell(value: unknown): Cell | undefined {
@@ -43,6 +54,8 @@ function readCell(value: unknown): Cell | undefined {
   const piece: Piece = { kind: value.kind, level };
   if (value.lucky === true) piece.lucky = true;
   if (value.champion === true) piece.champion = true;
+  const mega = readMega(value.mega);
+  if (mega >= 1) piece.mega = mega;
   return piece;
 }
 
@@ -88,6 +101,12 @@ export function migrateSave(raw: unknown): SaveData | null {
   if (Array.isArray(raw.champions)) {
     for (const item of raw.champions as unknown[]) {
       if (typeof item === 'string' && /^[a-z0-9_]+$/.test(item) && !save.champions.includes(item)) save.champions.push(item);
+    }
+  }
+  if (isRecord(raw.mega)) {
+    for (const [kind, level] of Object.entries(raw.mega)) {
+      const n = readMega(level);
+      if (n >= 1 && /^[a-z0-9_]+$/.test(kind) && !UNSAFE_KEYS.includes(kind)) save.mega[kind] = n;
     }
   }
   save.fightLevel = wholeNumber(raw.fightLevel, 1, 1_000_000) ?? 1;

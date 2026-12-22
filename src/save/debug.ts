@@ -66,6 +66,22 @@ export function placeSecretPair(save: SaveData, data: GameData): SaveData {
   return clean({ ...save, board: { ...base, cells } });
 }
 
+/**
+ * For testing Mega levels: the unlock form and three champions to feed it, in the first four cells of the board (the
+ * other cells stay), and the form counted as found. Makes a board of this fight level's size when there is none.
+ */
+export function placeMegaTest(save: SaveData, data: GameData): SaveData {
+  const form = data.secret.forms.find((f) => f.id === data.secret.unlock)!;
+  const grid = gridForFightLevel(data.board.start, data.board.growth, save.fightLevel);
+  const base = save.board ?? createBoard(grid.cols, grid.rows);
+  const cells = [...base.cells];
+  cells[0] = { kind: form.id, level: data.secret.level };
+  for (const [i, kind] of [form.a, form.b, 'water'].entries()) cells[i + 1] = { kind, level: data.elements.maxLevel, champion: true };
+  const key = `${form.id}:${data.secret.level}`;
+  const found = save.found.includes(key) ? save.found : [...save.found, key];
+  return clean({ ...save, board: { ...base, cells }, found });
+}
+
 /** A brand new save (the player keeps their face and slot). */
 export function resetSave(): SaveData {
   return defaultSave();

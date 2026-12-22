@@ -24,7 +24,11 @@ export function preloadArt(scene: Phaser.Scene): void {
   scene.load.on('loaderror', () => undefined);
   for (const key of [...allArtKeys(), ...EXTRA_PROPS]) scene.load.image(PREFIX + key, `${base}${key}.png`);
   const anim = `${import.meta.env.BASE_URL}assets/anim/`;
-  for (const { id, key } of allMonsterDefs()) scene.load.atlas(key, `${anim}${id}.png`, `${anim}${id}.json`);
+  for (const { id, key } of allMonsterDefs()) {
+    scene.load.atlas(key, `${anim}${id}.png`, `${anim}${id}.json`);
+    // The crystal glow layer (tools/cut-mega-glow.py): half size, same frame layout as the sheet.
+    scene.load.image(`${key}_glow`, `${anim}${id}_glow.png`);
+  }
   const bg = `${import.meta.env.BASE_URL}assets/bg/`;
   for (const name of BACKGROUNDS) scene.load.image(`bg:${name}`, `${bg}${name}.jpg`);
   const ui = `${import.meta.env.BASE_URL}assets/ui/`;
@@ -32,7 +36,7 @@ export function preloadArt(scene: Phaser.Scene): void {
 }
 
 /** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
-const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall', 'swords', 'fast'];
+const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall', 'swords', 'fast', 'crown'];
 
 /** Texture key of a painted UI piece, or null when art is off or the picture is missing (callers then draw their plain shapes). */
 export function uiTexture(name: string, scene: Phaser.Scene): string | null {

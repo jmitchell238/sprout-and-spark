@@ -34,6 +34,16 @@ export class MonsterSprite {
     return this.action;
   }
 
+  /** The sheet this monster plays. */
+  get sheet(): MonsterDef {
+    return this.def;
+  }
+
+  /** The action and frame number now showing. */
+  get pose(): { action: MonsterAction; frame: number } {
+    return { action: this.action, frame: this.frame };
+  }
+
   /** `rate` above 1 plays faster, below 1 slower. */
   play(action: MonsterAction, options: { rate?: number } = {}): void {
     this.action = action;

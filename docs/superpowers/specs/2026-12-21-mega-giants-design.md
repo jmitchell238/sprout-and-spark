@@ -18,6 +18,9 @@ to do once he has them. The giants are our own original characters and keep thei
   glowing ground at his feet. 8: gold crown. All drawn in code over the existing sprites.
 - Feeding: chomp, flash, roar, about 1 second, a tap skips it. Reaching 8 for the first time with a giant: a full
   screen entrance of at most 4 seconds, and from then on a double eruption in fights.
+- Feeding sound (James's son picked it, 2026-12-21): a GIANT ROAR. It is the main sound of the feeding, louder, deeper
+  and longer than the normal roar, with the screen shaking; the chomp is only a short lead-in. It gets deeper and
+  bigger with each Mega level, and Mega 8 is the biggest.
 - Book: eight stars under each found giant, filled up to the best Mega level reached.
 - Saves: `mega` on a piece (missing means 0) and the best Mega per giant. Old saves load; bad values are clamped.
 - Grown-up tools: a "Mega test" button that puts Thumpadon and three champions on the board.

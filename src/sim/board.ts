@@ -11,6 +11,13 @@ export interface Piece {
   lucky?: boolean;
   /** True for a champion: two identical top-level creatures merged into one that stays on the board. It never combines. */
   champion?: true;
+  /** A giant's Mega level, 1 and up: champions it has eaten. Missing means 0; 0 is never stored. */
+  mega?: number;
+}
+
+/** The Mega level of a creature (0 when it has none). */
+export function megaOf(piece: { mega?: number }): number {
+  return piece.mega ?? 0;
 }
 
 export type Cell = Piece | null;
@@ -48,6 +55,8 @@ export interface SecretRules {
   forms: { id: string; name: string; a: string; b: string; color: string }[];
   /** Made from any two different forms. */
   finale: { id: string; name: string; color: string };
+  /** Mega levels: the most a giant can have, and how much fight power each adds (0.25 = a quarter of the base). */
+  mega: { max: number; powerPerLevel: number };
 }
 
 export interface Rules {
@@ -90,7 +99,12 @@ export type BoardEvent =
    * Two champions (or two different secret forms) made a secret monster: `to` now holds `kind` and `from` is empty. a is
    * the creature that was dragged (at from) and b the one it joined (at to).
    */
-  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number }
+  | { type: 'secret'; from: number; to: number; a: string; b: string; kind: string; level: number; mega?: number }
+  /**
+   * A giant ate a champion: `to` now holds the giant `kind` at Mega level `mega` and `from` is empty, whichever of the
+   * two was dragged. `level` is the secret level and `eaten` the champion's kind.
+   */
+  | { type: 'mega'; from: number; to: number; kind: string; level: number; mega: number; eaten: string }
   /** A creature was dragged into an empty cell: it now sits at `to` and `from` is empty. Nothing new was made. */
   | { type: 'move'; from: number; to: number }
   /** A creature was sold: its cell is now empty and the child earned `coins`. */
@@ -168,6 +182,20 @@ export function secretResult(a: Piece, b: Piece, rules: Rules, unlocked: boolean
   }
   const isForm = (p: Piece): boolean => !p.champion && s.forms.some((f) => f.id === p.kind);
   return unlocked && a.kind !== b.kind && isForm(a) && isForm(b) ? s.finale.id : null;
+}
+
+/**
+ * The giant after eating: when exactly one of these is a giant below the top Mega level and the other a champion, the
+ * giant with one more Mega level. Otherwise null. The order does not matter.
+ */
+export function megaFeed(a: Piece, b: Piece, rules: Rules): Piece | null {
+  const s = rules.secret;
+  const aGiant = isSecret(a.kind, rules);
+  if (!s || aGiant === isSecret(b.kind, rules)) return null;
+  const giant = aGiant ? a : b;
+  const food = aGiant ? b : a;
+  if (!food.champion || megaOf(giant) >= s.mega.max) return null;
+  return { ...giant, mega: megaOf(giant) + 1 };
 }
 
 /**
@@ -328,9 +356,12 @@ function combine(board: Board, from: number, to: number, rules: Rules, secretUnl
   const secret = secretResult(a, b, rules, secretUnlocked);
   if (secret !== null) {
     const level = rules.secret!.level;
+    // The finale keeps the higher Mega level of its two forms.
+    const mega = Math.max(megaOf(a), megaOf(b));
+    const extra = mega > 0 ? { mega } : {};
     cells[from] = null;
-    cells[to] = { kind: secret, level };
-    events.push({ type: 'secret', from, to, a: a.kind, b: b.kind, kind: secret, level });
+    cells[to] = { kind: secret, level, ...extra };
+    events.push({ type: 'secret', from, to, a: a.kind, b: b.kind, kind: secret, level, ...extra });
   } else if (canMergeSame(rules, a, b)) {
     if (a.level >= rules.maxLevel) {
       cells[from] = null;
@@ -364,12 +395,26 @@ export function tapMerge(board: Board, index: number, rules: Rules): BoardResult
   return combine(board, partner, index, rules, false) ?? { board, events: [] };
 }
 
+/** A giant eats a champion (see `megaFeed`); the giant ends up at `to`. Null when neither can eat the other. */
+function feed(board: Board, from: number, to: number, rules: Rules): BoardResult | null {
+  const a = board.cells[from];
+  const b = board.cells[to];
+  if (!a || !b || from === to) return null;
+  const giant = megaFeed(a, b, rules);
+  if (!giant) return null;
+  const cells = board.cells.slice();
+  cells[from] = null;
+  cells[to] = giant;
+  const eaten = isSecret(a.kind, rules) ? b.kind : a.kind;
+  return { board: { ...board, cells }, events: [{ type: 'mega', from, to, kind: giant.kind, level: rules.secret!.level, mega: megaOf(giant), eaten }] };
+}
+
 /**
  * Drag one creature onto another. Same rules as a tap, but the child picks the partner, and only a drag can make a secret
- * monster. `secretUnlocked` says the player has already found the unlock form.
+ * monster or feed one a champion. `secretUnlocked` says the player has already found the unlock form.
  */
 export function dragMerge(board: Board, from: number, to: number, rules: Rules, secretUnlocked = false): BoardResult {
-  return combine(board, from, to, rules, secretUnlocked) ?? { board, events: [] };
+  return combine(board, from, to, rules, secretUnlocked) ?? feed(board, from, to, rules) ?? { board, events: [] };
 }
 
 /** Drag a creature into an empty cell. Anything else (occupied or same cell, empty source, out of range) is a no-op. */
@@ -401,11 +446,20 @@ export function updateBest(best: BestLevels, events: BoardEvent[], rules: Rules)
   return next;
 }
 
+/** The highest Mega level each giant reached in these events. */
+export function megaReached(events: BoardEvent[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const ev of events) {
+    if ((ev.type === 'mega' || ev.type === 'secret') && ev.mega !== undefined) out[ev.kind] = Math.max(out[ev.kind] ?? 0, ev.mega);
+  }
+  return out;
+}
+
 /** Every distinct creature (kind and level) the events made, in order, for the collection book. */
 export function creaturesMade(events: BoardEvent[]): { kind: string; level: number }[] {
   const out: { kind: string; level: number }[] = [];
   for (const ev of events) {
-    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || (ev.type === 'rescue' && ev.cleared)) continue;
+    if (ev.type === 'move' || ev.type === 'sell' || ev.type === 'champion' || ev.type === 'mega' || (ev.type === 'rescue' && ev.cleared)) continue;
     if (!out.some((c) => c.kind === ev.kind && c.level === ev.level)) out.push({ kind: ev.kind, level: ev.level });
   }
   return out;
@@ -416,10 +470,13 @@ export type SellableRules = Rules & { sell: SellRules };
 
 /**
  * Coins a creature sells for: level squared (hybrids times the mix multiplier), or a flat amount for a champion or a
- * secret monster.
+ * secret monster (a secret monster adds one champion's price for each Mega level).
  */
 export function sellPrice(piece: Piece, rules: SellableRules): number {
-  if (rules.secret && isSecret(piece.kind, rules)) return piece.kind === rules.secret.finale.id ? rules.secret.finaleSell : rules.secret.sell;
+  if (rules.secret && isSecret(piece.kind, rules)) {
+    const flat = piece.kind === rules.secret.finale.id ? rules.secret.finaleSell : rules.secret.sell;
+    return flat + megaOf(piece) * rules.sell.champion;
+  }
   if (piece.champion) return rules.sell.champion;
   const hybrid = !rules.egg.elements.some((e) => e.id === piece.kind);
   return Math.round(piece.level * piece.level * rules.sell.perLevelSquared * (hybrid ? rules.sell.mixMultiplier : 1));
