@@ -4,7 +4,7 @@ import type { GameData } from '../../data/schema';
 import { defaultSave, type SaveData } from '../../save/types';
 import { NAME_MAX, bookLayout, bookPages, pageProgress, slotChampion, slotFound, type BookCreature, type BookLayout, type BookPage, type BookRecipe, type BookSlot } from '../book';
 import { ART_ENABLED, creatureTexture, makeBackground, fitBackground } from '../art';
-import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, SWORD_ART, colorForKind, makeCreatureArt, makeCrown, makePropImage, makeStar, makeSwordArt } from '../draw';
+import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, SWORD_ART, colorForKind, makeCreatureArt, makeCrown, makeHeartArt, makePropImage, makeStar, makeSwordArt } from '../draw';
 import { WORLD_H } from '../feel';
 import { makeMegaBadge, wornCrown } from '../megaArt';
 import { megaBadge, megaFeatures, megaPoints } from '../megaLook';
@@ -12,9 +12,10 @@ import type { Rect } from '../feel';
 import { animate } from '../idle';
 import { MonsterSprite } from '../anim/MonsterSprite';
 import { monsterDef } from '../anim/monsterDefs';
-import { DESC_SIZE, JOURNAL_ICON, JOURNAL_ICON_GAP, JOURNAL_NAME_MAX, JOURNAL_PLUS, journalArrows, journalLayout, journalStep, slotEntry, strongAgainst, type JournalLayout, type JournalPos } from '../journal';
+import { DESC_SIZE, JOURNAL_ICON, JOURNAL_ICON_GAP, JOURNAL_NAME_MAX, JOURNAL_PLUS, STAT_HEART, STAT_SIZE, STAT_SWORD, formatStat, journalArrows, journalLayout, journalStats, journalStatsRow, journalStep, slotEntry, strongAgainst, type JournalLayout, type JournalPos } from '../journal';
 import { balanceText, fitFontSize, lineHeight, wrapText } from '../textFit';
 import { audioBus } from '../../audio/audio';
+import { rulesFromData } from '../../sim/rules';
 
 const CREAM = 0xfff3d6;
 const SILHOUETTE = 0x3e2723;
@@ -24,6 +25,8 @@ const OUTSIDE_GUARD_MS = 350;
 /** How much of the picture space a giant's standing body fills, and how far left of its middle he stands. */
 const GIANT_FILL = 0.92;
 const GIANT_SHIFT = 24;
+/** The painted sword has clear margins: drawn this much larger than its place, it looks as big as the heart. */
+const STAT_SWORD_FILL = 1.18;
 
 /** Pages that share one name size. */
 const pageKind = (page: BookPage): string => (page.mixRows ? 'mix' : page.slots.some((s) => s.secret) ? 'secret' : 'element');
@@ -321,6 +324,7 @@ export class BookScene extends Phaser.Scene {
     const picture = this.journalPicture(l, slot, found);
     this.popup.add(picture);
     this.journalWords(l, slot, found, strong);
+    if (l.stats) this.popup.add(this.statsRow(l.stats, slot));
     this.popup.add(this.recipeRow(slot.recipe, l.recipe.x, l.recipe.y, JOURNAL_ICON, JOURNAL_PLUS, JOURNAL_ICON_GAP));
 
     this.roundButton(l.close, () => this.closeJournal(), (g) => {
@@ -475,6 +479,21 @@ export class BookScene extends Phaser.Scene {
     else audioBus.play('roar');
     if (monster) monster.play('roar', { rate: 0.85 });
     else this.tweens.add({ targets: picture, scale: 1.08, duration: 200, yoyo: true });
+  }
+
+  /** A sword and how hard he hits, a heart and his health, as in a fight. A champion and a giant show their best. */
+  private statsRow(rect: Rect, slot: BookSlot): Phaser.GameObjects.Container {
+    const champion = slotChampion(slot, this.champions);
+    const stats = journalStats(rulesFromData(this.data_), { kind: slot.kind, level: slot.level, champion, mega: this.bestMega(slot.kind) });
+    const number = (n: number): Phaser.GameObjects.Text =>
+      this.add.text(0, 0, formatStat(n), { fontFamily: 'Arial, sans-serif', fontSize: `${STAT_SIZE}px`, color: WORD_COLOR, fontStyle: 'bold' }).setOrigin(0.5);
+    const hit = number(stats.hit).setName('hit');
+    const health = number(stats.health).setName('health');
+    const at = journalStatsRow(hit.width, health.width);
+    const sword = this.add.container(at.sword, 0, [makeSwordArt(this)]).setScale((STAT_SWORD * STAT_SWORD_FILL) / (SWORD_ART * 0.85));
+    const row = this.add.container(rect.x, rect.y, [sword, hit.setX(at.hit), makeHeartArt(this, STAT_HEART).setX(at.heart), health.setX(at.health)]);
+    // A device with a wider font than Arial shrinks the row to fit rather than spilling.
+    return row.setName('stats').setSize(at.width, rect.h).setScale(Math.min(1, rect.w / at.width));
   }
 
   /** The right page: name, story and what this character is strong against. */

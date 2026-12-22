@@ -6,7 +6,7 @@ import type { GameData } from '../data/schema';
 import { creatureTexture, makeUiImage, propTexture, uiTexture } from './art';
 import { levelScale, powerLook } from './feel';
 import { animate, breathe } from './idle';
-import { css, disc, stamped, tryStamp } from './stamps';
+import { css, disc, stamp, stamped, tryStamp } from './stamps';
 
 export const GOLD = 0xffd600;
 export const GOLD_EDGE = 0xff8f00;
@@ -221,6 +221,53 @@ function levelBadge(scene: Phaser.Scene, at: number, d: number, level: number): 
 export function makePropImage(scene: Phaser.Scene, name: string, size: number): Phaser.GameObjects.Image | null {
   const tex = propTexture(name, scene);
   return tex ? scene.add.image(0, 0, tex).setDisplaySize(size, size) : null;
+}
+
+/** A glossy red heart `size` wide with the dark outline of the painted art, centered at 0,0. Painted once. */
+export function makeHeartArt(scene: Phaser.Scene, size: number): Phaser.GameObjects.Image {
+  const s = stamp(scene, `heart:${size}`, size + 4, size + 4, (ctx) => {
+    const k = size / 100;
+    ctx.scale(k, k);
+    const shape = (): void => {
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.bezierCurveTo(6, -40, 20, -45, 29, -43);
+      ctx.bezierCurveTo(41, -40, 47, -29, 46, -17);
+      ctx.bezierCurveTo(45, 8, 18, 27, 0, 43);
+      ctx.bezierCurveTo(-18, 27, -45, 8, -46, -17);
+      ctx.bezierCurveTo(-47, -29, -41, -40, -29, -43);
+      ctx.bezierCurveTo(-20, -45, -6, -40, 0, -24);
+      ctx.closePath();
+    };
+    const body = ctx.createRadialGradient(-18, -24, 4, -4, -8, 62);
+    body.addColorStop(0, '#ff8a75');
+    body.addColorStop(0.45, '#ee3b34');
+    body.addColorStop(1, '#a9141c');
+    shape();
+    ctx.fillStyle = body;
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#4a1c14';
+    ctx.stroke();
+    // Gloss: a soft bright bean on the upper left and a dot below it, and a thin warm light along the right side.
+    const shine = (x: number, y: number, rx: number, ry: number, alpha: number): void => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = css(0xffffff, alpha);
+      ctx.fill();
+    };
+    shine(-24, -27, 13, 7.5, 0.85);
+    shine(-34, -12, 3.5, 4.5, 0.7);
+    ctx.beginPath();
+    ctx.moveTo(37, -17);
+    ctx.bezierCurveTo(36, -1, 24, 11, 10, 25);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255, 170, 140, 0.65)';
+    ctx.stroke();
+  });
+  return scene.add.image(0, 0, s.key, s.frame);
 }
 
 /** A gold star shape of outer radius `r` centered at 0,0. */

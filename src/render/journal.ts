@@ -3,6 +3,8 @@
  * tested in plain Node): whose page it is, which the arrows go to, and where everything sits.
  */
 import type { GameData, JournalFile } from '../data/schema';
+import { pieceFightPower } from '../sim/fight';
+import type { FightRules } from '../sim/rules';
 import { artKey } from './artKey';
 import { slotFound, type BookCreature, type BookPage, type BookSlot } from './book';
 import { WORLD_H, type Rect } from './feel';
@@ -44,6 +46,41 @@ export function strongAgainst(data: GameData, kind: string): BookCreature[] {
   return element ? [{ kind: element.beats, level: 1 }] : [];
 }
 
+// ---------------------------------------------------------------- stats
+
+/** The sword number is power times this: not a balance number, it only keeps a level-1 mix (power 1.5) whole. */
+const HIT_PER_POWER = 2;
+
+/** The two numbers on a character's page: how hard he hits, and the health he really has in a fight. */
+export function journalStats(rules: FightRules, piece: { kind: string; level: number; champion?: boolean; mega?: number }): { hit: number; health: number } {
+  const power = pieceFightPower(piece, rules);
+  return { hit: Math.round(power * HIT_PER_POWER), health: Math.round(power * rules.fight.fightSeconds) };
+}
+
+/** A whole number with commas at the thousands, the same on every device. */
+export function formatStat(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+}
+
+/** The stats' letter size, the same on every page. */
+export const STAT_SIZE = 56;
+/** The sword and the heart fit squares this big. */
+export const STAT_SWORD = 84;
+export const STAT_HEART = 80;
+/** Between a picture and its number, and between the two pairs. */
+const STAT_GAP = 8;
+const STAT_PAIR_GAP = 30;
+
+/** The row's width, and the middle of each of its four parts measured from the middle of the row. */
+export function journalStatsRow(hitW: number, healthW: number): { width: number; sword: number; hit: number; heart: number; health: number } {
+  const width = STAT_SWORD + STAT_GAP + hitW + STAT_PAIR_GAP + STAT_HEART + STAT_GAP + healthW;
+  const sword = -width / 2 + STAT_SWORD / 2;
+  const hit = sword + STAT_SWORD / 2 + STAT_GAP + hitW / 2;
+  const heart = hit + hitW / 2 + STAT_PAIR_GAP + STAT_HEART / 2;
+  const health = heart + STAT_HEART / 2 + STAT_GAP + healthW / 2;
+  return { width, sword, hit, heart, health };
+}
+
 // ---------------------------------------------------------------- layout
 
 /** The story's letter size, the same on every page. */
@@ -76,6 +113,8 @@ export interface JournalLayout {
   levelBadge: Rect;
   /** Mega stars, for a found giant. */
   stars?: Rect;
+  /** The sword and heart numbers, for a found character. */
+  stats?: Rect;
   // Right page.
   name: Rect;
   text?: Rect;
@@ -118,6 +157,8 @@ export function journalLayout(worldW: number, what: { found: boolean; giant: boo
     crown: box(leftPage.x, top + 110, 190, 170),
     levelBadge: { x: picture.x + size / 2 - badge / 2, y: pictureBottom - badge / 2, w: badge, h: badge },
     ...(what.found && what.giant ? { stars: box(leftPage.x, pictureBottom + 40, inner, 70) } : {}),
+    // Below the stars' place on every page, so it never moves.
+    ...(what.found ? { stats: box(leftPage.x, top + 955, pageW - 48, 100) } : {}),
     name,
     ...(what.found ? { text } : {}),
     ...(what.found && what.strong ? { strong: box(right, top + 762, inner, 130) } : {}),

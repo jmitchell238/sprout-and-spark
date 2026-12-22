@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { bookPages } from '../src/render/book';
 import { WORLD_H, type Rect } from '../src/render/feel';
-import { DESC_SIZE, JOURNAL_NAME_MAX, journalArrows, journalLayout, journalOrder, journalStep, slotEntry, strongAgainst } from '../src/render/journal';
+import { DESC_SIZE, JOURNAL_NAME_MAX, STAT_SIZE, formatStat, journalArrows, journalLayout, journalOrder, journalStats, journalStatsRow, journalStep, slotEntry, strongAgainst } from '../src/render/journal';
+import { pieceFightPower } from '../src/sim/fight';
+import { rulesFromData } from '../src/sim/rules';
 import { balanceText, fitFontSize, lineHeight, textWidth, wrapText } from '../src/render/textFit';
 
 const data = loadGameData();
@@ -60,6 +62,48 @@ describe('strongAgainst', () => {
   });
 });
 
+describe('journal stats', () => {
+  const rules = rulesFromData(data);
+  const cases: [string, Parameters<typeof journalStats>[1], number, number][] = [
+    ['Spark', { kind: 'fire', level: 1 }, 2, 10],
+    ['Steamy', { kind: 'steam', level: 1 }, 3, 15],
+    ['Solar Phoenix', { kind: 'fire', level: 10 }, 1024, 5120],
+    ['champion Solar Phoenix', { kind: 'fire', level: 10, champion: true }, 2048, 10240],
+    ['Thumpadon', { kind: 'thumpadon', level: 10 }, 8000, 40000],
+    ['Mega 8 Thumpadon', { kind: 'thumpadon', level: 10, mega: 8 }, 24000, 120000],
+    ['Mega 8 Prism Thumpadon', { kind: 'thumpadon_prism', level: 10, mega: 8 }, 60000, 300000],
+  ];
+  it.each(cases)('%s', (_name, piece, hit, health) => {
+    expect(journalStats(rules, piece)).toEqual({ hit, health });
+  });
+
+  it('is the health a fight gives, and whole for every character, champion and Mega', () => {
+    const slots = journalOrder(pages).map((p) => pages[p.page]!.slots[p.slot]!);
+    expect(slots).toHaveLength(70);
+    for (const { kind, level } of slots) {
+      for (const extra of [{}, { champion: true }, { mega: 1 }, { mega: 8 }]) {
+        const piece = { kind, level, ...extra };
+        const { hit, health } = journalStats(rules, piece);
+        expect(health).toBe(pieceFightPower(piece, rules) * data.fights.fightSeconds);
+        expect(Number.isInteger(hit) && Number.isInteger(health)).toBe(true);
+      }
+    }
+  });
+
+  it('writes thousands with commas', () => {
+    expect([2, 999, 1024, 40000, 300000, 1234567].map(formatStat)).toEqual(['2', '999', '1,024', '40,000', '300,000', '1,234,567']);
+  });
+
+  it.each([1600, 1726, 1727, 2200, 2800])('the longest numbers fit the row at full size, width %i', (w) => {
+    const l = journalLayout(w, { found: true, giant: true, strong: false });
+    const row = journalStatsRow(textWidth('60,000', STAT_SIZE), textWidth('300,000', STAT_SIZE));
+    expect(row.width).toBeLessThanOrEqual(l.stats!.w);
+    expect(row.sword).toBeLessThan(row.hit);
+    expect(row.hit).toBeLessThan(row.heart);
+    expect(row.heart).toBeLessThan(row.health);
+  });
+});
+
 describe('text fitting', () => {
   it('wraps words and never cuts one', () => {
     const lines = wrapText('Lightning Dragon', 80, 500);
@@ -85,7 +129,7 @@ describe('text fitting', () => {
 
 describe('journal layout', () => {
   const long = 'Wonderful mountain friends always remember to share their warm blankets with everyone who wanders home at night.'.padEnd(120, 's');
-  for (const w of [1600, 1727, 2200, 2800]) {
+  for (const w of [1600, 1726, 1727, 2200, 2800]) {
     for (const found of [true, false]) {
       for (const giant of [true, false]) {
         for (const strong of [true, false]) {
@@ -103,6 +147,14 @@ describe('journal layout', () => {
             for (const r of left) expect(inside(r, l.leftPage)).toBe(true);
             expect(inside(l.levelBadge, l.leftPage)).toBe(true);
             if (l.stars) expect(overlap(l.stars, l.levelBadge) || overlap(l.stars, l.picture)).toBe(false);
+            expect(l.stats !== undefined).toBe(found);
+            if (l.stats) {
+              // Inside the page's drawn border line (18 in from the edge, so also clear of the fold), touching nothing.
+              expect(inside(l.stats, { ...l.leftPage, w: l.leftPage.w - 48, h: l.leftPage.h - 48 })).toBe(true);
+              for (const r of [...left, l.levelBadge]) expect(overlap(l.stats, r)).toBe(false);
+              // The same place whether or not he is a giant.
+              expect(l.stats).toEqual(journalLayout(w, { found, giant: !giant, strong }).stats);
+            }
             const right = [l.name, ...(l.text ? [l.text] : []), ...(l.strong ? [l.strong] : []), l.recipe];
             for (const r of right) expect(inside(r, l.rightPage)).toBe(true);
             for (let i = 0; i < right.length; i++) for (let j = i + 1; j < right.length; j++) expect(overlap(right[i]!, right[j]!)).toBe(false);
