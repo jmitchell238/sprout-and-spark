@@ -880,6 +880,9 @@ export class FightScene extends Phaser.Scene {
       case 'ice':
         ring(8, (a, i) => this.add.triangle(x, y, -r * 0.1, r * 0.22, r * 0.1, r * 0.22, 0, -r * 0.3, i % 2 ? 0xffffff : 0x81d4fa).setStrokeStyle(3, 0x0277bd).setRotation(a + Math.PI / 2), reach, r * 0.4, 500);
         break;
+      case 'crystal':
+        ring(8, (a, i) => this.add.polygon(x, y, [0, -r * 0.3, r * 0.13, 0, 0, r * 0.3, -r * 0.13, 0], i % 2 ? 0xfbdcf4 : 0xe57bc8).setStrokeStyle(3, 0x6a1b9a).setRotation(a + Math.PI / 2), reach, r * 0.4, 500);
+        break;
       case 'fire': {
         const core = this.add.circle(x, y, r * 0.6, 0xffeb3b, 0).setStrokeStyle(Math.max(6, r * 0.14), 0xffeb3b);
         this.fxLayer.add(core);

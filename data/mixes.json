@@ -45,6 +45,21 @@
       "a": "ice",
       "b": "air",
       "result": "aurora"
+    },
+    {
+      "a": "crystal",
+      "b": "fire",
+      "result": "opal"
+    },
+    {
+      "a": "crystal",
+      "b": "water",
+      "result": "pearl"
+    },
+    {
+      "a": "crystal",
+      "b": "air",
+      "result": "glimmer"
     }
   ]
 }

@@ -32,6 +32,22 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "crystal",
+      "name": "Crystal Cave",
+      "elements": ["fire", "water", "crystal", "air"],
+      "beats": { "fire": "crystal" },
+      "unlockGiant": "thumpadon_crystal",
+      "backgrounds": { "board": "board_crystal", "fight": "fight_crystal", "map": "map_crystal" },
+      "ui": { "tile": "tile_crystal" },
+      "backing": "#2b2f57",
+      "strength": 4,
+      "enemies": 4,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

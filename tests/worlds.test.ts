@@ -25,10 +25,11 @@ const ICE = ['ice', 'water', 'earth', 'air'];
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 
 describe('world data', () => {
-  it('has Meadow and Snowy Peaks, and the save knows how many', () => {
+  it('has Meadow, Snowy Peaks and Crystal Cave, and the save knows how many', () => {
     expect(data.worlds.map((w) => [w.id, w.elements])).toEqual([
       ['meadow', ['fire', 'water', 'earth', 'air']],
       ['snow', ICE],
+      ['crystal', ['fire', 'water', 'crystal', 'air']],
     ]);
     expect(data.worlds.length).toBe(WORLD_COUNT);
     expect(data.world).toBe(1);

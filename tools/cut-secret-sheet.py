@@ -24,9 +24,9 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal']
 # Sheets whose file in art/gen is not named <id>_anim.png.
-SOURCES = {'thumpadon_frost': 'icegiant_anim'}
+SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim'}
 
 
 def source(monster):
@@ -74,6 +74,11 @@ MOUTHS = {
         'idle': [(66, -210), (62, -222), (70, -229), (69, -212)],
         'stomp': [(45, -226), (-16, -262), (90, -129), (58, -225)],
         'roar': [(102, -133), (102, -129), (110, -163), (106, -134)],
+    },
+    'thumpadon_crystal': {
+        'idle': [(74, -220), (58, -226), (59, -229), (73, -217)],
+        'stomp': [(58, -236), (-14, -262), (95, -142), (69, -224)],
+        'roar': [(124, -122), (124, -115), (118, -164), (103, -145)],
     },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],

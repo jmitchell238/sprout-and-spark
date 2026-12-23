@@ -16,7 +16,7 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_tile_snow.png -> tile_snow.png  (Snowy Peaks board cell, painted on magenta; same size as tile.png)
 Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
 `crown` for only the crown, or `gift` for only the daily gift,
-or `snow` for only the snowy backgrounds and tile.
+or `snow` or `crystal` for only that world's backgrounds and tile.
 """
 import os
 import sys
@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _cutlib import key_magenta  # noqa: E402
+from _cutlib import key_green, key_magenta  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
@@ -127,14 +127,14 @@ def background(source, name):
     print('bg/' + name, 'written')
 
 
-def snow():
+def world(tag, matte):
     for name in ('board', 'fight', 'map'):
-        background(f'bg_{name}_snow.png', f'{name}_snow.jpg')
+        background(f'bg_{name}_{tag}.png', f'{name}_{tag}.jpg')
     # The same height as tile.png, and its width to within a pixel or two, so it sits in a cell the same way.
-    piece = trim(key_magenta(Image.open(os.path.join(GEN, 'ui_tile_snow.png'))))
+    piece = trim(matte(Image.open(os.path.join(GEN, f'ui_tile_{tag}.png'))))
     size = Image.open(os.path.join(OUT, 'tile.png')).size
-    piece.resize(size, Image.LANCZOS).save(os.path.join(OUT, 'tile_snow.png'), optimize=True)
-    print('tile_snow.png', size)
+    piece.resize(size, Image.LANCZOS).save(os.path.join(OUT, f'tile_{tag}.png'), optimize=True)
+    print(f'tile_{tag}.png', size)
 
 
 def main():
@@ -143,7 +143,10 @@ def main():
         gift()
         return
     if 'snow' in sys.argv[1:]:
-        snow()
+        world('snow', key_magenta)
+        return
+    if 'crystal' in sys.argv[1:]:
+        world('crystal', key_green)
         return
     if 'crown' in sys.argv[1:]:
         crown()

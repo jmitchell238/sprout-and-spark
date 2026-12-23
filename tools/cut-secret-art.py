@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _cutlib import components, key_magenta, key_white, load_flat, load_matte  # noqa: E402
+from _cutlib import components, key_green, key_magenta, key_white, load_flat, load_matte  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
@@ -26,9 +26,10 @@ OUT = os.path.join(ROOT, 'public', 'assets', 'creatures')
 SIZE = 512
 MARGIN = 8
 
-# id -> (source name, white threshold, or None to keep the source's own matte, or MAGENTA, pocket seeds (x, y),
+# id -> (source name, white threshold, or None to keep the source's own matte, or MAGENTA or GREEN, pocket seeds (x, y),
 # speck boxes (x0, y0, x1, y1))
 MAGENTA = 'magenta'
+GREEN = 'green'
 SECRETS = {
     'thumpadon': ('thumpadon_v5', 236, [(875, 890)], [(60, 830, 960, 940)]),
     'thumpadon_tidal': ('thumpadon_tidal', 240, [(576, 813)], []),
@@ -36,6 +37,7 @@ SECRETS = {
     'thumpadon_grove': ('thumpadon_grove', 236, [(616, 837), (476, 221), (275, 593)], [(480, 20, 960, 235), (230, 850, 940, 990)]),
     'thumpadon_mist': ('thumpadon_mist', None, [], []),
     'thumpadon_frost': ('icegiant', MAGENTA, [], []),
+    'thumpadon_crystal': ('crystalgiant', GREEN, [], []),
     'thumpadon_prism': ('thumpadon_prism', 240, [(622, 886), (376, 777), (445, 703)], [(280, 810, 420, 850)]),
 }
 
@@ -67,6 +69,8 @@ def cut(key, source, white, seeds, boxes):
     path = os.path.join(GEN, f'{source}.png')
     if white == MAGENTA:
         im = key_magenta(Image.open(path))
+    elif white == GREEN:
+        im = key_green(Image.open(path))
     elif white is None:
         im = load_matte(path)
     else:

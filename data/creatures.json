@@ -450,6 +450,96 @@
       "power": 512,
       "color": "#a8dcf0",
       "shape": "hexagon"
+    },
+    {
+      "id": "crystal_1",
+      "name": "Twinkle",
+      "element": "crystal",
+      "level": 1,
+      "power": 1,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_2",
+      "name": "Jewel",
+      "element": "crystal",
+      "level": 2,
+      "power": 2,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_3",
+      "name": "Shimmershell",
+      "element": "crystal",
+      "level": 3,
+      "power": 4,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_4",
+      "name": "Quartzy",
+      "element": "crystal",
+      "level": 4,
+      "power": 8,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_5",
+      "name": "Echo",
+      "element": "crystal",
+      "level": 5,
+      "power": 16,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_6",
+      "name": "Rollo",
+      "element": "crystal",
+      "level": 6,
+      "power": 32,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_7",
+      "name": "Crystalhorn",
+      "element": "crystal",
+      "level": 7,
+      "power": 64,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_8",
+      "name": "Gemhorn",
+      "element": "crystal",
+      "level": 8,
+      "power": 128,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_9",
+      "name": "Tricerajewel",
+      "element": "crystal",
+      "level": 9,
+      "power": 256,
+      "color": "#e57bc8",
+      "shape": "diamond"
+    },
+    {
+      "id": "crystal_10",
+      "name": "Diamond Lion",
+      "element": "crystal",
+      "level": 10,
+      "power": 512,
+      "color": "#e57bc8",
+      "shape": "diamond"
     }
   ],
   "hybrids": [
@@ -568,6 +658,45 @@
         "air"
       ],
       "color": "#5fd0b0",
+      "shape": "star"
+    },
+    {
+      "id": "opal",
+      "name": "Opal",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "crystal",
+        "fire"
+      ],
+      "color": "#ff8a50",
+      "shape": "star"
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "crystal",
+        "water"
+      ],
+      "color": "#5c7ee0",
+      "shape": "star"
+    },
+    {
+      "id": "glimmer",
+      "name": "Glimmer",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "crystal",
+        "air"
+      ],
+      "color": "#d9a7e8",
       "shape": "star"
     }
   ]

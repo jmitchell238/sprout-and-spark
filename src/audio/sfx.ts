@@ -49,7 +49,7 @@ export function mergeFreq(level: number): number {
 }
 
 /** How much each element bends its shot whoosh (fire, water, earth, air). Unknown elements are neutral. */
-const SHOOT_BEND: Record<string, number> = { fire: 1, water: 0.85, earth: 0.7, air: 1.25, ice: 1.15 };
+const SHOOT_BEND: Record<string, number> = { fire: 1, water: 0.85, earth: 0.7, air: 1.25, ice: 1.15, crystal: 1.3 };
 
 export function shootBend(element: string): number {
   return SHOOT_BEND[element] ?? 1;

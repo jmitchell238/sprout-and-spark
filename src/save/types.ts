@@ -50,7 +50,7 @@ const MAX_LEVEL = 99;
 /** The top Mega level; must equal `mega.max` in data/secret.json (a test checks). */
 export const MAX_MEGA = 8;
 /** How many worlds there are; must equal the list in data/worlds.json (a test checks). */
-export const WORLD_COUNT = 2;
+export const WORLD_COUNT = 3;
 /** Keys that must never be written into a plain object from stored data. */
 const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
 

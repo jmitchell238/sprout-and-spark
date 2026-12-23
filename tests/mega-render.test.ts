@@ -25,8 +25,8 @@ describe('badge, size and features', () => {
     expect(megaScale(99, max)).toBe(1.25);
     expect(megaScale(-1, max)).toBe(1);
   });
-  it('makes every Mega level strictly bigger for all seven giants, width cap or not', () => {
-    expect(giants).toHaveLength(7);
+  it('makes every Mega level strictly bigger for all eight giants, width cap or not', () => {
+    expect(giants).toHaveLength(8);
     for (const def of giants) {
       const finale = def.id === data.secret.finale.id;
       for (const cell of [110, 160, 240]) {

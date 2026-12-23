@@ -27,11 +27,11 @@ describe('the rainbow egg', () => {
     expect(eggReady(defaultSave(), data)).toBe(false);
   });
   it('in Snowy Peaks wants Frostadon, and the last world has none', () => {
-    const last = { ...ready, world: data.worlds.length, found: [...ready.found, 'thumpadon_frost:10'] };
-    expect(eggReady(last, data)).toBe(false);
-    const more = { ...data, worlds: [...data.worlds, { ...data.worlds[1]!, id: 'next' }] };
-    expect(eggReady({ ...last, found: ready.found }, more)).toBe(false);
-    expect(eggReady(last, more)).toBe(true);
+    const snow = { ...ready, world: 2 };
+    expect(eggReady(snow, data)).toBe(false);
+    expect(eggReady({ ...snow, found: [...ready.found, 'thumpadon_frost:10'] }, data)).toBe(true);
+    const found = data.full.secret.forms.map((f) => `${f.id}:10`);
+    expect(eggReady({ ...ready, world: data.worlds.length, found }, data)).toBe(false);
   });
 });
 

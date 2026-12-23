@@ -88,8 +88,10 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
       for (const [dx, r] of [[-0.42, 0.13], [-0.2, 0.16], [0.04, 0.15], [0.26, 0.16], [0.45, 0.12]] as const) g.fillStyle(0xffffff).fillCircle(dx * s, -r * s * 0.35, r * s);
       for (let i = 0; i < 8; i++) toss(scene.add.star(0, -s * 0.7, 6, s * 0.025, s * 0.08, i % 2 ? 0xffffff : 0xb2ebf2), Math.cos((i / 8) * Math.PI * 2) * s * 0.6, Math.sin((i / 8) * Math.PI * 2) * s * 0.45);
       break;
+    case 'gems':
     case 'crystals': {
-      const tints = [color, 0xab47bc, 0x29b6f6, 0xffca28];
+      // Prism's come up in many colours, Gemadon's all purple and pink.
+      const tints = style === 'gems' ? [color, 0xec6fd0, 0x7e57c2, 0xf3a6e6] : [color, 0xab47bc, 0x29b6f6, 0xffca28];
       for (const [dx, h, w, k] of [[-0.34, 0.6, 0.13, 1], [0.34, 0.65, 0.13, 2], [-0.17, 0.9, 0.15, 3], [0.17, 0.8, 0.15, 1], [0, 1.2, 0.19, 0]] as const) {
         const shard = [v(dx - w / 2, 0), v(dx * 1.5 - w / 2, -h * 0.72), v(dx * 1.7, -h), v(dx * 1.5 + w / 2, -h * 0.72), v(dx + w / 2, 0)].map((p) => p.scale(s));
         g.fillStyle(tints[k]!).fillPoints(shard, true);

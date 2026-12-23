@@ -93,3 +93,30 @@ def key_magenta(im):
         a[..., c] -= spill
     rgb = np.clip(a[..., :3] / np.maximum(alpha, 0.15)[..., None], 0, 255)
     return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')
+
+
+def key_green(im, warm=False):
+    """A picture painted on pure green (or already see-through) as RGBA, for purple and pink creatures.
+    Green the painter left inside a creature: with `warm` (orange creatures) it is turned orange, else it is background."""
+    a = np.asarray(im.convert('RGBA')).astype(float).copy()
+    if a[..., 3].min() < 20:
+        return im.convert('RGBA')
+    r, g, b = (a[..., i].copy() for i in range(3))
+    spill = np.clip(g - np.maximum(r, b), 0, 255)
+    back = np.asarray(Image.fromarray(((spill > 150) * 255).astype('uint8'), 'L').filter(ImageFilter.MaxFilter(7))) > 0
+    alpha = np.where(back, np.clip(1 - spill / 225, 0, 1), 1)
+    if warm:
+        # How green, 0 to 1; cream (much blue in it) is left alone, and blue-green counts as green.
+        t = np.clip((g / np.maximum(r, 1) - 0.92) / 0.15, 0, 1) * np.clip((0.75 - b / np.maximum(g, 1)) / 0.2, 0, 1)
+        t = np.maximum(t, np.clip((g - r - 12) / 25, 0, 1) * (g >= b * 0.9)) * ~back
+        top = np.maximum(r, g)
+        for i, k in enumerate((0.85, 0.42, 0.12)):
+            a[..., i] = a[..., i] * (1 - t) + top * k * t
+    else:
+        alpha = np.where((spill > 18) & ~back, 0, alpha)
+    alpha[alpha < 0.15] = 0
+    a[..., 1] -= np.where(back, spill, 0)
+    rgb = np.where(back[..., None], a[..., :3] / np.maximum(alpha, 0.15)[..., None], a[..., :3])
+    rgb = np.clip(rgb, 0, 255)
+    rgb[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
+    return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')

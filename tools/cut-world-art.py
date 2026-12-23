@@ -2,7 +2,7 @@
 
   <element>_sheet.png   ten creatures, 2 rows of 5   -> <element>_1..10
   <mix>_stages.png      four growth stages in a row  -> <mix>_s1..s4
-Sheets are painted on magenta (or already see-through). White creatures survive this, which a white key would eat.
+Sheets are painted on magenta, or green for purple creatures (or already see-through). White creatures survive this, which a white key would eat.
 Run: python tools/cut-world-art.py ice_sheet slush_stages ...   (no names: every sheet listed below)
 """
 import os
@@ -12,13 +12,15 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _cutlib import components, key_magenta as matte  # noqa: E402
+from _cutlib import components, key_green, key_magenta  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'creatures')
 SIZE = 256
-SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages']
+SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages', 'crystal_sheet', 'opal_stages', 'pearl_stages', 'glimmer_stages']
+# Painted on green instead of magenta (purple and pink creatures).
+GREEN = {'crystal', 'opal', 'pearl', 'glimmer'}
 
 
 def square(piece):
@@ -32,7 +34,8 @@ def square(piece):
 def cut(sheet):
     name, kind = sheet.rsplit('_', 1)
     grid = [[f'{name}_{r * 5 + c + 1}' for c in range(5)] for r in range(2)] if kind == 'sheet' else [[f'{name}_s{i}' for i in range(1, 5)]]
-    im = matte(Image.open(os.path.join(GEN, f'{sheet}.png')))
+    source = Image.open(os.path.join(GEN, f'{sheet}.png'))
+    im = key_green(source, warm=name == 'opal') if name in GREEN else key_magenta(source)
     alpha = np.asarray(im.getchannel('A'))
     labels, found = components(alpha, min_area=12)
     # The biggest pieces are the bodies; loose bits (snowflakes, a tail tip) go with the nearest body.

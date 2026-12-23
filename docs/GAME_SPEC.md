@@ -234,6 +234,15 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Kindness:** each loss in a row takes 12% off that same fight, down to 5% of it at the least (0.0.054; 30% could still be too much for a nearly empty board); a win puts it back. The tug-of-war bar shows it. The count is `losses` in the save. A loss still gives a lucky egg.
 - Checked by the simulated player (`tests/full-game.test.ts`): his team is 1 to 4 times the enemy and never loses more than 6 in a row.
 
+## Crystal Cave, world 3 (0.0.056)
+
+- **Elements:** fire, water, crystal (in earth's place), air. Wheel: water > fire > crystal > air > water. Reached with the rainbow egg of Snowy Peaks.
+- **Creatures:** Twinkle, Jewel, Shimmershell, Quartzy, Echo, Rollo, Crystalhorn, Gemhorn, Tricerajewel, Diamond Lion. **Mixes:** crystal + fire = Opal, + water = Pearl, + air = Glimmer.
+- **Giants:** **Gemadon** (`thumpadon_crystal`: crowned Diamond Lion + crowned Opal) must come first; then Tidal, Storm and Prism. His attack bursts purple crystals out of the ground (`gems`).
+- **Numbers** (starters): his creatures and the enemies are twice Snowy Peaks'; eggs, first board and enemy curve are the same as there. 24 simulated players: Gemadon after about 20 minutes of nonstop tapping for 22 of them, 82 for the 2 who filled the board with mixes; about 1 fight in 5 lost, never more than 4 in a row.
+- **Baby Frostadon** comes along by the nest. When no two creatures on the board match, the next plain egg is the partner of one of them (`bringsMatch`).
+- Art: painted on green instead of magenta (purple creatures), cut by the same tools (`key_green` in `tools/_cutlib.py`).
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

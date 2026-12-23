@@ -46,7 +46,7 @@ function loadMonster(scene: Phaser.Scene, { id, key }: { id: string; key: string
  */
 export function preloadWorldArt(scene: Phaser.Scene, world: number): void {
   if (!ART_ENABLED) return;
-  const { backgrounds, ui, giants } = worldArt(world);
+  const { backgrounds, ui, giants, babies } = worldArt(world);
   if (backgrounds.length + ui.length + giants.length === 0) return;
   const root = `${import.meta.env.BASE_URL}assets/`;
   scene.load.on('loaderror', () => undefined);
@@ -55,6 +55,7 @@ export function preloadWorldArt(scene: Phaser.Scene, world: number): void {
   };
   for (const name of backgrounds) image(`bg:${name}`, `bg/${name}.jpg`);
   for (const name of ui) image(`ui:${name}`, `ui/${name}.png`);
+  for (const id of babies) image(PREFIX + id, `creatures/${id}.png`);
   for (const id of giants) {
     image(PREFIX + id, `creatures/${id}.png`);
     const def = allMonsterDefs().find((d) => d.id === id);

@@ -38,6 +38,13 @@
       "color": "#a8dcf0",
       "shape": "hexagon",
       "beats": "earth"
+    },
+    {
+      "id": "crystal",
+      "name": "Crystal",
+      "color": "#e57bc8",
+      "shape": "diamond",
+      "beats": "air"
     }
   ]
 }

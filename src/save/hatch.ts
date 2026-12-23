@@ -21,6 +21,11 @@ export function hatchesTwo(save: SaveData): boolean {
   return save.buddies.includes('thumpadon');
 }
 
+/** Baby Frostadon's power: when no two creatures on the board match, the next egg is the partner of one of them. */
+export function bringsMatch(save: SaveData): boolean {
+  return save.buddies.includes('thumpadon_frost');
+}
+
 /**
  * The save after the Big Hatch, or null when the egg is not there. Everything he found, his giants' Mega levels, stars and
  * lucky eggs stay; the board, levels, coins and fights start again in the next world.

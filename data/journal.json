@@ -345,6 +345,94 @@
       "name": "Aurora Dragon",
       "text": "Her big wings shine green and blue, like the lights in the winter sky. Wow!"
     },
+    "crystal_1": {
+      "name": "Twinkle",
+      "text": "A round pink gem with a big smile. Hold her up to the light and she twinkles!"
+    },
+    "crystal_2": {
+      "name": "Jewel",
+      "text": "She wears a pointy crystal hat and waves at everybody. Hello, hello!"
+    },
+    "crystal_3": {
+      "name": "Shimmershell",
+      "text": "This snail carries a sparkly swirl on her back. She is slow, but oh so shiny!"
+    },
+    "crystal_4": {
+      "name": "Quartzy",
+      "text": "A baby hedgehog with pink crystals for spikes. Hug him very, very gently!"
+    },
+    "crystal_5": {
+      "name": "Echo",
+      "text": "A fluffy bat with huge gem ears. She hears every little sound in the cave. Shhh!"
+    },
+    "crystal_6": {
+      "name": "Rollo",
+      "text": "His back is covered in purple gems. When he is shy, he rolls up like a ball!"
+    },
+    "crystal_7": {
+      "name": "Crystalhorn",
+      "text": "Crystals grow on her antlers like a little tree. She tiptoes so softly."
+    },
+    "crystal_8": {
+      "name": "Gemhorn",
+      "text": "A strong rhino with a big purple crystal horn. Thump, thump, here he comes!"
+    },
+    "crystal_9": {
+      "name": "Tricerajewel",
+      "text": "A dinosaur with a fan of giant crystals and three golden horns. Stomp!"
+    },
+    "crystal_10": {
+      "name": "Diamond Lion",
+      "text": "The king of the cave! His mane is made of gems, and it sparkles when he shakes it."
+    },
+    "opal_s1": {
+      "name": "Little Opal",
+      "text": "Crystal and fire made a new friend! He is warm, round and always smiling."
+    },
+    "opal_s2": {
+      "name": "Opal Newt",
+      "text": "A baby salamander with tiny gems on his back. His feet go pitter-patter!"
+    },
+    "opal_s3": {
+      "name": "Flametail",
+      "text": "His tail burns like a campfire. He lights up the dark cave for his friends."
+    },
+    "opal_s4": {
+      "name": "Salamander King",
+      "text": "He wears a crown of fire gems. The whole cave glows orange when he walks by!"
+    },
+    "pearl_s1": {
+      "name": "Little Pearl",
+      "text": "She lives in a shell and peeks out to say hello. Peekaboo!"
+    },
+    "pearl_s2": {
+      "name": "Gem Turtle",
+      "text": "A baby sea turtle with blue crystals on her back. Swim, swim, swim!"
+    },
+    "pearl_s3": {
+      "name": "Sapphire Turtle",
+      "text": "Her shell is full of pearls and tall blue gems. She never, ever hurries."
+    },
+    "pearl_s4": {
+      "name": "Turtle King",
+      "text": "He carries a whole mountain of crystals. He is very old and very kind."
+    },
+    "glimmer_s1": {
+      "name": "Cocoonie",
+      "text": "She is wrapped in a sparkly blanket. What will she be when she wakes up?"
+    },
+    "glimmer_s2": {
+      "name": "Fuzzy Moth",
+      "text": "Her wings look like tiny windows. She is as soft as a pillow!"
+    },
+    "glimmer_s3": {
+      "name": "Crystal Moth",
+      "text": "When she flies, colors dance all over the cave walls. So pretty!"
+    },
+    "glimmer_s4": {
+      "name": "Moth King",
+      "text": "His giant wings shine pink, blue and gold. One flap makes a sparkly wind!"
+    },
     "thumpadon": {
       "name": "Thumpadon",
       "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"
@@ -368,6 +456,10 @@
     "thumpadon_frost": {
       "name": "Frostadon",
       "text": "Brrr! His back is covered in ice crystals. He stomps up snow, then asks very nicely for a warm hug."
+    },
+    "thumpadon_crystal": {
+      "name": "Gemadon",
+      "text": "Big purple crystals grow down his back. When he stomps, the whole cave sparkles. ROAR!"
     },
     "thumpadon_prism": {
       "name": "Prism",

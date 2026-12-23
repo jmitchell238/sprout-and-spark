@@ -971,7 +971,7 @@ export function fightTimeline(
 // ---------------------------------------------------------------- fight projectiles
 
 export type ProjectileShape = 'fireball' | 'waterball' | 'rock' | 'gust' | 'puff' | 'lava' | 'bolt' | 'mud' | 'cloud' | 'dust' | 'star' | 'shard' | 'snowball';
-export type TrailKind = 'ember' | 'drop' | 'leaf' | 'streak' | 'smoke' | 'spark' | 'rain' | 'dust' | 'star' | 'snow';
+export type TrailKind = 'ember' | 'drop' | 'leaf' | 'streak' | 'smoke' | 'spark' | 'rain' | 'dust' | 'star' | 'snow' | 'gem';
 
 export interface ProjectileStyle {
   shape: ProjectileShape;
@@ -983,6 +983,8 @@ export interface ProjectileStyle {
   trail: TrailKind;
   /** Color of the impact burst. */
   burst: number;
+  /** Outline of a shard (ice blue when missing). */
+  edge?: number;
 }
 
 const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
@@ -992,6 +994,10 @@ const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
   slush: { shape: 'waterball', color: 0x4dd0e1, accent: 0xffffff, trail: 'snow', burst: 0x80deea },
   yeti: { shape: 'snowball', color: 0xf5fbff, accent: 0x7cb342, trail: 'snow', burst: 0xcfe8f5 },
   aurora: { shape: 'star', color: 0x4db6ac, accent: 0x7ee8c0, trail: 'snow', burst: 0x7ee8c0 },
+  crystal: { shape: 'shard', color: 0xe57bc8, accent: 0xfbdcf4, trail: 'gem', burst: 0xe57bc8, edge: 0x6a1b9a },
+  opal: { shape: 'fireball', color: 0xff8a50, accent: 0xf3b0ff, trail: 'gem', burst: 0xffab66 },
+  pearl: { shape: 'waterball', color: 0x5c7ee0, accent: 0xffffff, trail: 'gem', burst: 0x9db4f5 },
+  glimmer: { shape: 'star', color: 0xd9a7e8, accent: 0xffe08a, trail: 'gem', burst: 0xe6c5f0 },
   earth: { shape: 'rock', color: 0x8d6e63, accent: 0x66bb6a, trail: 'leaf', burst: 0x8d6e63 },
   air: { shape: 'gust', color: 0xe3f2fd, accent: 0x90caf9, trail: 'streak', burst: 0xb3e5fc },
   steam: { shape: 'puff', color: 0xeceff1, accent: 0xb0bec5, trail: 'smoke', burst: 0xcfd8dc },
@@ -1045,7 +1051,7 @@ export function attackTiming(dist: number, instant = false): { windupMs: number;
 
 // ---------------------------------------------------------------- secret monster attacks
 
-export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice';
+export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice' | 'gems';
 
 const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon: 'geyser',
@@ -1055,6 +1061,7 @@ const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon_mist: 'mist',
   thumpadon_prism: 'crystals',
   thumpadon_frost: 'ice',
+  thumpadon_crystal: 'gems',
 };
 
 /** How the ground erupts for a secret monster kind. */

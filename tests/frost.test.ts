@@ -136,8 +136,8 @@ describe('Snowy Peaks screens', () => {
   });
 
   it('loads a world\'s extra pictures only for that world', () => {
-    expect(worldArt(1)).toEqual({ backgrounds: [], ui: [], giants: [] });
-    expect(worldArt(2)).toEqual({ backgrounds: ['board_snow', 'fight_snow', 'map_snow'], ui: ['tile_snow'], giants: [FROST] });
-    expect(worldArt(99)).toEqual({ backgrounds: [], ui: [], giants: [] });
+    expect(worldArt(1)).toEqual({ backgrounds: [], ui: [], giants: [], babies: [] });
+    expect(worldArt(2)).toEqual({ backgrounds: ['board_snow', 'fight_snow', 'map_snow'], ui: ['tile_snow'], giants: [FROST], babies: [] });
+    expect(worldArt(99)).toEqual({ backgrounds: [], ui: [], giants: [], babies: [] });
   });
 });

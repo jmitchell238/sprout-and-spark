@@ -178,6 +178,7 @@ TESTS = {
     'thumpadon_mist': lambda h, s, v: between(h, 140, 255) & (((s > 0.36) & (v > 0.5)) | (v > 0.86)),
     'thumpadon_prism': lambda h, s, v: (s > 0.42) & (v > 0.5),
     'thumpadon_frost': lambda h, s, v: between(h, 165, 206) & (s > 0.22) & (v > 0.68),
+    'thumpadon_crystal': lambda h, s, v: between(h, 250, 322) & (s > 0.45) & (v > 0.5),
 }
 
 
@@ -206,7 +207,22 @@ FROST = {  # the whole row of ice down the back, and the ball on the tail tip: o
         back(3, '0,155 85,155 125,100 160,75 235,70 262,105 262,126 195,130 140,180 100,215 0,230'),
     ],
 }
-REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST}
+
+
+def everywhere(n):
+    """The whole frame (384 x 294): Gemadon's crystals are the only strong purple and pink on him, but for his eye (EYES)."""
+    x, y = (n % 2) * 384 * 2, (n // 2) * 294 * 2
+    return [[(x, y), (x + 768, y), (x + 768, y + 588), (x, y + 588)]]
+
+
+CRYSTAL = {action: [everywhere(n) for n in range(4)] for action in ACTIONS}
+# His eye in every frame, in the frame's own pixels: never part of the glow.
+EYES = {'thumpadon_crystal': {
+    'idle': [(238, 52), (221, 45), (223, 41), (237, 52)],
+    'stomp': [(224, 35), (149, 16), (259, 125), (235, 48)],
+    'roar': [(291, 140), (288, 151), (298, 96), (268, 122)],
+}}
+REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL}
 # How strong the faint parts are (Tidal's fin edge, Mist's wisps).
 FAINT = {'thumpadon_tidal': 0.55, 'thumpadon_mist': 0.3}
 
@@ -225,7 +241,7 @@ def region_mask(shapes, size, n, fw, fh):
     return np.array(img) > 0
 
 
-def frame_glow(giant, frame, spec, n):
+def frame_glow(giant, frame, spec, n, eye=None):
     """One frame's glow as (RGBA array, the mask of the true crystals)."""
     arr = np.array(frame).astype(float)
     rgb, alpha = arr[..., :3], arr[..., 3]
@@ -246,6 +262,10 @@ def frame_glow(giant, frame, spec, n):
         faint = region_mask(wisps, (fw, fh), n, fw, fh) & (alpha > 60) & (v > 0.5)
     else:
         crystals = region_mask(spec, (fw, fh), n, fw, fh) & test & solid
+
+    if eye:
+        yy, xx = np.mgrid[:fh, :fw]
+        crystals &= (xx - eye[0]) ** 2 + (yy - eye[1]) ** 2 > 16 ** 2
 
     # The crystals' own colour with most of its grey-white part taken out, so adding it never bleaches them.
     low = rgb.min(axis=2, keepdims=True)
@@ -295,7 +315,7 @@ def main():
             for n in range(4):
                 r = meta['frames'][f'{action}_{n}']['frame']
                 frame = sheet.crop((r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h']))
-                glow, crystals = frame_glow(giant, frame, regions[action][n], n)
+                glow, crystals = frame_glow(giant, frame, regions[action][n], n, EYES.get(giant, {}).get(action, [None] * 4)[n])
                 if not crystals.any():
                     raise SystemExit(f'{giant} {action}_{n}: no crystal pixels')
                 origin = meta['meta']['origin']

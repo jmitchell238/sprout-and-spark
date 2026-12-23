@@ -38,7 +38,7 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { eggReady, hatchesTwo } from '../../save/hatch';
+import { bringsMatch, eggReady, hatchesTwo } from '../../save/hatch';
 import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, requestReward, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
@@ -1534,11 +1534,12 @@ export class BoardScene extends Phaser.Scene {
     }
     // One tap hatches one creature; a saved lucky egg (if any) is spent on that single hatch.
     const forced = this.saved.luckyEggs;
-    let result = spawnEggs(this.board, this.rng, this.best, this.rules, forced);
+    const match = bringsMatch(this.saved);
+    let result = spawnEggs(this.board, this.rng, this.best, this.rules, forced, match);
     if (forced > 0 && result.events.length > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - 1) };
     if (hatchesTwo(this.saved)) {
       // Baby Thumpadon stomps out a second egg when there is room.
-      const second = spawnEggs(result.board, this.rng, this.best, this.rules);
+      const second = spawnEggs(result.board, this.rng, this.best, this.rules, 0, match);
       result = { board: second.board, events: [...result.events, ...second.events] };
       this.tweens.add({ targets: this.buddies, y: this.buddies.y - 26, duration: 110, yoyo: true, ease: 'Quad.Out' });
     }
