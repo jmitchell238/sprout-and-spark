@@ -38,6 +38,8 @@ SECRETS = {
     'thumpadon_mist': ('thumpadon_mist', None, [], []),
     'thumpadon_frost': ('icegiant', MAGENTA, [], []),
     'thumpadon_crystal': ('crystalgiant', GREEN, [], []),
+    'thumpadon_moon': ('moongiant', MAGENTA, [], []),
+    'thumpadon_dino': ('dinogiant', MAGENTA, [], []),
     'thumpadon_prism': ('thumpadon_prism', 240, [(622, 886), (376, 777), (445, 703)], [(280, 810, 420, 850)]),
 }
 

@@ -540,6 +540,186 @@
       "power": 512,
       "color": "#e57bc8",
       "shape": "diamond"
+    },
+    {
+      "id": "moon_1",
+      "name": "Moonseed",
+      "element": "moon",
+      "level": 1,
+      "power": 1,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_2",
+      "name": "Glimbug",
+      "element": "moon",
+      "level": 2,
+      "power": 2,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_3",
+      "name": "Hopper",
+      "element": "moon",
+      "level": 3,
+      "power": 4,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_4",
+      "name": "Bushy",
+      "element": "moon",
+      "level": 4,
+      "power": 8,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_5",
+      "name": "Hoot",
+      "element": "moon",
+      "level": 5,
+      "power": 16,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_6",
+      "name": "Snuffle",
+      "element": "moon",
+      "level": 6,
+      "power": 32,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_7",
+      "name": "Stripes",
+      "element": "moon",
+      "level": 7,
+      "power": 64,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_8",
+      "name": "Shadowpaw",
+      "element": "moon",
+      "level": 8,
+      "power": 128,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_9",
+      "name": "Silverback",
+      "element": "moon",
+      "level": 9,
+      "power": 256,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "moon_10",
+      "name": "Moon Tiger",
+      "element": "moon",
+      "level": 10,
+      "power": 512,
+      "color": "#ffd54f",
+      "shape": "diamond"
+    },
+    {
+      "id": "dino_1",
+      "name": "Pip",
+      "element": "dino",
+      "level": 1,
+      "power": 1,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_2",
+      "name": "Zip",
+      "element": "dino",
+      "level": 2,
+      "power": 2,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_3",
+      "name": "Bonk",
+      "element": "dino",
+      "level": 3,
+      "power": 4,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_4",
+      "name": "Frilly",
+      "element": "dino",
+      "level": 4,
+      "power": 8,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_5",
+      "name": "Toot",
+      "element": "dino",
+      "level": 5,
+      "power": 16,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_6",
+      "name": "Tank",
+      "element": "dino",
+      "level": 6,
+      "power": 32,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_7",
+      "name": "Spike",
+      "element": "dino",
+      "level": 7,
+      "power": 64,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_8",
+      "name": "Dash",
+      "element": "dino",
+      "level": 8,
+      "power": 128,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_9",
+      "name": "Longneck",
+      "element": "dino",
+      "level": 9,
+      "power": 256,
+      "color": "#aeea00",
+      "shape": "circle"
+    },
+    {
+      "id": "dino_10",
+      "name": "King Rex",
+      "element": "dino",
+      "level": 10,
+      "power": 512,
+      "color": "#aeea00",
+      "shape": "circle"
     }
   ],
   "hybrids": [
@@ -697,6 +877,84 @@
         "air"
       ],
       "color": "#d9a7e8",
+      "shape": "star"
+    },
+    {
+      "id": "lantern",
+      "name": "Lantern",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "moon",
+        "fire"
+      ],
+      "color": "#ff8f3c",
+      "shape": "star"
+    },
+    {
+      "id": "mooncroc",
+      "name": "Mooncroc",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "moon",
+        "water"
+      ],
+      "color": "#26a6b8",
+      "shape": "star"
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "moon",
+        "earth"
+      ],
+      "color": "#6ea8dc",
+      "shape": "star"
+    },
+    {
+      "id": "spino",
+      "name": "Spino",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "dino",
+        "fire"
+      ],
+      "color": "#e53935",
+      "shape": "star"
+    },
+    {
+      "id": "fossil",
+      "name": "Fossil",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "dino",
+        "earth"
+      ],
+      "color": "#a1887f",
+      "shape": "star"
+    },
+    {
+      "id": "ptero",
+      "name": "Ptero",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "dino",
+        "air"
+      ],
+      "color": "#64b5f6",
       "shape": "star"
     }
   ]

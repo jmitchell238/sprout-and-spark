@@ -60,6 +60,36 @@
       "a": "crystal",
       "b": "air",
       "result": "glimmer"
+    },
+    {
+      "a": "moon",
+      "b": "fire",
+      "result": "lantern"
+    },
+    {
+      "a": "moon",
+      "b": "water",
+      "result": "mooncroc"
+    },
+    {
+      "a": "moon",
+      "b": "earth",
+      "result": "mushroom"
+    },
+    {
+      "a": "dino",
+      "b": "fire",
+      "result": "spino"
+    },
+    {
+      "a": "dino",
+      "b": "earth",
+      "result": "fossil"
+    },
+    {
+      "a": "dino",
+      "b": "air",
+      "result": "ptero"
     }
   ]
 }

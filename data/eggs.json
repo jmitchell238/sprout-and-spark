@@ -10,6 +10,8 @@
     "earth": 1,
     "air": 1,
     "ice": 1,
-    "crystal": 1
+    "crystal": 1,
+    "moon": 1,
+    "dino": 1
   }
 }

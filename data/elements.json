@@ -45,6 +45,20 @@
       "color": "#e57bc8",
       "shape": "diamond",
       "beats": "air"
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "color": "#ffd54f",
+      "shape": "diamond",
+      "beats": "water"
+    },
+    {
+      "id": "dino",
+      "name": "Dino",
+      "color": "#aeea00",
+      "shape": "circle",
+      "beats": "fire"
     }
   ]
 }

@@ -5,6 +5,7 @@
  * Pure sim calls only; deterministic per seed. Time is nonstop tapping: a real child takes two to three times as long.
  */
 import { collectFriend, updateFriends } from '../../src/save/friends';
+import { bossEggs, bringsMatch, hatchesTwo } from '../../src/save/hatch';
 import { defaultSave, type SaveData } from '../../src/save/types';
 import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
@@ -34,10 +35,11 @@ export interface FullRun {
   longestGap: number;
 }
 
-export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minutes = 0): FullRun {
+/** `babies`: the baby giants he brings from the worlds before, with their powers. */
+export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minutes = 0, babies: string[] = []): FullRun {
   const rng = mulberry32(seed);
   const grid = gridForFightLevel(rules.grid.start, rules.grid.growth, 1);
-  let save: SaveData = { ...defaultSave(), board: createBoard(grid.cols, grid.rows) };
+  let save: SaveData = { ...defaultSave(), buddies: babies, board: createBoard(grid.cols, grid.rows) };
   const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, worstStreak: 0, requestsDone: 0, longestGap: 0 };
   const secret = rules.secret!;
   let taps = 0;
@@ -105,7 +107,8 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
     if (room > 0) {
       const lucky = save.luckyEggs > 0 ? 1 : 0;
       save = { ...save, luckyEggs: save.luckyEggs - lucky };
-      apply(spawnEggs(save.board!, rng, save.best, rules, lucky));
+      apply(spawnEggs(save.board!, rng, save.best, rules, lucky, bringsMatch(save)));
+      if (hatchesTwo(save)) apply(spawnEggs(save.board!, rng, save.best, rules, 0, bringsMatch(save)));
       return;
     }
     const spare = cells.map((c, i) => ({ c: c!, i })).filter((q) => !q.c.champion && !isSecret(q.c.kind, rules)).sort((p, q) => p.c.level - q.c.level)[0];
@@ -147,7 +150,7 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
     const team = enemyTeamFor(level, rules, giants);
     if (team.giant && level >= EGG_BOSS) mark('egg');
     const next = gridForFightLevel(rules.grid.start, rules.grid.growth, level + 1);
-    save = { ...save, fightLevel: level + 1, board: resizeBoard(save.board!, next.cols, next.rows) };
+    save = { ...save, fightLevel: level + 1, luckyEggs: save.luckyEggs + bossEggs(save, team.boss), board: resizeBoard(save.board!, next.cols, next.rows) };
     save = updateFriends(save, rng, rules, { win: { fightLevel: level, boss: team.boss } }).save;
     mark(`fight:${level + 1}`);
     fresh();

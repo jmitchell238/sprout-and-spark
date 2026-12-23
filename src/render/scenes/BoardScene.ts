@@ -38,11 +38,11 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { bringsMatch, eggReady, hatchesTwo } from '../../save/hatch';
+import { bossEggs, bringsMatch, eggReady, extraCoins, hatchesTwo } from '../../save/hatch';
 import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, requestReward, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
-import { BUDDY_H, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
+import { buddySpot, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
 import { wishPicture, wishRecipe } from '../friendModel';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
@@ -954,7 +954,7 @@ export class BoardScene extends Phaser.Scene {
     this.rainbowEgg = this.add.container(0, 0, [eggHopper]).setVisible(false);
     this.rainbowEgg.on('pointerdown', () => this.onRainbowEgg());
     animate(this, eggHopper, (ms) => eggHopper.setY(giftHop(ms)));
-    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind, i) => makeBuddy(this, this.data_.full, kind, BUDDY_H).setX(-i * BUDDY_H * 0.7)));
+    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind, i, all) => ({ ...buddySpot(i, all.length), kind })).sort((a, b) => a.y - b.y).map((s) => makeBuddy(this, this.data_.full, s.kind, s.h).setPosition(s.x, s.y)));
   }
 
   /** The rainbow egg opens its own page; nothing changes in the game until he holds the egg there. */
@@ -1097,12 +1097,13 @@ export class BoardScene extends Phaser.Scene {
     this.updateGift(); // midnight may have passed during the fight
     setSafe(!this.busy); // the fight scene marked it unsafe
     const beaten = this.nextEnemy();
-    const earned = fightCoins(result, this.saved.fightLevel, beaten.boss, this.rules, beaten.giant);
+    const pay = fightCoins(result, this.saved.fightLevel, beaten.boss, this.rules, beaten.giant);
+    const earned = pay + (result === 'win' ? extraCoins(this.saved, this.data_, pay) : 0);
     const swordAt = { x: this.swordButton.x, y: this.swordButton.y };
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
       const fought = this.saved.fightLevel;
-      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0 };
+      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0, luckyEggs: this.saved.luckyEggs + bossEggs(this.saved, beaten.boss) };
       this.rules = afterLosses(this.rules, 0);
       this.tendFriends({ win: { fightLevel: fought, boss: beaten.boss } });
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);

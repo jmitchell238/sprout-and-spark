@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { loadGameData } from '../src/data/load';
+import { backgroundFor, uiFor, worldView } from '../src/data/worlds';
+import { monsterDef } from '../src/render/anim/monsterDefs';
+import { artKey } from '../src/render/artKey';
+import { bookPages } from '../src/render/book';
+import { eruptionStyle, projectileStyle } from '../src/render/feel';
+import { buddySpot } from '../src/render/hatchArt';
+import { slotEntry } from '../src/render/journal';
+import { megaPoints } from '../src/render/megaLook';
+import { worldArt } from '../src/render/worldArt';
+import { bigHatch, bossEggs, eggReady, extraCoins } from '../src/save/hatch';
+import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
+import { createBoard, dragMerge, secretResult, tapMerge, type Board, type Cell, type Piece } from '../src/sim/board';
+import { giantBossKind, giantsUnlocked, pieceFightPower } from '../src/sim/fight';
+import { rulesFromData } from '../src/sim/rules';
+
+const assets = Object.keys(import.meta.glob('../public/assets/**/*'));
+const exists = (file: string): boolean => assets.includes(`../public/assets/${file}`);
+const data = loadGameData();
+const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
+const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon'];
+
+const WORLDS = [
+  {
+    n: 4, id: 'moon', giant: 'thumpadon_moon', partner: 'mooncroc', style: 'moons',
+    beats: { water: 'fire', fire: 'earth', earth: 'moon', moon: 'water' },
+    mixes: [['fire', 'lantern'], ['water', 'mooncroc'], ['earth', 'mushroom']],
+    others: ['thumpadon', 'thumpadon_grove'], later: ['fire', 'lava', 'thumpadon'],
+    names: ['Moonseed', 'Moon Tiger', 'Panda King', 'Croc King', 'Forest King', 'Lunadon'],
+  },
+  {
+    n: 5, id: 'dino', giant: 'thumpadon_dino', partner: 'spino', style: 'lavarocks',
+    beats: { dino: 'fire', fire: 'earth', earth: 'air', air: 'dino' },
+    mixes: [['fire', 'spino'], ['earth', 'fossil'], ['air', 'ptero']],
+    others: ['thumpadon', 'thumpadon_storm'], later: ['air', 'lightning', 'thumpadon_storm'],
+    names: ['Pip', 'King Rex', 'Spino King', 'Fossil King', 'Sky King', 'Volcadon'],
+  },
+] as const;
+
+for (const w of WORLDS) {
+  describe(`world ${w.n}, ${w.id}`, () => {
+    const view = worldView(data, w.n);
+    const rules = rulesFromData(data, w.n);
+    it('the strength wheel goes round', () => expect(rules.beats).toEqual(w.beats));
+    it('has its three mixes', () => {
+      for (const [other, result] of w.mixes) {
+        expect(tapMerge(boardOf({ kind: w.id, level: 9 }, { kind: other, level: 9 }), 0, rules).board.cells[0]).toEqual({ kind: result, level: 10 });
+      }
+    });
+    it('its own giant comes first, then the others that can be made here', () => {
+      expect(dragMerge(boardOf(champ(w.id), champ(w.partner)), 0, 1, rules, false).events[0]).toMatchObject({ type: 'secret', kind: w.giant });
+      const [a, b, form] = w.later;
+      expect(secretResult(champ(a), champ(b), rules, false)).toBeNull();
+      expect(secretResult(champ(a), champ(b), rules, true)).toBe(form);
+      expect(giantsUnlocked(FROM_EARLIER.filter((g) => g !== w.giant).map((g) => `${g}:10`), rules)).toBe(false);
+      expect(view.secret.forms.map((f) => f.id)).toEqual([w.giant, ...w.others]);
+      expect(giantBossKind(40, rules)).toBe(w.giant);
+    });
+    it('is twice as strong again', () => {
+      const cat: Piece = { kind: 'fire', level: 5 };
+      expect(pieceFightPower(cat, rules)).toBe(2 * pieceFightPower(cat, rulesFromData(data, w.n - 1)));
+    });
+    it('has every picture, name and look', () => {
+      const slots = bookPages(view, new Set([`${w.giant}:10`])).flatMap((p) => p.slots);
+      for (const s of slots) {
+        expect(exists(`creatures/${artKey(s.kind, s.level)}.png`), s.kind).toBe(true);
+        expect(slotEntry(view, s).text.length).toBeLessThanOrEqual(120);
+      }
+      const names = slots.map((s) => slotEntry(view, s).name);
+      for (const name of w.names) expect(names).toContain(name);
+      for (const screen of ['board', 'fight', 'map']) expect(exists(`bg/${backgroundFor(view, screen)}.jpg`)).toBe(true);
+      expect(uiFor(view, 'tile')).toBe(`tile_${w.id}`);
+      expect(exists(`ui/tile_${w.id}.png`)).toBe(true);
+      expect(exists(`anim/${w.giant}_glow.png`)).toBe(true);
+      expect(monsterDef(w.giant)!.anchors.actions.roar!.launch).toHaveLength(4);
+      expect(eruptionStyle(w.giant)).toBe(w.style);
+      for (const action of ['idle', 'stomp', 'roar'] as const) for (let n = 0; n < 4; n++) expect(megaPoints(w.giant, action, n)!.crown.y).toBeLessThan(megaPoints(w.giant, action, n)!.eye.y);
+      const looks = [w.id, ...w.mixes.map(([, k]) => k), 'nothing'].map((k) => JSON.stringify(projectileStyle(k)));
+      expect(new Set(looks).size).toBe(5);
+    });
+    it('loads its own giant and the babies of the worlds before', () => {
+      const art = worldArt(w.n);
+      expect(art.giants).toEqual([w.giant]);
+      expect(art.babies).toEqual(FROM_EARLIER.slice(1, w.n - 1));
+    });
+  });
+}
+
+describe('from Crystal Cave to the volcano', () => {
+  const cave: SaveData = { ...defaultSave(), world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 60, found: ['thumpadon:10', 'thumpadon_frost:10', 'thumpadon_crystal:10'], board: createBoard(5, 5) };
+  const jungle = bigHatch(cave, data)!;
+  const volcano = bigHatch({ ...jungle, fightLevel: 60, found: [...jungle.found, 'thumpadon_moon:10'] }, data)!;
+  it('each egg brings its baby, the save keeps them, and the last world has no egg', () => {
+    expect(jungle).toMatchObject({ world: 4, buddies: FROM_EARLIER.slice(0, 3) });
+    expect(volcano).toMatchObject({ world: 5, buddies: FROM_EARLIER, fightLevel: 1 });
+    expect(migrateSave(JSON.parse(JSON.stringify(volcano)))).toEqual(volcano);
+    expect(eggReady({ ...volcano, fightLevel: 99, found: [...volcano.found, 'thumpadon_dino:10'] }, data)).toBe(false);
+  });
+  it('Baby Gemadon digs up a quarter more coins, Baby Lunadon a lucky egg from a boss', () => {
+    expect([extraCoins(cave, data, 100), extraCoins(jungle, data, 100), extraCoins(volcano, data, 10)]).toEqual([0, 25, 3]);
+    expect([bossEggs(jungle, true), bossEggs(volcano, true), bossEggs(volcano, false)]).toEqual([0, 1, 0]);
+  });
+  it('four babies stand apart, two keep their old places', () => {
+    expect([buddySpot(0, 2), buddySpot(1, 2)]).toEqual([{ x: -0, y: -0, h: 150 }, { x: -105, y: -0, h: 150 }]);
+    const spots = [0, 1, 2, 3].map((i) => buddySpot(i, 4));
+    for (const a of spots) for (const b of spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
+  });
+});

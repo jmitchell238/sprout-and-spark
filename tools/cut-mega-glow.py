@@ -179,6 +179,8 @@ TESTS = {
     'thumpadon_prism': lambda h, s, v: (s > 0.42) & (v > 0.5),
     'thumpadon_frost': lambda h, s, v: between(h, 165, 206) & (s > 0.22) & (v > 0.68),
     'thumpadon_crystal': lambda h, s, v: between(h, 250, 322) & (s > 0.45) & (v > 0.5),
+    'thumpadon_moon': lambda h, s, v: between(h, 36, 64) & (s > 0.28) & (v > 0.78),
+    'thumpadon_dino': lambda h, s, v: between(h, 6, 54) & (s > 0.72) & (v > 0.72),
 }
 
 
@@ -209,20 +211,36 @@ FROST = {  # the whole row of ice down the back, and the ball on the tail tip: o
 }
 
 
-def everywhere(n):
-    """The whole frame (384 x 294): Gemadon's crystals are the only strong purple and pink on him, but for his eye (EYES)."""
-    x, y = (n % 2) * 384 * 2, (n // 2) * 294 * 2
-    return [[(x, y), (x + 768, y), (x + 768, y + 588), (x, y + 588)]]
+def everywhere(n, fw=384, fh=294):
+    """The whole frame: Gemadon's crystals are the only strong purple and pink on him, but for his eye (EYES)."""
+    w, h = fw * 2, fh * 2
+    x, y = (n % 2) * w, (n // 2) * h
+    return [[(x, y), (x + w, y), (x + w, y + h), (x, y + h)]]
 
 
 CRYSTAL = {action: [everywhere(n) for n in range(4)] for action in ACTIONS}
+# Lunadon's gold and Volcadon's lava, the same way.
+MOON = {action: [everywhere(n, 370, 288) for n in range(4)] for action in ACTIONS}
+DINO = {action: [everywhere(n, 362, 271) for n in range(4)] for action in ACTIONS}
 # His eye in every frame, in the frame's own pixels: never part of the glow.
-EYES = {'thumpadon_crystal': {
+EYES = {
+    'thumpadon_crystal': {
     'idle': [(238, 52), (221, 45), (223, 41), (237, 52)],
     'stomp': [(224, 35), (149, 16), (259, 125), (235, 48)],
     'roar': [(291, 140), (288, 151), (298, 96), (268, 122)],
-}}
-REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL}
+    },
+    'thumpadon_moon': {
+        'idle': [(223, 39), (215, 31), (216, 25), (227, 46)],
+        'stomp': [(212, 35), (144, 27), (273, 142), (222, 35)],
+        'roar': [(277, 162), (243, 47), (291, 83), (234, 67)],
+    },
+    'thumpadon_dino': {
+        'idle': [(227, 29), (219, 23), (211, 19), (223, 37)],
+        'stomp': [(196, 25), (171, 26), (267, 128), (220, 25)],
+        'roar': [(269, 150), (257, 133), (271, 90), (252, 112)],
+    },
+}
+REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL, 'thumpadon_moon': MOON, 'thumpadon_dino': DINO}
 # How strong the faint parts are (Tidal's fin edge, Mist's wisps).
 FAINT = {'thumpadon_tidal': 0.55, 'thumpadon_mist': 0.3}
 

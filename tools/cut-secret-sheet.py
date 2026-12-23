@@ -24,9 +24,9 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino']
 # Sheets whose file in art/gen is not named <id>_anim.png.
-SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim'}
+SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim'}
 
 
 def source(monster):
@@ -80,6 +80,16 @@ MOUTHS = {
         'stomp': [(58, -236), (-14, -262), (95, -142), (69, -224)],
         'roar': [(124, -122), (124, -115), (118, -164), (103, -145)],
     },
+    'thumpadon_moon': {
+        'idle': [(64, -227), (56, -237), (55, -243), (66, -218)],
+        'stomp': [(49, -230), (-17, -247), (110, -121), (61, -231)],
+        'roar': [(112, -100), (81, -220), (128, -169), (73, -198)],
+    },
+    'thumpadon_dino': {
+        'idle': [(72, -223), (64, -234), (56, -238), (69, -217)],
+        'stomp': [(42, -229), (17, -236), (108, -118), (65, -230)],
+        'roar': [(110, -92), (104, -114), (108, -148), (96, -140)],
+    },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],
         'stomp': [(56, -196), (-22, -224), (74, -114), (58, -192)],
@@ -101,6 +111,24 @@ PAINTED_BLASTS = {
         'blue': 140,
     }],
 }
+
+
+# A stray pink patch painted on a pale belly: (box in source pixels), recoloured to the belly's cream.
+PINK_SPOTS = {'thumpadon_dino': (840, 524, 878, 575)}
+
+
+def mend_pink(rgba, monster):
+    if monster not in PINK_SPOTS:
+        return rgba
+    x0, y0, x1, y1 = PINK_SPOTS[monster]
+    arr = np.array(rgba)
+    part = arr[y0:y1, x0:x1].astype(float)
+    r, g = part[..., 0], part[..., 1]
+    pink = (r > 105) & (g < r * 0.76) & (part[..., 3] > 128)
+    shade = (0.45 * r + 0.55 * 190)[..., None] * np.array([1, 0.84, 0.58])
+    part[..., :3] = np.where(pink[..., None], shade, part[..., :3])
+    arr[y0:y1, x0:x1] = np.clip(part, 0, 255).round().astype('uint8')
+    return Image.fromarray(arr, 'RGBA')
 
 
 def remove_blasts(rgba, monster):
@@ -158,7 +186,7 @@ def soles(alpha, labels, main):
 
 def cut(monster):
     path = source(monster)
-    rgba = remove_blasts(load(path), monster)
+    rgba = mend_pink(remove_blasts(load(path), monster), monster)
     arr = np.asarray(rgba)
     alpha = arr[..., 3]
     cell_w, cell_h = arr.shape[1] / COLS, arr.shape[0] / len(ACTIONS)

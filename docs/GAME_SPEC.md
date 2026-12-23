@@ -243,6 +243,13 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Baby Frostadon** comes along by the nest. When no two creatures on the board match, the next plain egg is the partner of one of them (`bringsMatch`).
 - Art: painted on green instead of magenta (purple creatures), cut by the same tools (`key_green` in `tools/_cutlib.py`).
 
+## Moonlight Jungle, world 4, and Dino Volcano, world 5 (0.0.057)
+
+- **Moonlight Jungle:** fire, water, earth, moon (in air's place). Wheel: water > fire > earth > moon > water. Creatures: Moonseed, Glimbug, Hopper, Bushy, Hoot, Snuffle, Stripes, Shadowpaw, Silverback, Moon Tiger. Mixes: moon + fire = Lantern, + water = Mooncroc, + earth = Mushroom. Giants: **Lunadon** (`thumpadon_moon`: crowned Moon Tiger + crowned Mooncroc) first, then Thumpadon, Grove and Prism.
+- **Dino Volcano:** fire, dino (in water's place), earth, air. Wheel: dino > fire > earth > air > dino. Creatures: Pip, Zip, Bonk, Frilly, Toot, Tank, Spike, Dash, Longneck, King Rex. Mixes: dino + fire = Spino, + earth = Fossil, + air = Ptero. Giants: **Volcadon** (`thumpadon_dino`: crowned King Rex + crowned Spino) first, then Thumpadon, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- **Babies:** Baby Gemadon adds a quarter (`buddyCoins` in `data/hatch.json`) to the coins of every win. Baby Lunadon turns a beaten boss into a lucky egg. From three babies on they are smaller and stand in rows.
+- **Numbers** (starters): each world is twice as strong as the one before, creatures and enemies alike; eggs, first board and enemy curve are Snowy Peaks'. 48 simulated players per world, now with the babies' powers: the first giant after about 14 minutes of nonstop tapping (at most 20), the end of the world after about 34, about 6% of fights lost, nobody stuck. The older numbers for Snowy Peaks and Crystal Cave left the babies out. With Baby Thumpadon, 15 of 48 get stuck for an hour in Snowy Peaks (open question).
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

@@ -16,7 +16,7 @@ the enclosed white middle is flooded out too (seeded at the piece centre).
   ui_tile_snow.png -> tile_snow.png  (Snowy Peaks board cell, painted on magenta; same size as tile.png)
 Run: python tools/cut-ui-art.py  (everything), or with `fight` for only the swords and the fast-forward button, or with
 `crown` for only the crown, or `gift` for only the daily gift,
-or `snow` or `crystal` for only that world's backgrounds and tile.
+or `snow`, `crystal`, `moon` or `dino` for only that world's backgrounds and tile.
 """
 import os
 import sys
@@ -148,6 +148,10 @@ def main():
     if 'crystal' in sys.argv[1:]:
         world('crystal', key_green)
         return
+    for tag in ('moon', 'dino'):
+        if tag in sys.argv[1:]:
+            world(tag, key_magenta)
+            return
     if 'crown' in sys.argv[1:]:
         crown()
         return
@@ -179,7 +183,7 @@ def main():
         save(trim(key(bars.crop((0, y0 - 4, bars.width, y1 + 4)))), name, 1600)
 
     background('bg_board2.png', 'board.jpg')
-    snow()
+    world('snow', key_magenta)
 
     fight = Image.open(os.path.join(GEN, 'ui_fight.png'))
     cols = runs((np.asarray(key(fight).getchannel('A')) > 30).any(axis=0))

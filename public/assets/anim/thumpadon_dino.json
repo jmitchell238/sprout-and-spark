@@ -1,0 +1,258 @@
+{
+  "frames": {
+    "idle_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "idle_1": {
+      "frame": {
+        "x": 362,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "idle_2": {
+      "frame": {
+        "x": 724,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "idle_3": {
+      "frame": {
+        "x": 1086,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "stomp_0": {
+      "frame": {
+        "x": 0,
+        "y": 271,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "stomp_1": {
+      "frame": {
+        "x": 362,
+        "y": 271,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "stomp_2": {
+      "frame": {
+        "x": 724,
+        "y": 271,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "stomp_3": {
+      "frame": {
+        "x": 1086,
+        "y": 271,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "roar_0": {
+      "frame": {
+        "x": 0,
+        "y": 542,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "roar_1": {
+      "frame": {
+        "x": 362,
+        "y": 542,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "roar_2": {
+      "frame": {
+        "x": 724,
+        "y": 542,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    },
+    "roar_3": {
+      "frame": {
+        "x": 1086,
+        "y": 542,
+        "w": 362,
+        "h": 271
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 362,
+        "h": 271
+      },
+      "sourceSize": {
+        "w": 362,
+        "h": 271
+      }
+    }
+  },
+  "meta": {
+    "app": "sprout-and-spark",
+    "image": "thumpadon_dino.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1448,
+      "h": 813
+    },
+    "scale": "1",
+    "origin": {
+      "x": 0.5,
+      "y": 0.9742
+    }
+  }
+}

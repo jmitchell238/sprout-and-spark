@@ -8,6 +8,13 @@ export const RAINBOW_H = 320;
 /** A baby giant's height beside the nest, before the nest's own scale. */
 export const BUDDY_H = 150;
 
+/** Where baby giant `i` of `n` stands beside the nest: two side by side, more of them smaller and in rows behind (clear of the board). */
+export function buddySpot(i: number, n: number): { x: number; y: number; h: number } {
+  const [h, step] = n > 2 ? [96, 64] : [BUDDY_H, BUDDY_H * 0.7];
+  const row = Math.floor(i / 2);
+  return { x: -(i % 2) * step - (row % 2) * 22, y: -row * 64, h };
+}
+
 /** RAINBOW_H tall around (0, 0); drawn in code when there is no art. */
 export function makeRainbowEgg(scene: Phaser.Scene): Phaser.GameObjects.GameObject {
   const image = makeUiImage(scene, 'egg_rainbow', RAINBOW_W, RAINBOW_H);

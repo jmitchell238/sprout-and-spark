@@ -55,6 +55,28 @@ export function makeProjectile(scene: Phaser.Scene, style: ProjectileStyle, d: n
       for (const side of [-1, 1]) g.fillStyle(style.accent).fillTriangle(-r * 0.6, side * r * 0.45, -r * 1.7, side * r * 0.75, -r * 0.9, side * r * 0.2);
       break;
     }
+    case 'moon': {
+      spin = 5;
+      // A crescent: round the outside, back along a smaller curve.
+      const arc = (rad: number, dx: number, from: number, to: number): Phaser.Math.Vector2[] =>
+        Array.from({ length: 17 }, (_, i) => from + ((to - from) * i) / 16).map((a) => new Phaser.Math.Vector2(dx + Math.cos(a) * rad, Math.sin(a) * rad));
+      const crescent = [...arc(r * 1.1, 0, 0.75, Math.PI * 2 - 0.75), ...arc(r * 0.86, r * 0.42, Math.PI * 2 - 1.05, 1.05)];
+      g.fillStyle(style.color).fillPoints(crescent, true);
+      g.lineStyle(Math.max(3, r * 0.1), style.edge ?? 0x0277bd).strokePoints(crescent, true);
+      g.fillStyle(style.accent).fillCircle(-r * 0.75, -r * 0.2, r * 0.13).fillCircle(-r * 0.62, r * 0.3, r * 0.09);
+      break;
+    }
+    case 'bone': {
+      spin = 7;
+      const knobs = [[-0.95, -0.28], [-0.95, 0.28], [0.95, -0.28], [0.95, 0.28]] as const;
+      const line = Math.max(3, r * 0.1);
+      // The outline first, a little bigger, then the bone.
+      for (const [tint, grow] of [[style.edge ?? 0x0277bd, line], [style.color, 0]] as const) {
+        g.fillStyle(tint).fillRect(-r * 0.95, -r * 0.22 - grow, r * 1.9, r * 0.44 + grow * 2);
+        for (const [x, y] of knobs) g.fillCircle(x * r, y * r, r * 0.34 + grow);
+      }
+      break;
+    }
     case 'snowball':
       spin = 5;
       g.fillStyle(style.color).fillCircle(0, 0, r * 0.95);

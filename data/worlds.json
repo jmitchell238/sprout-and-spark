@@ -48,6 +48,38 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "moon",
+      "name": "Moonlight Jungle",
+      "elements": ["fire", "water", "earth", "moon"],
+      "beats": { "earth": "moon" },
+      "unlockGiant": "thumpadon_moon",
+      "backgrounds": { "board": "board_moon", "fight": "fight_moon", "map": "map_moon" },
+      "ui": { "tile": "tile_moon" },
+      "backing": "#1f4a4d",
+      "strength": 8,
+      "enemies": 8,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
+    },
+    {
+      "id": "dino",
+      "name": "Dino Volcano",
+      "elements": ["fire", "dino", "earth", "air"],
+      "beats": { "air": "dino" },
+      "unlockGiant": "thumpadon_dino",
+      "backgrounds": { "board": "board_dino", "fight": "fight_dino", "map": "map_dino" },
+      "ui": { "tile": "tile_dino" },
+      "backing": "#5a3a2a",
+      "strength": 16,
+      "enemies": 16,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

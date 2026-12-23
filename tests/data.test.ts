@@ -134,7 +134,7 @@ describe('crossCheck catches mistakes', () => {
 describe('the journal texts', () => {
   it('have an entry for every creature picture', () => {
     // 70 for the Meadow, 23 new ones for Snowy Peaks (Frostadon too).
-    expect(Object.keys(data.journal.entries)).toHaveLength(116);
+    expect(Object.keys(data.journal.entries)).toHaveLength(162);
     expect(data.journal.entries.thumpadon_prism!.name).toBe('Prism');
   });
   it('a missing entry', () => {

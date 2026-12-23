@@ -11,6 +11,14 @@ import { makeBolt } from './projectiles';
 export const ERUPTION_MS = 620;
 
 /** `x`,`y` is the ground under the target; `size` is the fight's slot width. */
+/** The crystals that burst out of the ground: four tints (null: the giant's own colour) and the outline. */
+const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks', { tints: (number | null)[]; edge: number }> = {
+  crystals: { tints: [null, 0xab47bc, 0x29b6f6, 0xffca28], edge: 0xffffff },
+  gems: { tints: [null, 0xec6fd0, 0x7e57c2, 0xf3a6e6], edge: 0xffffff },
+  moons: { tints: [0xffd54f, 0xffecb3, 0xffc107, 0xfff8e1], edge: 0x3949ab },
+  lavarocks: { tints: [0x37322f, 0x4a423d, 0xff7043, 0x2b2624], edge: 0xff9800 },
+};
+
 export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, style: EruptionStyle, color: number, x: number, y: number, size: number, lifeMs = ERUPTION_MS): void {
   const s = size;
   const root = scene.add.container(x, y);
@@ -89,16 +97,17 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
       for (let i = 0; i < 8; i++) toss(scene.add.star(0, -s * 0.7, 6, s * 0.025, s * 0.08, i % 2 ? 0xffffff : 0xb2ebf2), Math.cos((i / 8) * Math.PI * 2) * s * 0.6, Math.sin((i / 8) * Math.PI * 2) * s * 0.45);
       break;
     case 'gems':
+    case 'moons':
+    case 'lavarocks':
     case 'crystals': {
-      // Prism's come up in many colours, Gemadon's all purple and pink.
-      const tints = style === 'gems' ? [color, 0xec6fd0, 0x7e57c2, 0xf3a6e6] : [color, 0xab47bc, 0x29b6f6, 0xffca28];
+      const { tints, edge } = SHARDS[style];
       for (const [dx, h, w, k] of [[-0.34, 0.6, 0.13, 1], [0.34, 0.65, 0.13, 2], [-0.17, 0.9, 0.15, 3], [0.17, 0.8, 0.15, 1], [0, 1.2, 0.19, 0]] as const) {
         const shard = [v(dx - w / 2, 0), v(dx * 1.5 - w / 2, -h * 0.72), v(dx * 1.7, -h), v(dx * 1.5 + w / 2, -h * 0.72), v(dx + w / 2, 0)].map((p) => p.scale(s));
-        g.fillStyle(tints[k]!).fillPoints(shard, true);
-        g.lineStyle(Math.max(2, s * 0.018), 0xffffff).strokePoints(shard, true);
-        g.lineStyle(Math.max(2, s * 0.014), 0xffffff, 0.8).lineBetween(dx * s, 0, dx * 1.7 * s, -h * s);
+        g.fillStyle(tints[k] ?? color).fillPoints(shard, true);
+        g.lineStyle(Math.max(2, s * 0.018), edge).strokePoints(shard, true);
+        g.lineStyle(Math.max(2, s * 0.014), edge, 0.8).lineBetween(dx * s, 0, dx * 1.7 * s, -h * s);
       }
-      for (let i = 0; i < 8; i++) toss(scene.add.star(0, -s * 0.7, 4, s * 0.02, s * 0.08, tints[i % 4]!), Math.cos((i / 8) * Math.PI * 2) * s * 0.6, Math.sin((i / 8) * Math.PI * 2) * s * 0.45);
+      for (let i = 0; i < 8; i++) toss(scene.add.star(0, -s * 0.7, 4, s * 0.02, s * 0.08, tints[i % 4] ?? color), Math.cos((i / 8) * Math.PI * 2) * s * 0.6, Math.sin((i / 8) * Math.PI * 2) * s * 0.45);
       break;
     }
   }

@@ -26,6 +26,16 @@ export function bringsMatch(save: SaveData): boolean {
   return save.buddies.includes('thumpadon_frost');
 }
 
+/** Baby Gemadon's power: he digs up a few extra coins after every win. */
+export function extraCoins(save: SaveData, data: GameData, earned: number): number {
+  return save.buddies.includes('thumpadon_crystal') ? Math.round(earned * data.hatch.buddyCoins) : 0;
+}
+
+/** Baby Lunadon's power: a beaten boss leaves a lucky egg for the next egg tap. */
+export function bossEggs(save: SaveData, boss: boolean): number {
+  return boss && save.buddies.includes('thumpadon_moon') ? 1 : 0;
+}
+
 /**
  * The save after the Big Hatch, or null when the egg is not there. Everything he found, his giants' Mega levels, stars and
  * lucky eggs stay; the board, levels, coins and fights start again in the next world.

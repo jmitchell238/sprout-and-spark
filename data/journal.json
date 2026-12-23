@@ -433,6 +433,182 @@
       "name": "Moth King",
       "text": "His giant wings shine pink, blue and gold. One flap makes a sparkly wind!"
     },
+    "moon_1": {
+      "name": "Moonseed",
+      "text": "A little fruit that glows like the moon. When she giggles, her leaf wiggles!"
+    },
+    "moon_2": {
+      "name": "Glimbug",
+      "text": "His tail is a tiny lamp. Blink, blink! He helps everybody find the way home."
+    },
+    "moon_3": {
+      "name": "Hopper",
+      "text": "A blue frog with golden spots. Boing, boing, boing! She can jump over a log."
+    },
+    "moon_4": {
+      "name": "Bushy",
+      "text": "He has the biggest eyes in the jungle. He sleeps all day and plays all night!"
+    },
+    "moon_5": {
+      "name": "Hoot",
+      "text": "Hoo, hoo! This wise owl has a little moon on her head. She loves bedtime stories."
+    },
+    "moon_6": {
+      "name": "Snuffle",
+      "text": "He sniffs and snuffles with his long nose. Stars twinkle on his back!"
+    },
+    "moon_7": {
+      "name": "Stripes",
+      "text": "She wears stripy socks on all four legs. She is a little shy, so wave softly."
+    },
+    "moon_8": {
+      "name": "Shadowpaw",
+      "text": "A big blue cat with moons on her fur. She walks so quietly. Shhh!"
+    },
+    "moon_9": {
+      "name": "Silverback",
+      "text": "He is very strong and very gentle. He gives the best hugs in the whole jungle!"
+    },
+    "moon_10": {
+      "name": "Moon Tiger",
+      "text": "The king of the night! He carries a golden moon on his back and guards the jungle."
+    },
+    "lantern_s1": {
+      "name": "Little Lantern",
+      "text": "Moon and fire made a new friend! He glows warm and bright all night long."
+    },
+    "lantern_s2": {
+      "name": "Flicker Panda",
+      "text": "A baby red panda with a fire tail. He chases it round and round!"
+    },
+    "lantern_s3": {
+      "name": "Blaze Panda",
+      "text": "His fluffy tail lights up the path. Follow him and you will never get lost."
+    },
+    "lantern_s4": {
+      "name": "Panda King",
+      "text": "He has five tails, all made of fire! When he dances, the night turns gold."
+    },
+    "mooncroc_s1": {
+      "name": "Moondrop",
+      "text": "A drop of water with a tiny moon for a hat. Drip, drop, hello!"
+    },
+    "mooncroc_s2": {
+      "name": "Snappy",
+      "text": "A baby crocodile with a big smile. Splish, splash! He loves bath time."
+    },
+    "mooncroc_s3": {
+      "name": "River Croc",
+      "text": "Golden moons shine on her blue skin. She floats down the river like a boat."
+    },
+    "mooncroc_s4": {
+      "name": "Croc King",
+      "text": "He wears a crown and white water flowers. He rules the river, and he is kind."
+    },
+    "mushroom_s1": {
+      "name": "Button",
+      "text": "A tiny mushroom with a spotty hat. He pops up after the rain. Pop!"
+    },
+    "mushroom_s2": {
+      "name": "Toadstep",
+      "text": "He grew two little legs and went for a walk. Tippy, tippy, tap!"
+    },
+    "mushroom_s3": {
+      "name": "Barkguard",
+      "text": "He is made of wood and moss. He keeps all the little animals safe."
+    },
+    "mushroom_s4": {
+      "name": "Forest King",
+      "text": "Mushrooms grow all over him, and birds nap in his big hat. He is as old as the jungle."
+    },
+    "dino_1": {
+      "name": "Pip",
+      "text": "Crack, crack, peek! He just popped out of his egg and already wants a snack."
+    },
+    "dino_2": {
+      "name": "Zip",
+      "text": "She is little, but she is the fastest runner in the valley. Zoom!"
+    },
+    "dino_3": {
+      "name": "Bonk",
+      "text": "His round head is very hard. Bonk! Oops. He is all right!"
+    },
+    "dino_4": {
+      "name": "Frilly",
+      "text": "She has a fan around her face like a flower. She likes to be tickled."
+    },
+    "dino_5": {
+      "name": "Toot",
+      "text": "He blows through the horn on his head. Toot, toot! Here comes the band!"
+    },
+    "dino_6": {
+      "name": "Tank",
+      "text": "Bumpy all over, with a big ball on his tail. Nothing can knock him down!"
+    },
+    "dino_7": {
+      "name": "Spike",
+      "text": "Her orange plates soak up the sunshine. She eats leaves all day long. Munch!"
+    },
+    "dino_8": {
+      "name": "Dash",
+      "text": "A clever dinosaur with bright feathers. He can solve any puzzle!"
+    },
+    "dino_9": {
+      "name": "Longneck",
+      "text": "She is so tall that she can say good morning to the clouds."
+    },
+    "dino_10": {
+      "name": "King Rex",
+      "text": "The king of the dinosaurs! He has a crown, a red cape and a very loud ROAR."
+    },
+    "spino_s1": {
+      "name": "Hot Rock",
+      "text": "Dino and fire made a new friend! He is toasty warm. Careful, hot feet!"
+    },
+    "spino_s2": {
+      "name": "Little Spino",
+      "text": "A baby dinosaur with a campfire on his back. Who has marshmallows?"
+    },
+    "spino_s3": {
+      "name": "Fire Spino",
+      "text": "The flames on her back grow tall when she is happy. She is happy a lot!"
+    },
+    "spino_s4": {
+      "name": "Spino King",
+      "text": "His giant sail of fire lights up the volcano. Even the lava says wow!"
+    },
+    "fossil_s1": {
+      "name": "Swirly",
+      "text": "A round stone with a very old shell inside. He slept for a million years!"
+    },
+    "fossil_s2": {
+      "name": "Pebblesaur",
+      "text": "A baby dinosaur made of stone. Moss grows on his head like hair!"
+    },
+    "fossil_s3": {
+      "name": "Rockhorn",
+      "text": "Three big horns and a mossy back. She can push a whole boulder. Heave!"
+    },
+    "fossil_s4": {
+      "name": "Fossil King",
+      "text": "He is older than the mountains. Ferns grow on his back, and he knows every story."
+    },
+    "ptero_s1": {
+      "name": "Fluffwing",
+      "text": "A fluffy blue ball with tiny wings. Flap, flap, flap! Almost flying!"
+    },
+    "ptero_s2": {
+      "name": "Flappy",
+      "text": "She can fly now! She is still learning how to land. Whoops!"
+    },
+    "ptero_s3": {
+      "name": "Skywing",
+      "text": "He glides over the volcano without one flap. Wheeee!"
+    },
+    "ptero_s4": {
+      "name": "Sky King",
+      "text": "There are clouds painted on his huge wings. When he flies by, it looks like the sky moved!"
+    },
     "thumpadon": {
       "name": "Thumpadon",
       "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"
@@ -460,6 +636,14 @@
     "thumpadon_crystal": {
       "name": "Gemadon",
       "text": "Big purple crystals grow down his back. When he stomps, the whole cave sparkles. ROAR!"
+    },
+    "thumpadon_moon": {
+      "name": "Lunadon",
+      "text": "Golden moons grow down his back. He stomps at night, and all the stars wake up. ROAR!"
+    },
+    "thumpadon_dino": {
+      "name": "Volcadon",
+      "text": "The biggest dinosaur of all! Hot lava glows in his black spikes. STOMP! The volcano goes BOOM!"
     },
     "thumpadon_prism": {
       "name": "Prism",
