@@ -64,12 +64,14 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
   // The data stores a level-1 hybrid power (1.5) next to a level-1 element power (1); the ratio is the factor.
   const hybrid = data.creatures.hybrids[0];
   const base = data.creatures.creatures.find((c) => c.level === 1)?.power ?? 1;
+  const here = data.worlds[data.world - 1]!;
   return {
     maxLevel: data.elements.maxLevel,
     mixes: data.mixes.mixes,
     champion: { powerMultiplier: data.board.champion.powerMultiplier },
     egg: {
       levelBelowBest: data.eggs.levelBelowBest,
+      ...(here.eggs ? { mix: here.eggs } : {}),
       minLevel: data.eggs.minLevel,
       luckyChance: data.eggs.luckyChance,
       luckyLevelBonus: data.eggs.luckyLevelBonus,
@@ -90,7 +92,7 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
       fightSeconds: data.fights.fightSeconds,
       endless: data.fights.endless,
       levels: data.fights.fights,
-      curve: data.curve,
+      curve: here.curve === 1 ? data.curve : { ...data.curve, points: data.curve.points.map(([level, power], i) => [level, i < 2 ? power : Math.round(power * here.curve)]) },
       enemyStrength: data.worlds[data.world - 1]!.enemies,
     },
   };

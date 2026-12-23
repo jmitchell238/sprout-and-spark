@@ -61,6 +61,18 @@ export interface SecretRules {
   bosses: { every: number; from: number; strength: number; coins: number };
 }
 
+/** Eggs that vary (data/worlds.json, `eggs`): high ones are rare. */
+export interface EggMix {
+  /** No plain egg hatches above this level (a lucky one is still a level better). */
+  topLevel: number;
+  /** Eggs come in this many levels, counted down from the best one. */
+  spread: number;
+  /** Each level is this many times as likely as the one below it. */
+  rarer: number;
+  /** Share of plain eggs that hatch as the partner of a creature on the board that has none. */
+  helper: number;
+}
+
 export interface Rules {
   maxLevel: number;
   mixes: MixRule[];
@@ -68,6 +80,8 @@ export interface Rules {
   champion: { powerMultiplier: number };
   egg: {
     levelBelowBest: number;
+    /** Missing: every egg hatches at the best level it can. */
+    mix?: EggMix;
     minLevel: number;
     luckyChance: number;
     luckyLevelBonus: number;
@@ -306,10 +320,37 @@ function pickElement(rules: Rules, rng: () => number): string {
   return list[list.length - 1]!.id;
 }
 
-/** Level an egg of this element hatches at: best minus the gap, at least the minimum, capped at the top level. */
+/** The best level an egg of this element hatches at: best minus the gap, at least the minimum, capped at the top level. */
 export function eggLevel(element: string, best: BestLevels, rules: Rules, lucky: boolean): number {
-  const base = Math.max(rules.egg.minLevel, (best[element] ?? 1) - rules.egg.levelBelowBest);
+  const base = Math.min(rules.egg.mix?.topLevel ?? rules.maxLevel, Math.max(rules.egg.minLevel, (best[element] ?? 1) - rules.egg.levelBelowBest));
   return Math.min(rules.maxLevel, base + (lucky ? rules.egg.luckyLevelBonus : 0));
+}
+
+/** The level one egg really gets: `eggLevel`, or with an egg mix a roll in which each higher level is rarer. Without a mix no rng is drawn. */
+function rollEggLevel(element: string, best: BestLevels, rules: Rules, lucky: boolean, rng: () => number): number {
+  const { mix } = rules.egg;
+  if (!mix) return eggLevel(element, best, rules, lucky);
+  const top = eggLevel(element, best, rules, false);
+  const low = Math.max(rules.egg.minLevel, top - mix.spread + 1);
+  const weights = Array.from({ length: top - low + 1 }, (_, i) => mix.rarer ** i);
+  let roll = rng() * weights.reduce((sum, w) => sum + w, 0);
+  let level = low;
+  for (const w of weights) {
+    roll -= w;
+    if (roll < 0 || level === top) break;
+    level++;
+  }
+  return Math.min(rules.maxLevel, level + (lucky ? rules.egg.luckyLevelBonus : 0));
+}
+
+/** The creatures on the board an egg could be the missing partner of. */
+function lonely(board: Board, best: BestLevels, rules: Rules): { kind: string; level: number }[] {
+  const hatches = new Set(rules.egg.elements.filter((e) => e.weight > 0).map((e) => e.id));
+  return board.cells.flatMap((c) => {
+    if (!c || c.champion || !hatches.has(c.kind) || c.level > eggLevel(c.kind, best, rules, false)) return [];
+    const same = board.cells.filter((o) => o && !o.champion && o.kind === c.kind && o.level === c.level).length;
+    return same % 2 === 1 ? [{ kind: c.kind, level: c.level }] : [];
+  });
 }
 
 /**
@@ -324,9 +365,13 @@ export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rul
   const kind = pickElement(rules, rng);
   let lucky = rng() < rules.egg.luckyChance;
   if (Math.floor(forceLucky) > 0) lucky = true;
-  const level = eggLevel(kind, best, rules, lucky);
-  cells[i] = lucky ? { kind, level, lucky: true } : { kind, level };
-  return { board: { ...board, cells }, events: [{ type: 'hatch', index: i, kind, level, lucky }] };
+  let egg = { kind, level: rollEggLevel(kind, best, rules, lucky, rng) };
+  if (rules.egg.mix && !lucky && rng() < rules.egg.mix.helper) {
+    const wanted = lonely(board, best, rules);
+    if (wanted.length > 0) egg = wanted[Math.floor(rng() * wanted.length)]!;
+  }
+  cells[i] = lucky ? { ...egg, lucky: true } : egg;
+  return { board: { ...board, cells }, events: [{ type: 'hatch', index: i, ...egg, lucky }] };
 }
 
 /**
@@ -337,7 +382,7 @@ export function giftLuckyEgg(board: Board, rng: () => number, best: BestLevels, 
   const index = board.cells.findIndex((c) => c === null);
   if (index < 0) return { board, events: [] };
   const kind = pickElement(rules, rng);
-  const level = eggLevel(kind, best, rules, true);
+  const level = rollEggLevel(kind, best, rules, true, rng);
   const cells = board.cells.slice();
   cells[index] = { kind, level, lucky: true };
   return { board: { ...board, cells }, events: [{ type: 'hatch', index, kind, level, lucky: true }] };

@@ -19,6 +19,10 @@ for (const world of data.worlds.map((_, i) => i + 1)) {
     it('has something new at least every 5 minutes', () => {
       expect(median(runs.map((r) => r.longestGap))).toBeLessThanOrEqual(5);
     });
+    it.runIf(world > 1)('the first giant takes a while, but nobody waits over 45 minutes for it', () => {
+      expect(minutes('giant')).toBeGreaterThanOrEqual(12);
+      expect(Math.max(...runs.map((r) => r.at.giant ?? Infinity))).toBeLessThanOrEqual(45);
+    });
     it('friends have wishes come true all along', () => {
       expect(median(runs.map((r) => r.requestsDone))).toBeGreaterThan(20);
     });

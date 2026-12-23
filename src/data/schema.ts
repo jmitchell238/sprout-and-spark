@@ -135,6 +135,17 @@ export const WorldsFileSchema = z.object({
         start: z.object({ cols: z.number().int().min(1), rows: z.number().int().min(1) }).nullable(),
         /** How far under his best the eggs hatch here, or null for data/eggs.json's. */
         levelBelowBest: z.number().int().min(0).nullable(),
+        /** Eggs that vary, high ones rare (see `EggMix` in src/sim/board.ts), or null: always the best level they can. */
+        eggs: z
+          .object({
+            topLevel: z.number().int().min(1),
+            spread: z.number().int().min(1),
+            rarer: z.number().positive().max(1),
+            helper: z.number().min(0).max(1),
+          })
+          .nullable(),
+        /** The strength curve (data/fightcurve.json) times this here, after its first two points. */
+        curve: z.number().positive().finite(),
       }),
     )
     .min(1),

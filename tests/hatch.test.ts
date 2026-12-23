@@ -51,7 +51,8 @@ describe('the Big Hatch', () => {
     const [meadow, snow] = [rulesFromData(data), rulesFromData(data, 2)];
     expect(pieceFightPower({ kind: 'water', level: 5 }, snow)).toBe(2 * pieceFightPower({ kind: 'water', level: 5 }, meadow));
     expect(pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, snow)).toBe(2 * pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, meadow));
-    expect(enemyStrength(35, snow)).toBeCloseTo(2 * enemyStrength(35, meadow));
+    // Twice the Meadow's, on a curve half as high (easier enemies to go with the lower eggs).
+    expect(enemyStrength(35, snow) / enemyStrength(35, meadow)).toBeCloseTo(1);
     expect(enemyStrength(5, snow)).toBeCloseTo(1.25 * enemyStrength(5, meadow));
     expect(eggLevel('water', { water: 6 }, snow, false)).toBe(5);
     expect(eggLevel('water', { water: 6 }, meadow, false)).toBe(4);

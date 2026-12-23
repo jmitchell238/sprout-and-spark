@@ -165,6 +165,43 @@ describe('eggs', () => {
   });
 });
 
+describe('eggs that vary', () => {
+  const mixed = (helper: number): Rules => ({ ...rules, maxLevel: 10, egg: { ...rules.egg, luckyChance: 0, mix: { topLevel: 6, spread: 3, rarer: 0.5, helper } } });
+  const best = { fire: 10, water: 10, earth: 10, air: 10 };
+  const empty = make([['.', '.', '.']]);
+  const share = (b: Board, r: Rules, force = 0): Record<number, number> => {
+    const rng = mulberry32(5);
+    const n: Record<number, number> = {};
+    for (let i = 0; i < 4000; i++) {
+      const e = spawnEggs(b, rng, best, r, force).events[0]!;
+      if (e.type === 'hatch') n[e.level] = (n[e.level] ?? 0) + 1 / 4000;
+    }
+    return n;
+  };
+  it('each level up is half as likely, and none is above the top', () => {
+    const n = share(empty, mixed(0));
+    expect(Object.keys(n)).toEqual(['4', '5', '6']);
+    expect(n[4]).toBeCloseTo(4 / 7, 1);
+    expect(n[5]).toBeCloseTo(2 / 7, 1);
+    expect(n[6]).toBeCloseTo(1 / 7, 1);
+  });
+  it('a lucky one is a level better, so 7 is the most', () => {
+    expect(Object.keys(share(empty, mixed(0), 1))).toEqual(['5', '6', '7']);
+    const gift = giftLuckyEgg(empty, mulberry32(3), best, mixed(0)).events[0]!;
+    expect(gift.type === 'hatch' && gift.level >= 5 && gift.level <= 7).toBe(true);
+  });
+  it('starts at level 1 for a new player', () => {
+    const e = spawnEggs(empty, mulberry32(1), {}, mixed(1)).events[0]!;
+    expect(e.type === 'hatch' && e.level).toBe(1);
+  });
+  it('a helper egg matches a creature without a partner, never one an egg cannot be', () => {
+    const e = spawnEggs(make([['fire:2', '.', 'fire:9']]), mulberry32(1), best, mixed(1)).events[0]!;
+    expect(e).toMatchObject({ type: 'hatch', kind: 'fire', level: 2 });
+    const pair = spawnEggs(make([['fire:2', '.', 'fire:2']]), mulberry32(1), best, mixed(1)).events[0]!;
+    expect(pair.type === 'hatch' && pair.level).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('forceLucky and giftLuckyEgg', () => {
   it('forceLucky 0 gives exactly the same result as before', () => {
     const b = createBoard(4, 3);

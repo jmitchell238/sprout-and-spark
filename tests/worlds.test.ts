@@ -80,7 +80,7 @@ describe('world 2 rules', () => {
     let board = createBoard(7, 7);
     for (let i = 0; i < 49; i++) board = spawnEggs(board, rng, { ice: 6 }, rules).board;
     expect(new Set(board.cells.map((c) => c!.kind))).toEqual(new Set(ICE));
-    expect(board.cells.filter((c) => c!.kind === 'ice').every((c) => c!.level >= 4)).toBe(true);
+    expect(board.cells.filter((c) => c!.kind === 'ice').every((c) => c!.level >= 3 && c!.level <= 6)).toBe(true);
     const a = spawnEggs(createBoard(4, 3), mulberry32(8), {}, rules).board.cells[0]!;
     const b = spawnEggs(createBoard(4, 3), mulberry32(8), {}, meadow).board.cells[0]!;
     expect(a.kind).toBe(b.kind === 'fire' ? 'ice' : b.kind);
@@ -93,7 +93,7 @@ describe('world 2 rules', () => {
       expect(got.enemies.map((e) => e.kind)).toEqual(want.enemies.map((e) => (e.kind === 'fire' ? 'ice' : e.kind)));
       // The same share each, for a team that has grown into this world.
       const sum = (t: typeof want): number => t.enemies.reduce((n, e) => n + e.power, 0);
-      expect(sum(got) / sum(want)).toBeCloseTo(1 + Math.min(1, level / 20));
+      expect(sum(got) / sum(want)).toBeCloseTo((1 + Math.min(1, level / 20)) * (level <= 5 ? 1 : 0.5), 1);
     }
   });
 
