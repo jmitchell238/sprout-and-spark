@@ -90,6 +90,17 @@ describe('from Snowy Peaks to Crystal Cave', () => {
     const pair = boardOf({ kind: 'crystal', level: 2 }, null, { kind: 'crystal', level: 2 });
     for (let seed = 1; seed <= 30; seed++) expect(next(pair, true, seed)).toBe(next(pair, false, seed));
   });
+  it('Snowy Peaks does that by itself, the Meadow does not', () => {
+    const egg = (world: number, seed: number): unknown => {
+      const r = rulesFromData(data, world);
+      const kind = r.egg.elements.find((e) => e.weight > 0)!.id;
+      const e = spawnEggs(boardOf({ kind, level: 2 }, null, { kind: 'mud', level: 5 }), mulberry32(seed), { [kind]: 6 }, r).events[0]!;
+      return e.type === 'hatch' && e.kind === kind && e.level === 2;
+    };
+    const always = (world: number): boolean => Array.from({ length: 30 }, (_, i) => egg(world, i + 1)).every(Boolean);
+    expect(always(2)).toBe(true);
+    expect(always(1)).toBe(false);
+  });
   it('an empty board, or one with nothing an egg can match, just gets an egg', () => {
     for (const b of [boardOf(null, null), boardOf({ kind: 'opal', level: 5 }, null)]) expect(next(b, true, 4)).toBe(next(b, false, 4));
   });

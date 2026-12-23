@@ -142,6 +142,7 @@ export const WorldsFileSchema = z.object({
             spread: z.number().int().min(1),
             rarer: z.number().positive().max(1),
             helper: z.number().min(0).max(1),
+            matches: z.boolean().optional(),
           })
           .nullable(),
         /** The strength curve (data/fightcurve.json) times this here, after its first two points. */

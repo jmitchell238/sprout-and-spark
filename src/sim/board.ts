@@ -71,6 +71,8 @@ export interface EggMix {
   rarer: number;
   /** Share of plain eggs that hatch as the partner of a creature on the board that has none. */
   helper: number;
+  /** True: with no two creatures alike on the board, the egg is always a partner (as with Baby Frostadon, see `spawnEggs`). */
+  matches?: boolean;
 }
 
 export interface Rules {
@@ -356,7 +358,8 @@ function lonely(board: Board, best: BestLevels, rules: Rules): { kind: string; l
 /**
  * One egg button press hatches ONE creature, in the first empty cell (row-major order). James, 2026-12-20: one tap, one
  * egg. A board with no empty cell comes back unchanged with no events. `forceLucky` (default 0): when above 0 the single
- * hatch is lucky (a saved gift egg). The lucky roll is still drawn, so the rng use does not change. `bringMatch`: with no
+ * hatch is lucky (a saved gift egg). The lucky roll is still drawn, so the rng use does not change. `bringMatch` (or the
+ * world's own `egg.mix.matches`): with no
  * two creatures alike on the board, the egg is the partner of one of them (when an egg can be that).
  */
 export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rules: Rules, forceLucky = 0, bringMatch = false): BoardResult {
@@ -367,8 +370,8 @@ export function spawnEggs(board: Board, rng: () => number, best: BestLevels, rul
   let lucky = rng() < rules.egg.luckyChance;
   if (Math.floor(forceLucky) > 0) lucky = true;
   let egg = { kind, level: rollEggLevel(kind, best, rules, lucky, rng) };
-  // Baby Frostadon only steps in when nothing on the board merges.
-  const stepsIn = bringMatch && !board.cells.some((_, j) => findMatch(board, j, rules) !== null);
+  // Baby Frostadon, or a world that helps by itself, only steps in when nothing on the board merges.
+  const stepsIn = (bringMatch || rules.egg.mix?.matches === true) && !board.cells.some((_, j) => findMatch(board, j, rules) !== null);
   if (stepsIn || (rules.egg.mix && !lucky && rng() < rules.egg.mix.helper)) {
     const wanted = lonely(board, best, rules);
     if (wanted.length > 0) egg = wanted[Math.floor(rng() * wanted.length)]!;

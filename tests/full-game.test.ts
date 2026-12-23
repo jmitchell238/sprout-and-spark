@@ -24,9 +24,9 @@ for (const world of data.worlds.map((_, i) => i + 1)) {
     it.runIf(world > 1)('the first giant takes a while', () => {
       expect(minutes('giant')).toBeGreaterThanOrEqual(12);
     });
-    // Snowy Peaks, measured 2026-12-23: with Baby Thumpadon's two eggs a tap, 15 of 48 fill the board with mixes and wait over
-    // an hour (this player never uses the full-board rescue). Baby Frostadon's matching eggs end that from Crystal Cave on.
-    (world === 2 ? it.fails : it.runIf(world > 2))('nobody waits over 45 minutes for the first giant', () => {
+    // Snowy Peaks helps with matching eggs by itself (`matches`, 0.0.058): without them 15 of 48 filled the board with mixes and
+    // waited over an hour, because of Baby Thumpadon's two eggs a tap. From Crystal Cave on Baby Frostadon does it.
+    it.runIf(world > 1)('nobody waits over 45 minutes for the first giant', () => {
       expect(Math.max(...runs.map((r) => r.at.giant ?? Infinity))).toBeLessThanOrEqual(45);
     });
     it('friends have wishes come true all along', () => {
