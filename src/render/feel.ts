@@ -282,6 +282,8 @@ export interface BoardLayout {
   gear: Rect;
   /** The daily gift (only shown when one is waiting): standing on free meadow right of the board (at least 150 tall). */
   gift: Rect;
+  /** Open ground at the bottom right, under the nest and the pot: the baby giants stand here. */
+  babies: Rect;
 }
 
 /**
@@ -525,6 +527,10 @@ function placeGift(worldW: number, pot: Rect, stall: Rect, gear: Rect, sword: Re
   return { x: right - size.w / 2, y: GIFT_TOP + size.h / 2, ...size };
 }
 
+/** The baby giants' feet stand at this height at the lowest, and their tails stay this far off the board's frame. */
+const BABY_FLOOR = 1180;
+const BABY_EDGE = 12;
+
 /** One friend: his picture bubble with him below it. */
 export const FRIEND_W = 170;
 export const FRIEND_H = 290;
@@ -579,6 +585,10 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
   const jar: Rect = { x: jarX, y: jarY, w: jarW, h: jarH };
   const shop: Rect = { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE / 2, w: SHOP_SIZE, h: SHOP_SIZE };
   const gear: Rect = { x: jarX, y: jarY - jarH / 2 - SHOP_GAP - SHOP_SIZE - GEAR_GAP - GEAR_SIZE / 2, w: GEAR_SIZE, h: GEAR_SIZE };
+  const babiesL = left + gridW + FRAME_PAD + BABY_EDGE;
+  const babiesR = Math.min(worldW - SIDE_EDGE, jarX + jarW / 2 + 60);
+  const babiesT = Math.max(nestBottom, jarY + jarH / 2) + 4;
+  const babies: Rect = { x: (babiesL + babiesR) / 2, y: (babiesT + BABY_FLOOR) / 2, w: babiesR - babiesL, h: BABY_FLOOR - babiesT };
   const tug = tugLayout(worldW);
   const framed: Rect = { x: left + gridW / 2, y: top + gridH / 2, w: gridW + 2 * FRAME_PAD, h: gridH + 2 * FRAME_PAD };
   const friendX = left - FRAME_PAD - FRIEND_GAP - FRIEND_W / 2;
@@ -601,6 +611,7 @@ export function boardLayout(worldW: number, cols: number, rows: number): BoardLa
     map: { x: MAP_X, y: MAP_Y, w: MAP_SIZE, h: MAP_SIZE },
     shop,
     gear,
+    babies,
     gift: placeGift(worldW, jar, shop, gear, sword, [framed, sword, egg, nest, jar, shop, gear, tug.shelf]),
   };
 }

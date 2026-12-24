@@ -42,7 +42,7 @@ import { bossEggs, bringsMatch, eggReady, extraCoins, hatchesTwo } from '../../s
 import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, requestReward, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
-import { buddySpot, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
+import { BUDDY_H, buddySpot, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
 import { wishPicture, wishRecipe } from '../friendModel';
 import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
@@ -315,8 +315,6 @@ export class BoardScene extends Phaser.Scene {
   private rainbowScaler!: Phaser.GameObjects.Container;
   /** His baby giants, sitting by the nest. */
   private buddies!: Phaser.GameObjects.Container;
-  /** Where the baby giants stand; every hop starts and ends here. */
-  private buddiesY = 0;
   private giftScaler!: Phaser.GameObjects.Container;
   /** The opening gift and a kept egg on its way to the nest: over the buttons, under a reveal. */
   private giftFx!: Phaser.GameObjects.Container;
@@ -548,8 +546,10 @@ export class BoardScene extends Phaser.Scene {
     this.rainbowEgg.removeInteractive();
     this.rainbowEgg.setSize(l.gift.w, l.gift.h);
     this.rainbowEgg.setInteractive({ useHandCursor: true });
-    this.buddiesY = l.egg.y + l.egg.h * 0.62;
-    this.buddies.setPosition(l.egg.x - l.egg.w * 0.26, this.buddiesY).setScale(l.eggScale);
+    (this.buddies.list as Phaser.GameObjects.Container[]).forEach((baby, i, all) => {
+      const { x, y, h } = buddySpot(i, all.length, l.babies);
+      baby.setPosition(x, y).setScale(h / BUDDY_H);
+    });
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
     this.eggButton.removeInteractive();
@@ -957,7 +957,7 @@ export class BoardScene extends Phaser.Scene {
     this.rainbowEgg = this.add.container(0, 0, [eggHopper]).setVisible(false);
     this.rainbowEgg.on('pointerdown', () => this.onRainbowEgg());
     animate(this, eggHopper, (ms) => eggHopper.setY(giftHop(ms)));
-    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind, i, all) => ({ ...buddySpot(i, all.length), kind })).sort((a, b) => a.y - b.y).map((s) => makeBuddy(this, this.data_.full, s.kind, s.h).setPosition(s.x, s.y)));
+    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind) => makeBuddy(this, this.data_.full, kind, BUDDY_H)));
   }
 
   /** The rainbow egg opens its own page; nothing changes in the game until he holds the egg there. */
@@ -1518,7 +1518,7 @@ export class BoardScene extends Phaser.Scene {
     this.coinIcon.setScale(1);
     this.setJarActive(false);
     this.eggButton.setAngle(0).setScale(1);
-    this.buddies.setY(this.buddiesY); // a hop may have been cut short
+    this.buddies.setY(0); // a hop may have been cut short
     this.reconcile();
   }
 
@@ -1548,8 +1548,8 @@ export class BoardScene extends Phaser.Scene {
       const second = spawnEggs(result.board, this.rng, this.best, this.rules, 0, match);
       result = { board: second.board, events: [...result.events, ...second.events] };
       this.tweens.killTweensOf(this.buddies);
-      this.buddies.setY(this.buddiesY);
-      this.tweens.add({ targets: this.buddies, y: this.buddiesY - 26, duration: 110, yoyo: true, ease: 'Quad.Out' });
+      this.buddies.setY(0); // every hop starts and ends on the ground
+      this.tweens.add({ targets: this.buddies, y: -26, duration: 110, yoyo: true, ease: 'Quad.Out' });
     }
     this.apply(result.board, result.events, null);
     this.updateEggButton();

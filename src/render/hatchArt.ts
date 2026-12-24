@@ -2,17 +2,18 @@
 import type Phaser from 'phaser';
 import type { FullContent } from '../data/schema';
 import { creatureTexture, makeUiImage } from './art';
+import type { Rect } from './feel';
 
 export const RAINBOW_W = 242;
 export const RAINBOW_H = 320;
-/** A baby giant's height beside the nest, before the nest's own scale. */
-export const BUDDY_H = 150;
+/** A baby giant's height on the board at the most. */
+export const BUDDY_H = 170;
 
-/** Where baby giant `i` of `n` stands beside the nest: two side by side, more of them smaller and in rows behind (clear of the board). */
-export function buddySpot(i: number, n: number): { x: number; y: number; h: number } {
-  const [h, step] = n > 2 ? [96, 64] : [BUDDY_H, BUDDY_H * 0.7];
-  const row = Math.floor(i / 2);
-  return { x: -(i % 2) * step - (row % 2) * 22, y: -row * 64, h };
+/** Where baby giant `i` of `n` stands: all in one row across `room` (the layout's `babies`), as big as fits. */
+export function buddySpot(i: number, n: number, room: Rect): { x: number; y: number; h: number } {
+  const h = Math.min(BUDDY_H, room.h, room.w / n);
+  const step = Math.min(room.w / n, h * 1.1);
+  return { x: room.x + (i - (n - 1) / 2) * step, y: room.y + room.h / 2, h };
 }
 
 /** RAINBOW_H tall around (0, 0); drawn in code when there is no art. */

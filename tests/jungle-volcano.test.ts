@@ -4,7 +4,7 @@ import { backgroundFor, uiFor, worldView } from '../src/data/worlds';
 import { monsterDef } from '../src/render/anim/monsterDefs';
 import { artKey } from '../src/render/artKey';
 import { bookPages } from '../src/render/book';
-import { eruptionStyle, projectileStyle } from '../src/render/feel';
+import { boardLayout, eruptionStyle, FRAME_PAD, projectileStyle } from '../src/render/feel';
 import { buddySpot } from '../src/render/hatchArt';
 import { slotEntry } from '../src/render/journal';
 import { megaPoints } from '../src/render/megaLook';
@@ -102,9 +102,19 @@ describe('from Crystal Cave to the volcano', () => {
     expect([extraCoins(cave, data, 100), extraCoins(jungle, data, 100), extraCoins(volcano, data, 10)]).toEqual([0, 25, 3]);
     expect([bossEggs(jungle, true), bossEggs(volcano, true), bossEggs(volcano, false)]).toEqual([0, 1, 0]);
   });
-  it('four babies stand apart, two keep their old places', () => {
-    expect([buddySpot(0, 2), buddySpot(1, 2)]).toEqual([{ x: -0, y: -0, h: 150 }, { x: -105, y: -0, h: 150 }]);
-    const spots = [0, 1, 2, 3].map((i) => buddySpot(i, 4));
-    for (const a of spots) for (const b of spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
+  it('the babies stand on the open ground at the bottom right, clear of the board, the nest and the pot', () => {
+    for (let w = 1600; w <= 2600; w += 20) {
+      for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
+        const l = boardLayout(w, cols, rows);
+        for (let n = 1; n <= 4; n++) {
+          const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
+          const at = `${w} ${cols}x${rows}, ${n}`;
+          expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);
+          expect(spots[0]!.x - spots[0]!.h / 2, at).toBeGreaterThanOrEqual(l.grid.left + l.grid.cell * cols + FRAME_PAD);
+          expect(spots[n - 1]!.x + spots[0]!.h / 2, at).toBeLessThanOrEqual(w);
+          for (const s of spots) expect(s.y - s.h, at).toBeGreaterThanOrEqual(Math.max(l.nest.y + l.nest.h / 2, l.jar.y + l.jar.h / 2));
+        }
+      }
+    }
   });
 });
