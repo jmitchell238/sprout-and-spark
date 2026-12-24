@@ -315,6 +315,8 @@ export class BoardScene extends Phaser.Scene {
   private rainbowScaler!: Phaser.GameObjects.Container;
   /** His baby giants, sitting by the nest. */
   private buddies!: Phaser.GameObjects.Container;
+  /** Where the baby giants stand; every hop starts and ends here. */
+  private buddiesY = 0;
   private giftScaler!: Phaser.GameObjects.Container;
   /** The opening gift and a kept egg on its way to the nest: over the buttons, under a reveal. */
   private giftFx!: Phaser.GameObjects.Container;
@@ -546,7 +548,8 @@ export class BoardScene extends Phaser.Scene {
     this.rainbowEgg.removeInteractive();
     this.rainbowEgg.setSize(l.gift.w, l.gift.h);
     this.rainbowEgg.setInteractive({ useHandCursor: true });
-    this.buddies.setPosition(l.egg.x - l.egg.w * 0.26, l.egg.y + l.egg.h * 0.62).setScale(l.eggScale);
+    this.buddiesY = l.egg.y + l.egg.h * 0.62;
+    this.buddies.setPosition(l.egg.x - l.egg.w * 0.26, this.buddiesY).setScale(l.eggScale);
     this.eggButton.setPosition(l.egg.x, l.egg.y);
     this.eggScaler.setScale(l.eggScale);
     this.eggButton.removeInteractive();
@@ -1515,6 +1518,7 @@ export class BoardScene extends Phaser.Scene {
     this.coinIcon.setScale(1);
     this.setJarActive(false);
     this.eggButton.setAngle(0).setScale(1);
+    this.buddies.setY(this.buddiesY); // a hop may have been cut short
     this.reconcile();
   }
 
@@ -1543,7 +1547,9 @@ export class BoardScene extends Phaser.Scene {
       // Baby Thumpadon stomps out a second egg when there is room.
       const second = spawnEggs(result.board, this.rng, this.best, this.rules, 0, match);
       result = { board: second.board, events: [...result.events, ...second.events] };
-      this.tweens.add({ targets: this.buddies, y: this.buddies.y - 26, duration: 110, yoyo: true, ease: 'Quad.Out' });
+      this.tweens.killTweensOf(this.buddies);
+      this.buddies.setY(this.buddiesY);
+      this.tweens.add({ targets: this.buddies, y: this.buddiesY - 26, duration: 110, yoyo: true, ease: 'Quad.Out' });
     }
     this.apply(result.board, result.events, null);
     this.updateEggButton();
