@@ -1104,6 +1104,7 @@ export class BoardScene extends Phaser.Scene {
     if (result === 'win') {
       const fought = this.saved.fightLevel;
       this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0, luckyEggs: this.saved.luckyEggs + bossEggs(this.saved, beaten.boss) };
+      this.updateGift(); // this win may bring the rainbow egg
       this.rules = afterLosses(this.rules, 0);
       this.tendFriends({ win: { fightLevel: fought, boss: beaten.boss } });
       const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
