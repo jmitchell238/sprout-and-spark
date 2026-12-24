@@ -12,11 +12,12 @@ export const ERUPTION_MS = 620;
 
 /** `x`,`y` is the ground under the target; `size` is the fight's slot width. */
 /** The crystals that burst out of the ground: four tints (null: the giant's own colour) and the outline. */
-const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks', { tints: (number | null)[]; edge: number }> = {
+const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks' | 'starshards', { tints: (number | null)[]; edge: number }> = {
   crystals: { tints: [null, 0xab47bc, 0x29b6f6, 0xffca28], edge: 0xffffff },
   gems: { tints: [null, 0xec6fd0, 0x7e57c2, 0xf3a6e6], edge: 0xffffff },
   moons: { tints: [0xffd54f, 0xffecb3, 0xffc107, 0xfff8e1], edge: 0x3949ab },
   lavarocks: { tints: [0x37322f, 0x4a423d, 0xff7043, 0x2b2624], edge: 0xff9800 },
+  starshards: { tints: [0x4dd0e1, 0xe0f7fa, 0x80deea, 0xffd54f], edge: 0x5e35b1 },
 };
 
 export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, style: EruptionStyle, color: number, x: number, y: number, size: number, lifeMs = ERUPTION_MS): void {
@@ -99,6 +100,7 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
     case 'gems':
     case 'moons':
     case 'lavarocks':
+    case 'starshards':
     case 'crystals': {
       const { tints, edge } = SHARDS[style];
       for (const [dx, h, w, k] of [[-0.34, 0.6, 0.13, 1], [0.34, 0.65, 0.13, 2], [-0.17, 0.9, 0.15, 3], [0.17, 0.8, 0.15, 1], [0, 1.2, 0.19, 0]] as const) {

@@ -33,6 +33,8 @@ export interface FightRules extends Rules {
   coins: CoinRules;
   shop: ShopRules;
   requests: RequestRules;
+  /** Extra lucky eggs for every finished wish, with Baby Volcadon (data/hatch.json). */
+  buddyWishEggs: number;
   /** The player's creatures fight this many times harder in this world. */
   playerStrength: number;
   powerPerLevel: number;
@@ -82,6 +84,7 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
     coins: { fightWin: data.coins.fightWin, bossMultiplier: data.coins.bossMultiplier, fightLoss: data.coins.fightLoss },
     shop: { creatureMultiplier: data.shop.creatureMultiplier },
     requests: data.requests,
+    buddyWishEggs: data.hatch.buddyWishEggs,
     grid: { start: data.board.start, growth: data.board.growth },
     playerStrength: data.worlds[data.world - 1]!.strength,
     powerPerLevel: data.elements.powerPerLevel,

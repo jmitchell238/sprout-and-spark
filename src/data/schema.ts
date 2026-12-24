@@ -164,7 +164,7 @@ export const FightCurveFileSchema = z.object({
 });
 
 /** The Big Hatch (data/hatch.json). */
-export const HatchFileSchema = z.object({ eggAbove: z.number().int().min(1), buddyCoins: z.number().min(0).max(2) });
+export const HatchFileSchema = z.object({ eggAbove: z.number().int().min(1), buddyCoins: z.number().min(0).max(2), buddyWishEggs: z.number().int().min(0).max(5) });
 
 /** Friends ask (data/requests.json): when the friends arrive, what they ask for and what they pay. */
 const tierReward = { winCoins: z.number().int().min(0), luckyEggs: z.number().int().min(0).max(10) };

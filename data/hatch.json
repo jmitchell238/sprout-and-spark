@@ -1,5 +1,6 @@
 {
-  "_note": "starter - James to approve. The Big Hatch: the rainbow egg appears once a world's own giant is found and a fight level above eggAbove is reached. Baby Gemadon adds buddyCoins of the coins to every win. What each world gives is in data/worlds.json.",
+  "_note": "starter - James to approve. The Big Hatch: the rainbow egg appears once a world's own giant is found and a fight level above eggAbove is reached. Baby Gemadon adds buddyCoins of the coins to every win, Baby Volcadon buddyWishEggs lucky eggs to every wish a friend gets. What each world gives is in data/worlds.json.",
   "eggAbove": 50,
-  "buddyCoins": 0.25
+  "buddyCoins": 0.25,
+  "buddyWishEggs": 1
 }

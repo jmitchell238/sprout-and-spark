@@ -20,11 +20,14 @@ OUT = os.path.join(ROOT, 'public', 'assets', 'creatures')
 SIZE = 256
 SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages', 'crystal_sheet', 'opal_stages', 'pearl_stages', 'glimmer_stages',
           'moon_sheet', 'lantern_stages', 'mooncroc_stages', 'mushroom_stages',
-          'dino_sheet', 'spino_stages', 'fossil_stages', 'ptero_stages']
+          'dino_sheet', 'spino_stages', 'fossil_stages', 'ptero_stages',
+          'star_sheet', 'comet_stages', 'jellystar_stages', 'pegastar_stages']
 # Painted on green instead of magenta (purple, pink and red creatures).
-GREEN = {'crystal', 'opal', 'pearl', 'glimmer', 'lantern', 'spino'}
+GREEN = {'crystal', 'opal', 'pearl', 'glimmer', 'lantern', 'spino', 'star', 'comet', 'jellystar', 'pegastar'}
 # Of those, the orange ones: green left inside them is turned orange.
-WARM = {'opal', 'lantern', 'spino'}
+WARM = {'opal', 'lantern', 'spino', 'comet'}
+# And the turquoise ones: turquoise inside them stays.
+KEEP = {'star'}
 
 
 def square(piece):
@@ -39,7 +42,7 @@ def cut(sheet):
     name, kind = sheet.rsplit('_', 1)
     grid = [[f'{name}_{r * 5 + c + 1}' for c in range(5)] for r in range(2)] if kind == 'sheet' else [[f'{name}_s{i}' for i in range(1, 5)]]
     source = Image.open(os.path.join(GEN, f'{sheet}.png'))
-    im = key_green(source, warm=name in WARM) if name in GREEN else key_magenta(source)
+    im = key_green(source, warm=name in WARM, keep=name in KEEP) if name in GREEN else key_magenta(source)
     alpha = np.asarray(im.getchannel('A'))
     labels, found = components(alpha, min_area=12)
     # The biggest pieces are the bodies; loose bits (snowflakes, a tail tip) go with the nearest body.

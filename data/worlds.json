@@ -80,6 +80,22 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "star",
+      "name": "Starry Sky",
+      "elements": ["fire", "water", "star", "air"],
+      "beats": { "fire": "star" },
+      "unlockGiant": "thumpadon_star",
+      "backgrounds": { "board": "board_star", "fight": "fight_star", "map": "map_star" },
+      "ui": { "tile": "tile_star" },
+      "backing": "#3a2f66",
+      "strength": 32,
+      "enemies": 32,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

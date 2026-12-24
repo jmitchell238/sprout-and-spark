@@ -95,9 +95,10 @@ def key_magenta(im):
     return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')
 
 
-def key_green(im, warm=False):
+def key_green(im, warm=False, keep=False):
     """A picture painted on pure green (or already see-through) as RGBA, for purple and pink creatures.
-    Green the painter left inside a creature: with `warm` (orange creatures) it is turned orange, else it is background."""
+    Green the painter left inside a creature: with `warm` (orange creatures) it is turned orange, with `keep`
+    (turquoise creatures) it stays, else it is background."""
     a = np.asarray(im.convert('RGBA')).astype(float).copy()
     if a[..., 3].min() < 20:
         return im.convert('RGBA')
@@ -112,11 +113,12 @@ def key_green(im, warm=False):
         top = np.maximum(r, g)
         for i, k in enumerate((0.85, 0.42, 0.12)):
             a[..., i] = a[..., i] * (1 - t) + top * k * t
-    else:
+    elif not keep:
         alpha = np.where((spill > 18) & ~back, 0, alpha)
     alpha[alpha < 0.15] = 0
     a[..., 1] -= np.where(back, spill, 0)
     rgb = np.where(back[..., None], a[..., :3] / np.maximum(alpha, 0.15)[..., None], a[..., :3])
     rgb = np.clip(rgb, 0, 255)
-    rgb[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
+    capped = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]))
+    rgb[..., 1] = np.where(back, capped, rgb[..., 1]) if keep else capped
     return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA')

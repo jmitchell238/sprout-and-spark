@@ -39,8 +39,8 @@ import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
 import { bossEggs, bringsMatch, eggReady, extraCoins, hatchesTwo } from '../../save/hatch';
-import { collectFriend, swapFriend, updateFriends } from '../../save/friends';
-import { isDone, requestReward, type Action } from '../../sim/requests';
+import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
+import { isDone, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
 import { BUDDY_H, buddySpot, makeBuddy, makeRainbowEgg, RAINBOW_H } from '../hatchArt';
 import { wishPicture, wishRecipe } from '../friendModel';
@@ -902,7 +902,7 @@ export class BoardScene extends Phaser.Scene {
       slot,
       wish: wishPicture(r, this.rules, this.secretUnlocked()),
       recipe: wishRecipe(r, this.best, this.rules),
-      reward: requestReward(slot, this.saved.fightLevel, this.rules),
+      reward: friendReward(this.saved, slot, this.rules),
       pop,
       onClose: () => {
         if (this.cardSlot === null) return;

@@ -59,6 +59,13 @@
       "color": "#aeea00",
       "shape": "circle",
       "beats": "fire"
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "color": "#7c4dff",
+      "shape": "diamond",
+      "beats": "air"
     }
   ]
 }

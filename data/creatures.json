@@ -720,6 +720,96 @@
       "power": 512,
       "color": "#aeea00",
       "shape": "circle"
+    },
+    {
+      "id": "star_1",
+      "name": "Twinkle",
+      "element": "star",
+      "level": 1,
+      "power": 1,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_2",
+      "name": "Blip",
+      "element": "star",
+      "level": 2,
+      "power": 2,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_3",
+      "name": "Astro",
+      "element": "star",
+      "level": 3,
+      "power": 4,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_4",
+      "name": "Starbun",
+      "element": "star",
+      "level": 4,
+      "power": 8,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_5",
+      "name": "Orbit",
+      "element": "star",
+      "level": 5,
+      "power": 16,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_6",
+      "name": "Planetoo",
+      "element": "star",
+      "level": 6,
+      "power": 32,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_7",
+      "name": "Starhorn",
+      "element": "star",
+      "level": 7,
+      "power": 64,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_8",
+      "name": "Nova",
+      "element": "star",
+      "level": 8,
+      "power": 128,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_9",
+      "name": "Big Bear",
+      "element": "star",
+      "level": 9,
+      "power": 256,
+      "color": "#7c4dff",
+      "shape": "diamond"
+    },
+    {
+      "id": "star_10",
+      "name": "Galaxy Dragon",
+      "element": "star",
+      "level": 10,
+      "power": 512,
+      "color": "#7c4dff",
+      "shape": "diamond"
     }
   ],
   "hybrids": [
@@ -955,6 +1045,45 @@
         "air"
       ],
       "color": "#64b5f6",
+      "shape": "star"
+    },
+    {
+      "id": "comet",
+      "name": "Comet",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "star",
+        "fire"
+      ],
+      "color": "#ff9100",
+      "shape": "star"
+    },
+    {
+      "id": "jellystar",
+      "name": "Jellystar",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "star",
+        "water"
+      ],
+      "color": "#3f7de8",
+      "shape": "star"
+    },
+    {
+      "id": "pegastar",
+      "name": "Pegastar",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "star",
+        "air"
+      ],
+      "color": "#c9b6f2",
       "shape": "star"
     }
   ]

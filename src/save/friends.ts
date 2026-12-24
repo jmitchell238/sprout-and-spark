@@ -52,6 +52,12 @@ export function updateFriends(save: SaveData, rng: () => number, rules: FightRul
   return { save: filled.slots === counted.requests ? counted : { ...counted, requests: filled.slots }, fresh: filled.fresh };
 }
 
+/** What a finished wish pays him; with Baby Volcadon there are extra lucky eggs. */
+export function friendReward(save: SaveData, slot: number, rules: FightRules): Reward {
+  const reward = requestReward(slot, save.fightLevel, rules);
+  return save.buddies.includes('thumpadon_dino') ? { ...reward, luckyEggs: reward.luckyEggs + rules.buddyWishEggs } : reward;
+}
+
 function replace(save: SaveData, slot: number, rng: () => number, rules: FightRules): RequestSlots {
   const out: RequestSlots = [...save.requests];
   out[slot] = makeRequest(slot, snapshot(save), rules, rng, avoidFor(save.requests), save.requests);
@@ -72,7 +78,7 @@ export function swapFriend(save: SaveData, slot: number, rng: () => number, rule
 export function collectFriend(save: SaveData, slot: number, rng: () => number, rules: FightRules): { save: SaveData; reward: Reward } | null {
   const r = save.requests[slot];
   if (!r || !isDone(r)) return null;
-  const reward = requestReward(slot, save.fightLevel, rules);
+  const reward = friendReward(save, slot, rules);
   const paid = { ...save, coins: save.coins + reward.coins, luckyEggs: save.luckyEggs + reward.luckyEggs, requestsDone: save.requestsDone + 1 };
   return { save: { ...paid, requests: replace(paid, slot, rng, rules) }, reward };
 }

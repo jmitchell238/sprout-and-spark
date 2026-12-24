@@ -609,6 +609,94 @@
       "name": "Sky King",
       "text": "There are clouds painted on his huge wings. When he flies by, it looks like the sky moved!"
     },
+    "star_1": {
+      "name": "Twinkle",
+      "text": "A tiny star that fell from the sky. She giggles and glows when you tickle her!"
+    },
+    "star_2": {
+      "name": "Blip",
+      "text": "Beep! Bloop! He came from far, far away. He waves hello with his starry feelers."
+    },
+    "star_3": {
+      "name": "Astro",
+      "text": "A little mouse in a space suit. 3, 2, 1, blast off! He is looking for the cheese moon."
+    },
+    "star_4": {
+      "name": "Starbun",
+      "text": "Her ears have stars on top. She can hop from one star to the next. Boing!"
+    },
+    "star_5": {
+      "name": "Orbit",
+      "text": "This puppy has his very own ring, like a planet. He spins it when he is happy. Woof!"
+    },
+    "star_6": {
+      "name": "Planetoo",
+      "text": "She carries a whole planet on her back. She walks slowly so nobody falls off."
+    },
+    "star_7": {
+      "name": "Starhorn",
+      "text": "His horns are made of stars. Can you count them all?"
+    },
+    "star_8": {
+      "name": "Nova",
+      "text": "A wolf as purple as the night. She runs so fast that stars fly out behind her. Awoo!"
+    },
+    "star_9": {
+      "name": "Big Bear",
+      "text": "There is a picture made of stars on his fur. He is big, strong and very cuddly."
+    },
+    "star_10": {
+      "name": "Galaxy Dragon",
+      "text": "The king of all the stars! When he opens his wings, the whole sky lights up."
+    },
+    "comet_s1": {
+      "name": "Fireball",
+      "text": "A little ball of fire with a big smile. Whoosh! There he goes!"
+    },
+    "comet_s2": {
+      "name": "Sparkpaw",
+      "text": "A baby cheetah with stars for spots. The tip of her tail is on fire, but it never hurts."
+    },
+    "comet_s3": {
+      "name": "Blazer",
+      "text": "Zoom! He runs across the sky and leaves a trail of fire."
+    },
+    "comet_s4": {
+      "name": "Comet King",
+      "text": "The fastest king in space! Make a wish when he runs by."
+    },
+    "jellystar_s1": {
+      "name": "Bloopy",
+      "text": "A happy bubble with a star inside. Do not pop him!"
+    },
+    "jellystar_s2": {
+      "name": "Jiggles",
+      "text": "A wobbly baby jellyfish. Wiggle, jiggle, wiggle!"
+    },
+    "jellystar_s3": {
+      "name": "Driftstar",
+      "text": "She floats between the stars and dances with her long, curly arms."
+    },
+    "jellystar_s4": {
+      "name": "Jelly King",
+      "text": "He has a star at the end of every arm. He can hug ten friends at once!"
+    },
+    "pegastar_s1": {
+      "name": "Puffy",
+      "text": "A little cloud with wings. He wants to be a horse when he grows up!"
+    },
+    "pegastar_s2": {
+      "name": "Starfoal",
+      "text": "A baby horse with tiny wings. She is learning to fly. Flap, flap!"
+    },
+    "pegastar_s3": {
+      "name": "Skydancer",
+      "text": "She gallops over the clouds and never touches the ground."
+    },
+    "pegastar_s4": {
+      "name": "Pegastar King",
+      "text": "His wings are as big as the night sky. Climb on, he will take you to the moon!"
+    },
     "thumpadon": {
       "name": "Thumpadon",
       "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"
@@ -644,6 +732,10 @@
     "thumpadon_dino": {
       "name": "Volcadon",
       "text": "The biggest dinosaur of all! Hot lava glows in his black spikes. STOMP! The volcano goes BOOM!"
+    },
+    "thumpadon_star": {
+      "name": "Cosmodon",
+      "text": "He came down from the stars! Bright star crystals grow on his back. STOMP! The whole sky shakes. ROAR!"
     },
     "thumpadon_prism": {
       "name": "Prism",

@@ -90,6 +90,21 @@
       "a": "dino",
       "b": "air",
       "result": "ptero"
+    },
+    {
+      "a": "star",
+      "b": "fire",
+      "result": "comet"
+    },
+    {
+      "a": "star",
+      "b": "water",
+      "result": "jellystar"
+    },
+    {
+      "a": "star",
+      "b": "air",
+      "result": "pegastar"
     }
   ]
 }

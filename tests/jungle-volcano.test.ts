@@ -9,6 +9,7 @@ import { buddySpot } from '../src/render/hatchArt';
 import { slotEntry } from '../src/render/journal';
 import { megaPoints } from '../src/render/megaLook';
 import { worldArt } from '../src/render/worldArt';
+import { collectFriend, friendReward } from '../src/save/friends';
 import { bigHatch, bossEggs, eggReady, extraCoins } from '../src/save/hatch';
 import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
 import { createBoard, dragMerge, secretResult, tapMerge, type Board, type Cell, type Piece } from '../src/sim/board';
@@ -20,7 +21,7 @@ const exists = (file: string): boolean => assets.includes(`../public/assets/${fi
 const data = loadGameData();
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
-const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon'];
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino'];
 
 const WORLDS = [
   {
@@ -36,6 +37,13 @@ const WORLDS = [
     mixes: [['fire', 'spino'], ['earth', 'fossil'], ['air', 'ptero']],
     others: ['thumpadon', 'thumpadon_storm'], later: ['air', 'lightning', 'thumpadon_storm'],
     names: ['Pip', 'King Rex', 'Spino King', 'Fossil King', 'Sky King', 'Volcadon'],
+  },
+  {
+    n: 6, id: 'star', giant: 'thumpadon_star', partner: 'comet', style: 'starshards',
+    beats: { water: 'fire', fire: 'star', star: 'air', air: 'water' },
+    mixes: [['fire', 'comet'], ['water', 'jellystar'], ['air', 'pegastar']],
+    others: ['thumpadon_tidal', 'thumpadon_storm'], later: ['water', 'rain_cloud', 'thumpadon_tidal'],
+    names: ['Twinkle', 'Galaxy Dragon', 'Comet King', 'Jelly King', 'Pegastar King', 'Cosmodon'],
   },
 ] as const;
 
@@ -88,25 +96,35 @@ for (const w of WORLDS) {
   });
 }
 
-describe('from Crystal Cave to the volcano', () => {
+describe('from Crystal Cave to the stars', () => {
   const cave: SaveData = { ...defaultSave(), world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 60, found: ['thumpadon:10', 'thumpadon_frost:10', 'thumpadon_crystal:10'], board: createBoard(5, 5) };
   const jungle = bigHatch(cave, data)!;
   const volcano = bigHatch({ ...jungle, fightLevel: 60, found: [...jungle.found, 'thumpadon_moon:10'] }, data)!;
+  const stars = bigHatch({ ...volcano, fightLevel: 60, found: [...volcano.found, 'thumpadon_dino:10'] }, data)!;
   it('each egg brings its baby, the save keeps them, and the last world has no egg', () => {
     expect(jungle).toMatchObject({ world: 4, buddies: FROM_EARLIER.slice(0, 3) });
-    expect(volcano).toMatchObject({ world: 5, buddies: FROM_EARLIER, fightLevel: 1 });
-    expect(migrateSave(JSON.parse(JSON.stringify(volcano)))).toEqual(volcano);
-    expect(eggReady({ ...volcano, fightLevel: 99, found: [...volcano.found, 'thumpadon_dino:10'] }, data)).toBe(false);
+    expect(volcano).toMatchObject({ world: 5, buddies: FROM_EARLIER.slice(0, 4), fightLevel: 1 });
+    expect(stars).toMatchObject({ world: 6, buddies: FROM_EARLIER, fightLevel: 1 });
+    expect(migrateSave(JSON.parse(JSON.stringify(stars)))).toEqual(stars);
+    expect(eggReady({ ...stars, fightLevel: 99, found: [...stars.found, 'thumpadon_star:10'] }, data)).toBe(false);
   });
   it('Baby Gemadon digs up a quarter more coins, Baby Lunadon a lucky egg from a boss', () => {
     expect([extraCoins(cave, data, 100), extraCoins(jungle, data, 100), extraCoins(volcano, data, 10)]).toEqual([0, 25, 3]);
     expect([bossEggs(jungle, true), bossEggs(volcano, true), bossEggs(volcano, false)]).toEqual([0, 1, 0]);
   });
+  it('Baby Volcadon adds a lucky egg to every wish, on the card and in the pay', () => {
+    const rules = rulesFromData(data, 6);
+    for (const slot of [0, 1, 2]) expect(friendReward(stars, slot, rules).luckyEggs - friendReward(volcano, slot, rules).luckyEggs).toBe(1);
+    const asking = { ...stars, requests: [{ type: 'merge', kind: '', level: 0, count: 1, progress: 1, face: '' }, null, null] } as unknown as SaveData;
+    const paid = collectFriend(asking, 0, () => 0.5, rules)!;
+    expect(paid.save.luckyEggs).toBe(asking.luckyEggs + paid.reward.luckyEggs);
+    expect(paid.reward).toEqual(friendReward(asking, 0, rules));
+  });
   it('the babies stand on the open ground at the bottom right, clear of the board, the nest and the pot', () => {
     for (let w = 1600; w <= 2600; w += 20) {
       for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
         const l = boardLayout(w, cols, rows);
-        for (let n = 1; n <= 4; n++) {
+        for (let n = 1; n <= 5; n++) {
           const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
           const at = `${w} ${cols}x${rows}, ${n}`;
           expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);
