@@ -871,6 +871,8 @@ export const FIGHT_HIT_BUDGET_MS = 45000;
 export const FIGHT_TURNS = 40;
 export const FIGHT_OUTRO_MS = 500;
 export const FIGHT_MIN_TOTAL_MS = 4000;
+/** At 1x the whole fight plays this much faster than the times here (James: plain 1x was too slow). 2x and 3x go on top. */
+export const FIGHT_PACE = 1.5;
 /** What the speed button goes through, tap by tap. */
 export const FIGHT_SPEEDS = [1, 2, 3] as const;
 

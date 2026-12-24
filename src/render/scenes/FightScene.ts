@@ -12,7 +12,7 @@ import { monsterDef } from '../anim/monsterDefs';
 import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
 import { megaBadge, megaFit, megaPoints, megaScale } from '../megaLook';
 import { ERUPTION_MS, makeEruption } from '../eruption';
-import { PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, nextFightSpeed, FIGHT2_S_MAX } from '../feel';
+import { PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, nextFightSpeed, FIGHT_PACE, FIGHT2_S_MAX } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
 import { audioBus } from '../../audio/audio';
@@ -134,7 +134,7 @@ export class FightScene extends Phaser.Scene {
 
   /** Keeps the secret monsters breathing and roaring. */
   override update(_time: number, realDelta: number): void {
-    const delta = realDelta * this.speed;
+    const delta = realDelta * this.time.timeScale;
     for (const f of [...this.players, ...this.enemies]) {
       f.sprite?.update(delta);
       f.megaArt?.update(delta);
@@ -217,12 +217,16 @@ export class FightScene extends Phaser.Scene {
   /** Play the fight at this speed (the scene's clock, tweens and moving pictures) and show it on the button. */
   private setSpeed(speed: number): void {
     this.speed = speed;
-    this.time.timeScale = speed;
-    this.tweens.timeScale = speed;
+    this.setClock(speed * FIGHT_PACE);
     const art = makeUiImage(this, SPEED_ART[speed - 1]!, SKIP_SIZE, SKIP_SIZE * (384 / 379)) ?? makeSkipArt(this);
     const label = this.add.text(0, SKIP_SIZE * 0.4, `${speed}x`, { fontFamily: 'Arial, sans-serif', fontSize: '40px', color: '#ffffff', fontStyle: 'bold', stroke: '#5d4037', strokeThickness: 8 }).setOrigin(0.5);
     this.speedButton.removeAll(true);
     this.speedButton.add([art, label]);
+  }
+
+  private setClock(rate: number): void {
+    this.time.timeScale = rate;
+    this.tweens.timeScale = rate;
   }
 
   /** The painted skip button (or the drawn one when there is no art). */
@@ -988,7 +992,7 @@ export class FightScene extends Phaser.Scene {
 
   private showResult(): void {
     this.mode = 'result';
-    this.setSpeed(1); // the stars always get their full moment
+    this.setClock(1); // the stars always get their full moment
     this.speedButton.setVisible(false);
     const gen = this.generation;
     const win = this.fightData.fight.result === 'win';
