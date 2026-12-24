@@ -4,7 +4,7 @@ import { creaturePower, enemyTeamFor, simulateFight } from '../src/sim/fight';
 import { mulberry32 } from '../src/sim/rng';
 import { rulesFromData } from '../src/sim/rules';
 import { describe, expect, it } from 'vitest';
-import { eruptionStyle, secretAttackTiming } from '../src/render/feel';
+import { eruptionStyle, FIGHT_TURNS, nextFightSpeed, pickTurns, secretAttackTiming } from '../src/render/feel';
 import type { BoardEvent } from '../src/sim/board';
 import type { FightEvent } from '../src/sim/fight';
 import { fighterBox, fightLayout, teamDots, FIGHT2_TOP, FIGHT2_BOTTOM, FIGHT2_SLOT_H, cellAtPoint, cellCenter, exceedsDragThreshold, gridLayout, planAnimation, stepDurations, hybridParents, chainSquashBoost, CHAIN_BUDGET_MS, LAND_POP_MS, hatchTimings, worldWidthFor, boardLayout, rowCenterX, WORLD_H, FRAME_PAD, RIBBON_Y, RIBBON_PICTURE_H, STAR_TEXT_DX, STAR_TEXT_W, COIN_TEXT_DX, COIN_TEXT_W, fightPositions, fightBoardLayout, fightTimeline, projectileStyle, attackTiming, ATTACK_IMPACT_MAX_MS, fighterRadius, FIGHTER_PICTURE_PER_RADIUS, PROJECTILE_SCALE, PROJECTILE_MIN_D, projectileSize, shortNumber, tugShare, tugLayout, TUG_TEXT_W, TUG_TEXT_H, RIBBON_RIGHT, newlyFound, revealLayout, REVEAL_MAX, REVEAL_GROW_MS, REVEAL_BOUNCE_MS, REVEAL_SHRINK_MS, REVEAL_MS, levelScale, powerLook, type Rect } from '../src/render/feel';
@@ -505,24 +505,46 @@ describe('fightTimeline', () => {
     expect(t.steps.map((s) => (s.event.type === 'hit' ? s.event.side : 'down'))).toEqual(['player', 'enemy', 'player', 'down']);
     expect(t.steps.some((s) => s.event.type === 'down' && s.event.side === 'player')).toBe(false);
   });
-  it('a long fight with many hits stays within 10 s and keeps tick order', () => {
+  it('a long fight with many hits shows about 40 attacks, one at a time, a second or so each, in tick order', () => {
     const events: FightEvent[] = [];
     for (let tick = 1; tick <= 20; tick++) {
       for (let i = 0; i < 8; i++) events.push(hit(tick, 'player', i, i % 3), hit(tick, 'enemy', i % 4, i));
     }
     const t = fightTimeline(events, 20);
-    expect(t.totalMs).toBeLessThanOrEqual(10000);
-    expect(t.attackMs).toBeGreaterThanOrEqual(120);
+    expect(t.totalMs).toBeLessThanOrEqual(50000);
+    expect(t.attackMs).toBeGreaterThanOrEqual(1000);
+    expect(new Set(t.steps.map((s) => s.atMs)).size).toBe(t.steps.length);
     const ticks = t.steps.map((s) => s.event.tick);
     expect(ticks).toEqual([...ticks].sort((a, b) => a - b));
-    expect(t.steps.length).toBe(events.length);
+    expect(t.steps.length).toBe(FIGHT_TURNS);
   });
-  it('a very long fight groups hits and still fits', () => {
+  it('the hits left out are added to the next shown one on the same target, so nobody loses health without a shot', () => {
     const events: FightEvent[] = [];
-    for (let tick = 1; tick <= 30; tick++) for (let i = 0; i < 12; i++) events.push(hit(tick, 'player', i, 0), hit(tick, 'enemy', i, 0));
-    const t = fightTimeline(events, 30);
-    expect(t.totalMs).toBeLessThanOrEqual(10000);
-    expect(t.steps.length).toBe(events.length);
+    for (let tick = 1; tick <= 30; tick++) for (let i = 0; i < 12; i++) events.push(hit(tick, 'player', i, 0));
+    events.push(down(30, 'enemy', 0));
+    const t = fightTimeline(events, 30, { player: [], enemy: [360] });
+    const shown = t.steps.filter((s) => s.event.type === 'hit').map((s) => (s.event as { damage: number }).damage);
+    expect(shown.length).toBe(FIGHT_TURNS);
+    expect(shown.reduce((a, b) => a + b, 0)).toBe(360);
+    expect(t.steps[t.steps.length - 1]!.event.type).toBe('down');
+  });
+  it('a knockout comes after the shot that causes it has landed, and before the result', () => {
+    const t = fightTimeline([hit(1, 'player', 0, 0), down(1, 'enemy', 0)], 1);
+    expect(t.steps[1]!.atMs - t.steps[0]!.atMs).toBeGreaterThan(ATTACK_IMPACT_MAX_MS);
+    expect(t.totalMs).toBeGreaterThan(t.steps[1]!.atMs);
+  });
+  it('picks the needed attacks and fills the biggest gaps', () => {
+    expect(pickTurns(5, [4])).toEqual([0, 1, 2, 3, 4]);
+    expect(pickTurns(0, [])).toEqual([]);
+    const picked = pickTurns(400, [10, 399]);
+    expect(picked).toHaveLength(FIGHT_TURNS);
+    expect(picked).toEqual([...new Set(picked)].sort((a, b) => a - b));
+    expect(picked).toEqual(expect.arrayContaining([10, 399]));
+    expect(Math.max(...picked.map((p, i) => p - (picked[i - 1] ?? -1)))).toBeLessThan(25);
+    expect(pickTurns(900, Array.from({ length: 80 }, (_, i) => i * 11))).toHaveLength(100);
+  });
+  it('the speed button goes 1x, 2x, 3x and around', () => {
+    expect([1, 2, 3].map(nextFightSpeed)).toEqual([2, 3, 1]);
   });
   it('no events is just the intro and the result', () => {
     const t = fightTimeline([], 1);
@@ -663,7 +685,7 @@ describe('fight boards', () => {
 
 describe('25 against 25 fight playback', () => {
   const rules = rulesFromData(loadGameData());
-  it('every hit and knockout fits the timeline within 10 seconds', () => {
+  it('shows every knockout, takes under a minute at normal speed and under 20 seconds at 3x', () => {
     const board = createBoard(5, 5);
     board.cells = board.cells.map((_, i) => ({ kind: ['fire', 'water', 'earth', 'air', 'fire'][i % 5]!, level: 3 + (i % 5) }));
     for (const level of [14, 20, 25, 30]) {
@@ -673,8 +695,10 @@ describe('25 against 25 fight playback', () => {
         enemy: enemyTeamFor(level, rules).enemies.map((e) => e.power * rules.fight.fightSeconds),
       };
       const t = fightTimeline(fight.events, fight.ticks, hp);
-      expect(t.totalMs).toBeLessThanOrEqual(10000);
-      expect(t.attackMs).toBeGreaterThanOrEqual(120);
+      expect(t.totalMs).toBeLessThanOrEqual(60000);
+      expect(t.attackMs).toBeGreaterThanOrEqual(700);
+      const downs = (list: FightEvent[]): string[] => list.flatMap((e) => (e.type === 'down' ? [`${e.side}${e.index}`] : [])).sort();
+      expect(downs(t.steps.map((s) => s.event))).toEqual(downs(fight.events));
       for (const step of t.steps) expect(step.atMs).toBeLessThanOrEqual(t.totalMs);
     }
   });
@@ -791,11 +815,11 @@ describe('projectileStyle', () => {
     expect(projectileStyle('mystery', ['water', 'earth'])).toBe(projectileStyle('water'));
     expect(projectileStyle('mystery').shape).toBe('star');
   });
-  it('attack timing: flight 250-400 ms, impact after a 120 ms wind-up', () => {
-    expect(attackTiming(0).flightMs).toBe(250);
-    expect(attackTiming(5000).flightMs).toBe(400);
-    expect(attackTiming(700).impactMs).toBe(120 + 280);
-    expect(attackTiming(5000, true).flightMs).toBeLessThan(250);
+  it('attack timing: flight 400-600 ms, impact after a 320 ms wind-up', () => {
+    expect(attackTiming(0).flightMs).toBe(400);
+    expect(attackTiming(5000).flightMs).toBe(600);
+    expect(attackTiming(800).impactMs).toBe(320 + 480);
+    expect(attackTiming(5000, true).flightMs).toBeLessThan(400);
     expect(attackTiming(5000).impactMs).toBeLessThanOrEqual(ATTACK_IMPACT_MAX_MS);
   });
 });
@@ -928,10 +952,10 @@ describe('the 6x6 and 7x7 boards at 4:3, 16:10 and 19.5:9', () => {
       }
     }
   });
-  it('a 49 against 49 fight plays inside 10 seconds', () => {
+  it('a 49 against 49 fight takes under a minute', () => {
     const events: FightEvent[] = [];
     for (let tick = 1; tick <= 20; tick++) for (let i = 0; i < 49; i++) for (const side of ['player', 'enemy'] as const) events.push({ type: 'hit', tick, side, from: i, to: i, damage: 1, strong: false });
-    expect(fightTimeline(events, 20).totalMs).toBeLessThanOrEqual(10000);
+    expect(fightTimeline(events, 20).totalMs).toBeLessThanOrEqual(60000);
     expect(hatchTimings(49).at(-1)!.end).toBeLessThan(1500);
   });
 });

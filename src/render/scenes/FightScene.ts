@@ -12,7 +12,7 @@ import { monsterDef } from '../anim/monsterDefs';
 import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
 import { megaBadge, megaFit, megaPoints, megaScale } from '../megaLook';
 import { ERUPTION_MS, makeEruption } from '../eruption';
-import { ATTACK_IMPACT_MAX_MS, PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, FIGHT2_S_MAX } from '../feel';
+import { PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, nextFightSpeed, FIGHT2_S_MAX } from '../feel';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
 import { audioBus } from '../../audio/audio';
@@ -36,6 +36,10 @@ export interface FightSceneData {
 }
 
 const SKIP_SIZE = 130;
+/** The painted speed button for 1x, 2x and 3x. */
+const SPEED_ART = ['fast1', 'fast', 'fast3'];
+/** A fighter grows this much while it winds up and shoots, so it is easy to see whose shot it is. */
+const SHOOTER_GROW = 1.25;
 const BANNER_W = 620;
 const BANNER_H = 217;
 const BANNER_Y = 108;
@@ -95,8 +99,8 @@ interface Fighter {
 /**
  * The fight, shown on top of the board in the painted style. It only plays back the events the sim already made; it
  * changes nothing. His team stands on wooden stumps on the left, the enemies on dark stumps on the right, each with a
- * chunky heart bar (no numbers). A banner at the top shows a dot for every creature still standing. The fast-forward
- * button is always there. When it ends it stops itself, resumes the board and tells it the result ('fight-done').
+ * chunky heart bar (no numbers). A banner at the top shows a dot for every creature still standing. The speed button
+ * (1x, 2x, 3x) and, beside it, the skip button are always there. When it ends it stops itself, resumes the board and tells it the result ('fight-done').
  */
 export class FightScene extends Phaser.Scene {
   private fightData!: FightSceneData;
@@ -112,6 +116,8 @@ export class FightScene extends Phaser.Scene {
   private starIcon!: Phaser.GameObjects.Container;
   private starText!: Phaser.GameObjects.Text;
   private skip!: Phaser.GameObjects.Container;
+  private speedButton!: Phaser.GameObjects.Container;
+  private speed = 1;
   private players: Fighter[] = [];
   private enemies: Fighter[] = [];
   /** False while the teams slide in; layout leaves fighters alone until then. */
@@ -127,7 +133,8 @@ export class FightScene extends Phaser.Scene {
   private giantFlashAt = 0;
 
   /** Keeps the secret monsters breathing and roaring. */
-  override update(_time: number, delta: number): void {
+  override update(_time: number, realDelta: number): void {
+    const delta = realDelta * this.speed;
     for (const f of [...this.players, ...this.enemies]) {
       f.sprite?.update(delta);
       f.megaArt?.update(delta);
@@ -175,6 +182,13 @@ export class FightScene extends Phaser.Scene {
       audioBus.play('button');
       this.onSkip();
     });
+    this.speedButton = this.add.container(0, 0).setSize(SKIP_SIZE, SKIP_SIZE);
+    this.speedButton.setInteractive({ useHandCursor: true });
+    this.speedButton.on('pointerdown', () => {
+      audioBus.play('button');
+      this.setSpeed(nextFightSpeed(this.speed));
+    });
+    this.setSpeed(1);
     this.buildFighters();
     this.layout();
     this.schedule();
@@ -200,9 +214,20 @@ export class FightScene extends Phaser.Scene {
     return this.add.container(0, 0, [plank, ...(medal ? [medal] : []), sword(-40), sword(40)]);
   }
 
-  /** The painted fast-forward button (or the drawn one when there is no art). */
+  /** Play the fight at this speed (the scene's clock, tweens and moving pictures) and show it on the button. */
+  private setSpeed(speed: number): void {
+    this.speed = speed;
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    const art = makeUiImage(this, SPEED_ART[speed - 1]!, SKIP_SIZE, SKIP_SIZE * (384 / 379)) ?? makeSkipArt(this);
+    const label = this.add.text(0, SKIP_SIZE * 0.4, `${speed}x`, { fontFamily: 'Arial, sans-serif', fontSize: '40px', color: '#ffffff', fontStyle: 'bold', stroke: '#5d4037', strokeThickness: 8 }).setOrigin(0.5);
+    this.speedButton.removeAll(true);
+    this.speedButton.add([art, label]);
+  }
+
+  /** The painted skip button (or the drawn one when there is no art). */
   private buildSkip(): Phaser.GameObjects.Container {
-    const button = makeUiImage(this, 'fast', SKIP_SIZE, SKIP_SIZE * (384 / 379));
+    const button = makeUiImage(this, 'skip', SKIP_SIZE, SKIP_SIZE * (384 / 379));
     if (!button) return makeSkipArt(this).setSize(SKIP_SIZE, SKIP_SIZE);
     return this.add.container(0, 0, [button]).setSize(SKIP_SIZE, SKIP_SIZE);
   }
@@ -275,6 +300,7 @@ export class FightScene extends Phaser.Scene {
     this.starIcon.setPosition(STAR_TOTAL_X, STAR_TOTAL_Y);
     this.starText.setPosition(STAR_TOTAL_X + STAR_TEXT_DX, STAR_TOTAL_Y);
     this.skip.setPosition(w - 20 - SKIP_SIZE / 2, 20 + SKIP_SIZE / 2);
+    this.speedButton.setPosition(this.skip.x - SKIP_SIZE - 24, this.skip.y);
     this.resultLayer.setPosition(w / 2, WORLD_HEIGHT / 2);
   }
 
@@ -454,9 +480,7 @@ export class FightScene extends Phaser.Scene {
     const gen = this.generation;
     this.playIntro();
     for (const step of timeline.steps) {
-      // A knockout waits until the shot that causes it has landed.
-      const wait = step.event.type === 'down' ? Math.max(0, ATTACK_IMPACT_MAX_MS + 40 - Math.round(timeline.attackMs * 0.6)) : 0;
-      this.time.delayedCall(step.atMs + wait, () => {
+      this.time.delayedCall(step.atMs, () => {
         if (gen !== this.generation || this.mode !== 'fight') return;
         if (step.volley) this.playVolley(step.volley, timeline.attackMs);
         else if (step.event.type === 'hit') this.playHit(step.event, timeline.attackMs);
@@ -528,8 +552,8 @@ export class FightScene extends Phaser.Scene {
   }
 
   /**
-   * The attacker hops back a little (wind-up, ~120 ms, it never leaves its stand), then shoots its element at the
-   * target. When the shot lands the target shakes, flashes and loses health, with a burst.
+   * The attacker grows and leans back a little (it never leaves its stand), then shoots its element at the target and
+   * settles again. When the shot lands the target shakes, flashes and loses health, with a burst.
    */
   private playHit(ev: Extract<FightEvent, { type: 'hit' }>, attackMs: number): void {
     const attacker = this.team(ev.side)[ev.from];
@@ -542,34 +566,41 @@ export class FightScene extends Phaser.Scene {
     const timing = attackTiming(dist, style.shape === 'bolt');
     const gen = this.generation;
     const shotBend = shootBend(attacker.kind);
+    const id = ++attacker.lunge;
     if (!attacker.down) {
-      const id = ++attacker.lunge;
       const back = attacker.side === 'player' ? -1 : 1; // toward its own side
-      const home = (): void => {
-        if (attacker.lunge === id && attacker.container.scene) attacker.container.setPosition(attacker.homeX, attacker.homeY);
-      };
       this.tweens.killTweensOf(attacker.container);
-      attacker.container.setPosition(attacker.homeX, attacker.homeY);
+      attacker.container.setPosition(attacker.homeX, attacker.homeY).setScale(1);
       this.fighterLayer.bringToTop(attacker.container);
       this.tweens.add({
         targets: attacker.container,
         x: attacker.homeX + back * attacker.size * 0.1,
         y: attacker.homeY - attacker.size * 0.08,
-        duration: timing.windupMs / 2,
-        yoyo: true,
-        ease: 'Sine.Out',
-        onComplete: home,
-      });
-      this.time.delayedCall(timing.windupMs + 60, () => {
-        if (gen !== this.generation || attacker.lunge !== id) return;
-        this.tweens.killTweensOf(attacker.container);
-        home();
+        scale: SHOOTER_GROW,
+        duration: timing.windupMs * 0.8,
+        ease: 'Back.Out',
       });
     }
     this.time.delayedCall(timing.windupMs, () => {
       if (gen !== this.generation) return;
       audioBus.play('shoot', shotBend);
+      if (attacker.lunge === id) this.settleShooter(attacker, timing.flightMs);
       this.shoot(attacker, at, style, timing.flightMs, gen, () => this.impact(attacker, target, at, style, ev, attackMs));
+    });
+  }
+
+  /** After its shot a fighter stays big for a moment, then goes back to its place and size. */
+  private settleShooter(f: Fighter, flightMs: number): void {
+    this.tweens.killTweensOf(f.container);
+    this.tweens.add({
+      targets: f.container,
+      x: f.homeX,
+      y: f.homeY,
+      scale: 1,
+      delay: flightMs * 0.5,
+      duration: flightMs * 0.5,
+      ease: 'Sine.InOut',
+      onComplete: () => f.container.setPosition(f.homeX, f.homeY).setScale(1),
     });
   }
 
@@ -771,7 +802,7 @@ export class FightScene extends Phaser.Scene {
     if (target.down) return;
     this.tweens.killTweensOf(target.holder);
     target.holder.setX(0);
-    this.tweens.add({ targets: target.holder, x: target === this.giant ? 12 : target.size * 0.08, duration: Math.max(30, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
+    this.tweens.add({ targets: target.holder, x: target === this.giant ? 12 : target.size * 0.08, duration: Math.min(50, attackMs * 0.08), yoyo: true, repeat: 2, onComplete: () => target.holder.setX(0) });
     if (target === this.giant) this.flashGiant(target);
     else this.flashPicture(target.pic);
   }
@@ -957,6 +988,8 @@ export class FightScene extends Phaser.Scene {
 
   private showResult(): void {
     this.mode = 'result';
+    this.setSpeed(1); // the stars always get their full moment
+    this.speedButton.setVisible(false);
     const gen = this.generation;
     const win = this.fightData.fight.result === 'win';
     audioBus.play(win ? 'win' : 'lose');

@@ -854,27 +854,63 @@ export interface FightTimeline {
   steps: FightStep[];
   /** Both teams slide in and bounce for this long before the first hit. */
   introMs: number;
-  /** One attack (dash out and back) takes this long; hits grouped into one slot share it. */
+  /** From one attack to the next. */
   attackMs: number;
   /** When the result should show. */
   totalMs: number;
 }
 
 export const FIGHT_INTRO_MS = 1200;
-export const FIGHT_ATTACK_MS = 550;
-export const FIGHT_ATTACK_MIN_MS = 120;
-/** Hits take at most this long (intro 1200 + hits 8200 + outro 500 = 9900 ms, under 10 s). */
-export const FIGHT_HIT_BUDGET_MS = 8200;
+/** Slow enough to see who shoots at whom: one attack at a time, about a second each. */
+export const FIGHT_ATTACK_MS = 1100;
+/** In a fight with very many knockouts the next one winds up while a shot is still in the air. */
+export const FIGHT_ATTACK_MIN_MS = 600;
+/** Attacks share this long at normal speed (a crowded fight that needs more than the shortest attacks allow runs over). */
+export const FIGHT_HIT_BUDGET_MS = 45000;
+/** A fight shows about this many attacks; more only when it has more knockouts to show. */
+export const FIGHT_TURNS = 40;
 export const FIGHT_OUTRO_MS = 500;
 export const FIGHT_MIN_TOTAL_MS = 4000;
+/** What the speed button goes through, tap by tap. */
+export const FIGHT_SPEEDS = [1, 2, 3] as const;
+
+/** The speed after `speed` on the button: 1, 2, 3 and around again. */
+export function nextFightSpeed(speed: number): number {
+  return FIGHT_SPEEDS[(FIGHT_SPEEDS.findIndex((s) => s === speed) + 1) % FIGHT_SPEEDS.length]!;
+}
+
+/**
+ * Which of `n` attacks to show: all the `needed` ones, and others in the biggest gaps between them until there are
+ * `FIGHT_TURNS` (or a quarter more than the needed ones, so a crowded fight is not only knockouts). In order.
+ */
+export function pickTurns(n: number, needed: number[]): number[] {
+  const want = Math.min(n, Math.max(FIGHT_TURNS, Math.ceil(needed.length * 1.25)));
+  const picked = [...new Set(needed)].sort((a, b) => a - b);
+  while (picked.length < want) {
+    let at = 0;
+    let gap = 0;
+    for (let i = 0; i <= picked.length; i++) {
+      const size = (picked[i] ?? n) - (picked[i - 1] ?? -1) - 1;
+      if (size > gap) {
+        gap = size;
+        at = i;
+      }
+    }
+    picked.splice(at, 0, (picked[at - 1] ?? -1) + Math.ceil(gap / 2));
+  }
+  return picked;
+}
 
 /**
  * When every fight event is played. Hits go one at a time in tick order, the two sides taking turns inside a tick
  * (player first), so both teams visibly attack. `hp` is each fighter's starting health: displayed health is tracked,
  * and once a fighter the sim marks down reaches 0, its 'down' follows that hit and every later hit on it or by it is
- * dropped (overkill from the simultaneous sim). Each attack lasts 550 ms, shortened (never below 120 ms) to keep the
- * hits within the budget; past what even 120 ms fits, later hits are grouped several to a slot. A fight shorter than
- * 4 s gets a longer face-off before the first hit.
+ * dropped (overkill from the simultaneous sim).
+ *
+ * The sim has hundreds of small hits, far too many to follow. Only some attacks are shown (`pickTurns`: every knockout,
+ * and others in between), one at a time; what the left-out ones took is added to the next shown hit on the same target,
+ * so nobody loses health without a shot landing and everybody falls exactly when the sim says. A fight shorter than 4 s
+ * gets a longer face-off before the first hit.
  */
 export function fightTimeline(
   events: FightEvent[],
@@ -955,26 +991,36 @@ export function fightTimeline(
     if (at >= 0) items[at]!.downs.push(d);
     else looseDowns.push(d);
   }
-  const n = items.length;
-  const maxSlots = Math.floor(FIGHT_HIT_BUDGET_MS / FIGHT_ATTACK_MIN_MS);
-  const slots = Math.min(n, maxSlots);
-  const perSlot = slots > 0 ? Math.ceil(n / slots) : 1;
-  const usedSlots = slots > 0 ? Math.ceil(n / perSlot) : 0;
-  const attackMs = usedSlots > 0 ? Math.max(FIGHT_ATTACK_MIN_MS, Math.min(FIGHT_ATTACK_MS, Math.floor(FIGHT_HIT_BUDGET_MS / usedSlots))) : FIGHT_ATTACK_MS;
+  const shown = new Set(pickTurns(items.length, items.flatMap((m, i) => (m.downs.length > 0 ? [i] : []))));
+  const waiting = new Map<string, number>();
+  const turns: { hits: Hit[]; downs: Down[] }[] = [];
+  items.forEach((m, i) => {
+    const hits = m.hits.map((h) => {
+      const tk = key(h.side === 'player' ? 'enemy' : 'player', h.to);
+      const damage = h.damage + (waiting.get(tk) ?? 0);
+      waiting.set(tk, shown.has(i) ? 0 : damage);
+      return { ...h, damage };
+    });
+    if (shown.has(i)) turns.push({ hits, downs: m.downs });
+  });
+  const n = turns.length;
+  const attackMs = n > 0 ? Math.max(FIGHT_ATTACK_MIN_MS, Math.min(FIGHT_ATTACK_MS, Math.floor(FIGHT_HIT_BUDGET_MS / n))) : FIGHT_ATTACK_MS;
+  /** A knockout waits until the shot that causes it has landed. */
+  const downAfter = ATTACK_IMPACT_MAX_MS + 40;
   let introMs = FIGHT_INTRO_MS;
-  let totalMs = introMs + usedSlots * attackMs + FIGHT_OUTRO_MS;
+  let totalMs = introMs + (n > 0 ? (n - 1) * attackMs + Math.max(attackMs, downAfter) : 0) + FIGHT_OUTRO_MS;
   if (n > 0 && totalMs < FIGHT_MIN_TOTAL_MS) {
     introMs += FIGHT_MIN_TOTAL_MS - totalMs; // a longer face-off before the first hit
     totalMs = FIGHT_MIN_TOTAL_MS;
   }
   const steps: FightStep[] = [];
-  items.forEach((m, i) => {
-    const at = introMs + Math.floor(i / perSlot) * attackMs;
+  turns.forEach((m, i) => {
+    const at = introMs + i * attackMs;
     const first = m.hits[0]!;
     steps.push(isVolley?.(first.side, first.from) ? { atMs: at, event: first, volley: m.hits } : { atMs: at, event: first });
-    for (const d of m.downs) steps.push({ atMs: at + Math.round(attackMs * 0.6), event: d });
+    for (const d of m.downs) steps.push({ atMs: at + downAfter, event: d });
   });
-  for (const d of looseDowns) steps.push({ atMs: introMs + usedSlots * attackMs, event: d });
+  for (const d of looseDowns) steps.push({ atMs: introMs, event: d });
   steps.sort((a, b) => a.atMs - b.atMs);
   return { steps, introMs, attackMs, totalMs };
 }
@@ -1054,17 +1100,17 @@ export function projectileSize(radius: number, champion = false, boss = false): 
 }
 
 /** Every attack: a short wind-up hop, then the projectile flies, then it lands (impact). */
-export const ATTACK_WINDUP_MS = 120;
-export const PROJECTILE_FLIGHT_MIN_MS = 250;
-export const PROJECTILE_FLIGHT_MAX_MS = 400;
-export const BOLT_FLASH_MS = 150;
+export const ATTACK_WINDUP_MS = 320;
+export const PROJECTILE_FLIGHT_MIN_MS = 400;
+export const PROJECTILE_FLIGHT_MAX_MS = 600;
+export const BOLT_FLASH_MS = 300;
 /** The latest any impact can land after its attack starts. */
 export const ATTACK_IMPACT_MAX_MS = ATTACK_WINDUP_MS + PROJECTILE_FLIGHT_MAX_MS;
 
 /** Wind-up, flight and impact times (ms from the start of the attack) for a shot over `dist` world units. */
 export function attackTiming(dist: number, instant = false): { windupMs: number; flightMs: number; impactMs: number } {
   const d = Number.isFinite(dist) ? Math.max(0, dist) : 0;
-  const flightMs = instant ? BOLT_FLASH_MS : Math.round(Math.min(PROJECTILE_FLIGHT_MAX_MS, Math.max(PROJECTILE_FLIGHT_MIN_MS, d * 0.4)));
+  const flightMs = instant ? BOLT_FLASH_MS : Math.round(Math.min(PROJECTILE_FLIGHT_MAX_MS, Math.max(PROJECTILE_FLIGHT_MIN_MS, d * 0.6)));
   return { windupMs: ATTACK_WINDUP_MS, flightMs, impactMs: ATTACK_WINDUP_MS + flightMs };
 }
 
@@ -1091,8 +1137,8 @@ export function eruptionStyle(kind: string): EruptionStyle {
 }
 
 /** In a fight the roar is sped up so the boulder leaves his mouth this soon, then flies this long. */
-export const SECRET_RELEASE_MS = 200;
-export const SECRET_FLIGHT_MS = 300;
+export const SECRET_RELEASE_MS = 320;
+export const SECRET_FLIGHT_MS = 520;
 
 /** Timings of a secret monster's attack, for a roar sheet that releases on `releaseFrame` at `fps`. */
 export function secretAttackTiming(releaseFrame: number, fps: number): { rate: number; releaseMs: number; flightMs: number; impactMs: number } {
