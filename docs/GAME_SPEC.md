@@ -248,16 +248,22 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 
 - **Moonlight Jungle:** fire, water, earth, moon (in air's place). Wheel: water > fire > earth > moon > water. Creatures: Moonseed, Glimbug, Hopper, Bushy, Hoot, Snuffle, Stripes, Shadowpaw, Silverback, Moon Tiger. Mixes: moon + fire = Lantern, + water = Mooncroc, + earth = Mushroom. Giants: **Lunadon** (`thumpadon_moon`: crowned Moon Tiger + crowned Mooncroc) first, then Thumpadon, Grove and Prism.
 - **Dino Volcano:** fire, dino (in water's place), earth, air. Wheel: dino > fire > earth > air > dino. Creatures: Pip, Zip, Bonk, Frilly, Toot, Tank, Spike, Dash, Longneck, King Rex. Mixes: dino + fire = Spino, + earth = Fossil, + air = Ptero. Giants: **Volcadon** (`thumpadon_dino`: crowned King Rex + crowned Spino) first, then Thumpadon, Storm and Prism.
-- **Babies:** Baby Gemadon adds a quarter (`buddyCoins` in `data/hatch.json`) to the coins of every win. Baby Lunadon turns a beaten boss into a lucky egg. The babies stand in one row on the open ground at the bottom right, off the board (James, 0.0.061).
+- **Babies:** Baby Gemadon adds a quarter (`buddyCoins` in `data/hatch.json`) to the coins of every win. Baby Lunadon turns a beaten boss into a lucky egg. The babies stand in one row on the open ground at the bottom right, off the board (James, 0.0.061); from six on in two rows where that makes them bigger (0.0.065).
 - **Numbers** (starters): each world is twice as strong as the one before, creatures and enemies alike; eggs, first board and enemy curve are Snowy Peaks'. 48 simulated players per world, now with the babies' powers: the first giant after about 14 minutes of nonstop tapping (at most 20), the end of the world after about 34, about 6% of fights lost, nobody stuck. The older numbers for Snowy Peaks and Crystal Cave left the babies out. With Baby Thumpadon, 15 of 48 get stuck for an hour in Snowy Peaks (open question).
 
 ## Starry Sky, world 6 (0.0.064)
 
-- Fire, water, star (in earth's place), air. Wheel: water > fire > star > air > water. Creatures: Twinkle, Blip, Astro, Starbun, Orbit, Planetoo, Starhorn, Nova, Big Bear, Galaxy Dragon. Mixes: star + fire = Comet, + water = Jellystar, + air = Pegastar. Giants: **Cosmodon** (`thumpadon_star`: crowned Galaxy Dragon + crowned Comet) first, then Tidal, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- Fire, water, star (in earth's place), air. Wheel: water > fire > star > air > water. Creatures: Twinkle, Blip, Astro, Starbun, Orbit, Planetoo, Starhorn, Nova, Big Bear, Galaxy Dragon. Mixes: star + fire = Comet, + water = Jellystar, + air = Pegastar. Giants: **Cosmodon** (`thumpadon_star`: crowned Galaxy Dragon + crowned Comet) first, then Tidal, Storm and Prism.
 - **Baby Volcadon** (from Dino Volcano's rainbow egg) adds one lucky egg (`buddyWishEggs` in `data/hatch.json`) to every wish a friend gets, on the card and in the pay.
 - **Numbers** (starters): twice as strong as Dino Volcano, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 14 minutes of nonstop tapping (at most 17), the end of the world after about 34 (at most 36), 5.6% of fights lost, nobody stuck. Without Baby Volcadon's power it is the same within a minute.
 - Art: painted on green; turquoise inside a creature is kept (`KEEP` in `tools/cut-world-art.py`).
-- Next worlds, in Anakin's order: Robot City, then Candy Land (planned, not started).
+- Next worlds, in Anakin's order: Candy Land (planned, not started).
+
+## Robot City, world 7 (0.0.065)
+
+- Fire, water, earth, robot (in air's place). Wheel: water > fire > earth > robot > water. Creatures: Beep, Scout, Buzz, Zippy, Turbo, Clamp, Jetwing, Prowler, Big Steel, King Mech. Mixes: robot + fire = Rocket, + water = Subbot, + earth = Digger. Giants: **Robodon** (`thumpadon_robot`: crowned King Mech + crowned Rocket) first, then Thumpadon, Grove and Prism. It is the last world for now, so it has no rainbow egg.
+- **Baby Cosmodon** (from Starry Sky's rainbow egg) opens every fight with one big stomp that takes 15% (`buddyStomp` in `data/hatch.json`) of every enemy's full health. He hops in, stomps and hops out; the attacks wait for him.
+- **Numbers** (starters): twice as strong as Starry Sky, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 20), the end of the world after about 33 (at most 34), 3.4% of fights lost, never more than 3 in a row. Without the stomp 5.8% lost, with 10% 4.2%, with 25% 3.1%; the times stay within about a minute.
 
 ## Giant Valley (0.0.053)
 

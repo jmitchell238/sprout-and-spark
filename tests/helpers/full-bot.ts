@@ -4,8 +4,9 @@
  * the giant, feeds him, sells when full, collects from the friends and fights whenever the board is half full.
  * Pure sim calls only; deterministic per seed. Time is nonstop tapping: a real child takes two to three times as long.
  */
+import { loadGameData } from '../../src/data/load';
 import { collectFriend, updateFriends } from '../../src/save/friends';
-import { bossEggs, bringsMatch, hatchesTwo } from '../../src/save/hatch';
+import { bossEggs, bringsMatch, fightStomp, hatchesTwo } from '../../src/save/hatch';
 import { defaultSave, type SaveData } from '../../src/save/types';
 import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
@@ -38,6 +39,7 @@ export interface FullRun {
 /** `babies`: the baby giants he brings from the worlds before, with their powers. */
 export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minutes = 0, babies: string[] = []): FullRun {
   const rng = mulberry32(seed);
+  const data = loadGameData();
   const grid = gridForFightLevel(rules.grid.start, rules.grid.growth, 1);
   let save: SaveData = { ...defaultSave(), buddies: babies, board: createBoard(grid.cols, grid.rows) };
   const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, worstStreak: 0, requestsDone: 0, longestGap: 0 };
@@ -138,7 +140,7 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
     const level = save.fightLevel;
     const giants = giantsUnlocked(save.found, rules);
     const fair = afterLosses(rules, losses);
-    if (simulateFight(save.board!, level, rng, fair, giants).result !== 'win') {
+    if (simulateFight(save.board!, level, rng, fair, giants, fightStomp(save, data)).result !== 'win') {
       run.lost++;
       losses++;
       run.worstStreak = Math.max(run.worstStreak, losses);

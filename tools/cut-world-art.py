@@ -21,7 +21,8 @@ SIZE = 256
 SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages', 'crystal_sheet', 'opal_stages', 'pearl_stages', 'glimmer_stages',
           'moon_sheet', 'lantern_stages', 'mooncroc_stages', 'mushroom_stages',
           'dino_sheet', 'spino_stages', 'fossil_stages', 'ptero_stages',
-          'star_sheet', 'comet_stages', 'jellystar_stages', 'pegastar_stages']
+          'star_sheet', 'comet_stages', 'jellystar_stages', 'pegastar_stages',
+          'robot_sheet', 'rocket_stages', 'subbot_stages', 'digger_stages']
 # Painted on green instead of magenta (purple, pink and red creatures).
 GREEN = {'crystal', 'opal', 'pearl', 'glimmer', 'lantern', 'spino', 'star', 'comet', 'jellystar', 'pegastar'}
 # Of those, the orange ones: green left inside them is turned orange.

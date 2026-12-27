@@ -810,6 +810,96 @@
       "power": 512,
       "color": "#7c4dff",
       "shape": "diamond"
+    },
+    {
+      "id": "robot_1",
+      "name": "Beep",
+      "element": "robot",
+      "level": 1,
+      "power": 1,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_2",
+      "name": "Scout",
+      "element": "robot",
+      "level": 2,
+      "power": 2,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_3",
+      "name": "Buzz",
+      "element": "robot",
+      "level": 3,
+      "power": 4,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_4",
+      "name": "Zippy",
+      "element": "robot",
+      "level": 4,
+      "power": 8,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_5",
+      "name": "Turbo",
+      "element": "robot",
+      "level": 5,
+      "power": 16,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_6",
+      "name": "Clamp",
+      "element": "robot",
+      "level": 6,
+      "power": 32,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_7",
+      "name": "Jetwing",
+      "element": "robot",
+      "level": 7,
+      "power": 64,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_8",
+      "name": "Prowler",
+      "element": "robot",
+      "level": 8,
+      "power": 128,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_9",
+      "name": "Big Steel",
+      "element": "robot",
+      "level": 9,
+      "power": 256,
+      "color": "#78909c",
+      "shape": "square"
+    },
+    {
+      "id": "robot_10",
+      "name": "King Mech",
+      "element": "robot",
+      "level": 10,
+      "power": 512,
+      "color": "#78909c",
+      "shape": "square"
     }
   ],
   "hybrids": [
@@ -1084,6 +1174,45 @@
         "air"
       ],
       "color": "#c9b6f2",
+      "shape": "star"
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "robot",
+        "fire"
+      ],
+      "color": "#e53935",
+      "shape": "star"
+    },
+    {
+      "id": "subbot",
+      "name": "Subbot",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "robot",
+        "water"
+      ],
+      "color": "#1e5fb4",
+      "shape": "star"
+    },
+    {
+      "id": "digger",
+      "name": "Digger",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "robot",
+        "earth"
+      ],
+      "color": "#f9a825",
       "shape": "star"
     }
   ]

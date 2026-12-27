@@ -182,6 +182,7 @@ TESTS = {
     'thumpadon_moon': lambda h, s, v: between(h, 36, 64) & (s > 0.28) & (v > 0.78),
     'thumpadon_dino': lambda h, s, v: between(h, 6, 54) & (s > 0.72) & (v > 0.72),
     'thumpadon_star': lambda h, s, v: between(h, 165, 206) & (s > 0.2) & (v > 0.62),
+    'thumpadon_robot': lambda h, s, v: between(h, 180, 232) & (s > 0.4) & (v > 0.55),
 }
 
 
@@ -225,6 +226,8 @@ MOON = {action: [everywhere(n, 370, 288) for n in range(4)] for action in ACTION
 DINO = {action: [everywhere(n, 362, 271) for n in range(4)] for action in ACTIONS}
 # Cosmodon's turquoise stars.
 STAR = {action: [everywhere(n, 382, 284) for n in range(4)] for action in ACTIONS}
+# Robodon's blue energy spikes.
+ROBOT = {action: [everywhere(n, 362, 297) for n in range(4)] for action in ACTIONS}
 # His eye in every frame, in the frame's own pixels: never part of the glow.
 EYES = {
     'thumpadon_crystal': {
@@ -248,7 +251,7 @@ EYES = {
         'roar': [(283, 153), (282, 165), (292, 125), (279, 163)],
     },
 }
-REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL, 'thumpadon_moon': MOON, 'thumpadon_dino': DINO, 'thumpadon_star': STAR}
+REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL, 'thumpadon_moon': MOON, 'thumpadon_dino': DINO, 'thumpadon_star': STAR, 'thumpadon_robot': ROBOT}
 # How strong the faint parts are (Tidal's fin edge, Mist's wisps).
 FAINT = {'thumpadon_tidal': 0.55, 'thumpadon_mist': 0.3}
 

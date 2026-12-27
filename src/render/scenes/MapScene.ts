@@ -117,14 +117,16 @@ export class MapScene extends Phaser.Scene {
     for (let x = 260; x < span + 400; x += 640) this.hills.fillEllipse(x, WORLD_H + 80, 600, 220);
   }
 
-  /** A thick soft dotted path joining the nodes (smooth between them). Done stretches are green, the rest tan. */
+  /** A thick soft dotted path joining the nodes (smooth between them). Done stretches are green, the rest tan or the world's own color. */
   private drawPath(): void {
     const g = this.add.graphics();
     this.content.add(g);
+    const path = this.data_.worlds[this.data_.world - 1]?.path;
+    const ahead = path ? parseInt(path.slice(1), 16) : 0xd7b98e;
     for (let i = 1; i < this.nodes.length; i++) {
       const a = this.nodes[i - 1]!;
       const b = this.nodes[i]!;
-      g.fillStyle(a.state === 'done' ? 0x66bb6a : 0xd7b98e, 1);
+      g.fillStyle(a.state === 'done' ? 0x66bb6a : ahead, 1);
       const steps = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 34);
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;

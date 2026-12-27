@@ -36,6 +36,11 @@ export function bossEggs(save: SaveData, boss: boolean): number {
   return boss && save.buddies.includes('thumpadon_moon') ? 1 : 0;
 }
 
+/** Baby Cosmodon's power: the share of every enemy's full health his stomp takes at the start of a fight (0 without him). */
+export function fightStomp(save: SaveData, data: GameData): number {
+  return save.buddies.includes('thumpadon_star') ? data.hatch.buddyStomp : 0;
+}
+
 /**
  * The save after the Big Hatch, or null when the egg is not there. Everything he found, his giants' Mega levels, stars and
  * lucky eggs stay; the board, levels, coins and fights start again in the next world.

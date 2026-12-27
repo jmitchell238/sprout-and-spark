@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { worldView } from '../src/data/worlds';
 import { rainbowEggTest } from '../src/save/debug';
-import { bigHatch, eggReady, hatchesTwo } from '../src/save/hatch';
+import { bigHatch, eggReady, fightStomp, hatchesTwo } from '../src/save/hatch';
 import { createSaveStore, type BlobStore } from '../src/save/saveStore';
 import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
 import { createBoard, eggLevel, gridForFightLevel } from '../src/sim/board';
@@ -32,6 +32,14 @@ describe('the rainbow egg', () => {
     expect(eggReady({ ...snow, found: [...ready.found, 'thumpadon_frost:10'] }, data)).toBe(true);
     const found = data.full.secret.forms.map((f) => `${f.id}:10`);
     expect(eggReady({ ...ready, world: data.worlds.length, found }, data)).toBe(false);
+  });
+});
+
+describe('Baby Cosmodon\'s power', () => {
+  it('is a stomp of 15% at the start of every fight, only when he is there', () => {
+    expect(fightStomp(ready, data)).toBe(0);
+    expect(fightStomp({ ...ready, buddies: ['thumpadon', 'thumpadon_dino'] }, data)).toBe(0);
+    expect(fightStomp({ ...ready, buddies: ['thumpadon', 'thumpadon_star'] }, data)).toBe(0.15);
   });
 });
 

@@ -873,6 +873,8 @@ export const FIGHT_OUTRO_MS = 500;
 export const FIGHT_MIN_TOTAL_MS = 4000;
 /** At 1x the whole fight plays this much faster than the times here (James: plain 1x was too slow). 2x and 3x go on top. */
 export const FIGHT_PACE = 1.5;
+/** Baby Cosmodon's opening stomp: he hops in, stomps and hops out again; the attacks and the result wait this long. */
+export const BUDDY_STOMP_MS = 900;
 /** What the speed button goes through, tap by tap. */
 export const FIGHT_SPEEDS = [1, 2, 3] as const;
 
@@ -1069,6 +1071,10 @@ const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
   comet: { shape: 'fireball', color: 0xff6d00, accent: 0xffe082, trail: 'ember', burst: 0xffab40 },
   jellystar: { shape: 'waterball', color: 0x3f7de8, accent: 0xffd54f, trail: 'star', burst: 0x82b1ff },
   pegastar: { shape: 'gust', color: 0xf3e5f5, accent: 0xb39ddb, trail: 'star', burst: 0xd1c4e9 },
+  robot: { shape: 'shard', color: 0x90a4ae, accent: 0x29b6f6, trail: 'spark', burst: 0x29b6f6 },
+  rocket: { shape: 'fireball', color: 0xe53935, accent: 0xffc107, trail: 'ember', burst: 0xff7043 },
+  subbot: { shape: 'waterball', color: 0x1e5fb4, accent: 0x29b6f6, trail: 'drop', burst: 0x64b5f6 },
+  digger: { shape: 'rock', color: 0xf9a825, accent: 0x8d6e63, trail: 'dust', burst: 0xffca28 },
   earth: { shape: 'rock', color: 0x8d6e63, accent: 0x66bb6a, trail: 'leaf', burst: 0x8d6e63 },
   air: { shape: 'gust', color: 0xe3f2fd, accent: 0x90caf9, trail: 'streak', burst: 0xb3e5fc },
   steam: { shape: 'puff', color: 0xeceff1, accent: 0xb0bec5, trail: 'smoke', burst: 0xcfd8dc },
@@ -1122,7 +1128,7 @@ export function attackTiming(dist: number, instant = false): { windupMs: number;
 
 // ---------------------------------------------------------------- secret monster attacks
 
-export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice' | 'gems' | 'moons' | 'lavarocks' | 'starshards';
+export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice' | 'gems' | 'moons' | 'lavarocks' | 'starshards' | 'sparkbolts';
 
 const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon: 'geyser',
@@ -1136,6 +1142,7 @@ const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon_moon: 'moons',
   thumpadon_dino: 'lavarocks',
   thumpadon_star: 'starshards',
+  thumpadon_robot: 'sparkbolts',
 };
 
 /** How the ground erupts for a secret monster kind. */

@@ -697,6 +697,94 @@
       "name": "Pegastar King",
       "text": "His wings are as big as the night sky. Climb on, he will take you to the moon!"
     },
+    "robot_1": {
+      "name": "Beep",
+      "text": "Beep beep! He is a round little robot with one big blue eye. Blink, blink!"
+    },
+    "robot_2": {
+      "name": "Scout",
+      "text": "He rolls around on one wheel. His antenna wiggles when he finds a friend."
+    },
+    "robot_3": {
+      "name": "Buzz",
+      "text": "Two little rotors go round and round. Bzzz! She flies right past your nose."
+    },
+    "robot_4": {
+      "name": "Zippy",
+      "text": "A robot mouse with a long cable tail. She can plug it in to take a nap."
+    },
+    "robot_5": {
+      "name": "Turbo",
+      "text": "A shiny red robot puppy. He wags his tail so fast it goes whirr!"
+    },
+    "robot_6": {
+      "name": "Clamp",
+      "text": "Snip, snap! This robot crab waves his orange pincers to say hello."
+    },
+    "robot_7": {
+      "name": "Jetwing",
+      "text": "A falcon made of steel. He zooms over the city, higher than the tallest tower."
+    },
+    "robot_8": {
+      "name": "Prowler",
+      "text": "A dark robot panther with glowing blue lines. She tiptoes, then pounces on a yarn ball!"
+    },
+    "robot_9": {
+      "name": "Big Steel",
+      "text": "A robot gorilla with huge fists. He uses them to give very gentle high fives."
+    },
+    "robot_10": {
+      "name": "King Mech",
+      "text": "The king of Robot City! He wears a crown and a cape, and he always shares."
+    },
+    "rocket_s1": {
+      "name": "Sparky",
+      "text": "A round little rocket ball. Fizz, pop, whee! Off he goes."
+    },
+    "rocket_s2": {
+      "name": "Zoomer",
+      "text": "A small rocket kid with fins. He counts 3, 2, 1, and then forgets to stop!"
+    },
+    "rocket_s3": {
+      "name": "Blaster",
+      "text": "His jet pack has bright flames. Whoosh! Hold on to your hat!"
+    },
+    "rocket_s4": {
+      "name": "Rocket King",
+      "text": "The fastest king in the city. He can fly to the moon and back before lunch."
+    },
+    "subbot_s1": {
+      "name": "Peeper",
+      "text": "A round little submarine with one big eye. Up pops his periscope. Peekaboo!"
+    },
+    "subbot_s2": {
+      "name": "Paddles",
+      "text": "His propeller goes splish, splash. He loves to swim in circles."
+    },
+    "subbot_s3": {
+      "name": "Sharkbot",
+      "text": "A shark submarine with bright headlights. He has a big, friendly grin."
+    },
+    "subbot_s4": {
+      "name": "Subbot King",
+      "text": "A whale submarine with a golden crown. All the little fish wave as he goes by."
+    },
+    "digger_s1": {
+      "name": "Drilly",
+      "text": "He is painted like planet Earth, with a drill on his head. Buzz, giggle, buzz!"
+    },
+    "digger_s2": {
+      "name": "Scoop",
+      "text": "He scoops up sand with his one big arm. What a great sand castle helper!"
+    },
+    "digger_s3": {
+      "name": "Driller",
+      "text": "One arm drills and one arm scoops. He digs a hole before you can say dirt!"
+    },
+    "digger_s4": {
+      "name": "Digger King",
+      "text": "The king of the diggers! He can build a whole playground in one day."
+    },
     "thumpadon": {
       "name": "Thumpadon",
       "text": "THUMP! THUMP! He is a giant with crystals of fire on his back. His roar shakes the whole world!"
@@ -736,6 +824,10 @@
     "thumpadon_star": {
       "name": "Cosmodon",
       "text": "He came down from the stars! Bright star crystals grow on his back. STOMP! The whole sky shakes. ROAR!"
+    },
+    "thumpadon_robot": {
+      "name": "Robodon",
+      "text": "A giant silver robot with red eyes and blue spikes of power. CLANK! STOMP! BEEP, ROAR!"
     },
     "thumpadon_prism": {
       "name": "Prism",

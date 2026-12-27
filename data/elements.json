@@ -66,6 +66,13 @@
       "color": "#7c4dff",
       "shape": "diamond",
       "beats": "air"
+    },
+    {
+      "id": "robot",
+      "name": "Robot",
+      "color": "#78909c",
+      "shape": "square",
+      "beats": "water"
     }
   ]
 }

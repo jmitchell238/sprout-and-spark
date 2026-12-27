@@ -12,7 +12,8 @@ import { monsterDef } from '../anim/monsterDefs';
 import { makeMegaBadge, MegaArt, stillBox } from '../megaArt';
 import { megaBadge, megaFit, megaPoints, megaScale } from '../megaLook';
 import { ERUPTION_MS, makeEruption } from '../eruption';
-import { PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, nextFightSpeed, FIGHT_PACE, FIGHT2_S_MAX } from '../feel';
+import { PROJECTILE_SCALE, attackTiming, projectileSize, projectileStyle, type ProjectileStyle, fighterBox, levelScale, STAR_TEXT_DX, STAR_TOTAL_X, STAR_TOTAL_Y, fightLayout, fightTimeline, teamDots, eruptionStyle, secretAttackTiming, giantBossLayout, nextFightSpeed, FIGHT_PACE, FIGHT2_S_MAX, BUDDY_STOMP_MS } from '../feel';
+import { makeBuddy } from '../hatchArt';
 import { WORLD_HEIGHT } from '../scale';
 import { makeBit, makeBolt, makeBoulder, makeProjectile } from '../projectiles';
 import { audioBus } from '../../audio/audio';
@@ -56,6 +57,11 @@ const GIANT_BAR_SIZE = 440;
 const GIANT_BADGE_D = 120;
 /** A giant boss takes many hits; he lights up at most this often, so he never strobes. */
 const GIANT_FLASH_EVERY_MS = 500;
+/** Baby Cosmodon's height when he hops in to stomp, and how long the hop in, the pause and the hop out take. */
+const STOMPER_H = 320;
+const STOMP_IN_MS = 420;
+const STOMP_HOLD_MS = 180;
+const STOMP_OUT_MS = BUDDY_STOMP_MS - STOMP_IN_MS - STOMP_HOLD_MS;
 const GREEN = 0x4caf50;
 const RED = 0xe53935;
 
@@ -480,18 +486,21 @@ export class FightScene extends Phaser.Scene {
   /** Intro, then every hit one at a time, then the result, all on the timeline from fightTimeline. */
   private schedule(): void {
     const { fight } = this.fightData;
-    const timeline = fightTimeline(fight.events, fight.ticks, { player: this.players.map((f) => f.maxHp), enemy: this.enemies.map((f) => f.maxHp) }, (side, from) => this.team(side)[from]?.secret === true);
+    const enemyHp = this.enemies.map((f, i) => f.maxHp - (fight.stomp?.[i] ?? 0));
+    const timeline = fightTimeline(fight.events, fight.ticks, { player: this.players.map((f) => f.maxHp), enemy: enemyHp }, (side, from) => this.team(side)[from]?.secret === true);
+    // With the opening stomp everything after the intro happens that much later.
+    const wait = fight.stomp ? BUDDY_STOMP_MS : 0;
     const gen = this.generation;
-    this.playIntro();
+    this.playIntro(timeline.attackMs);
     for (const step of timeline.steps) {
-      this.time.delayedCall(step.atMs, () => {
+      this.time.delayedCall(step.atMs + wait, () => {
         if (gen !== this.generation || this.mode !== 'fight') return;
         if (step.volley) this.playVolley(step.volley, timeline.attackMs);
         else if (step.event.type === 'hit') this.playHit(step.event, timeline.attackMs);
         else this.playDown(step.event);
       });
     }
-    this.time.delayedCall(timeline.totalMs, () => {
+    this.time.delayedCall(timeline.totalMs + wait, () => {
       if (gen === this.generation && this.mode === 'fight') this.showResult();
     });
   }
@@ -501,7 +510,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   /** Both teams slide in from their screen edges, then do a little bounce facing each other. */
-  private playIntro(): void {
+  private playIntro(attackMs: number): void {
     const w = this.scale.width;
     const gen = this.generation;
     const all = this.giant ? this.players : [...this.players, ...this.enemies];
@@ -527,6 +536,53 @@ export class FightScene extends Phaser.Scene {
       if (gen !== this.generation) return;
       this.introDone = true;
       this.layout();
+      const stomp = this.fightData.fight.stomp;
+      if (stomp) this.playStomp(stomp, attackMs);
+    });
+  }
+
+  /**
+   * Baby Cosmodon hops in at the front of his team, lands with one big stomp that hurts every enemy, and hops out again.
+   * He lives in the effects layer, so a skip takes him away with everything else.
+   */
+  private playStomp(damage: number[], attackMs: number): void {
+    const gen = this.generation;
+    const from = -STOMPER_H;
+    const to = this.scale.width / 2;
+    const ground = Math.max(...this.players.map((f) => f.homeY + f.holder.y));
+    const baby = makeBuddy(this, this.data_.full, 'thumpadon_star', STOMPER_H).setPosition(from, ground);
+    this.fxLayer.add(baby);
+    /** Two hops from `a` to `b`, the second one high. */
+    const hop = (a: number, b: number, duration: number, onComplete: () => void): void => {
+      const track = { t: 0 };
+      this.tweens.add({
+        targets: track,
+        t: 1,
+        duration,
+        onUpdate: () => {
+          if (!baby.scene) return;
+          const t = track.t;
+          baby.setPosition(a + (b - a) * t, ground - Math.abs(Math.sin(t * Math.PI * 2)) * (t < 0.5 ? 60 : 140));
+        },
+        onComplete,
+      });
+    };
+    hop(from, to, STOMP_IN_MS, () => {
+      if (gen !== this.generation) return;
+      baby.setPosition(to, ground);
+      audioBus.play('stomp');
+      this.cameras.main.shake(260, 0.009);
+      this.tweens.add({ targets: baby, scaleY: 0.85, scaleX: 1.12, duration: STOMP_HOLD_MS / 2, yoyo: true });
+      for (let i = 0; i < 8; i++) {
+        const side = i < 4 ? -1 : 1;
+        const dust = this.add.circle(to + side * (60 + (i % 4) * 40), ground - 12, 24 + (i % 3) * 9, 0xd7ccc8, 0.8);
+        this.fly(dust, side * 90, -30 - (i % 4) * 18, 420, { scale: 1.6 });
+      }
+      this.enemies.forEach((f, i) => this.hurt(f, damage[i] ?? 0, attackMs));
+      this.time.delayedCall(STOMP_HOLD_MS, () => {
+        if (gen !== this.generation) return;
+        hop(to, from, STOMP_OUT_MS, () => baby.destroy());
+      });
     });
   }
 
@@ -924,6 +980,9 @@ export class FightScene extends Phaser.Scene {
       case 'star':
         ring(8, (_a, i) => this.add.star(x, y, 5, r * 0.13, r * (i % 2 ? 0.24 : 0.34), i % 2 ? 0xb388ff : 0xffd54f).setStrokeStyle(3, 0x4527a0), reach, r * 0.4, 500);
         break;
+      case 'robot':
+        ring(8, (a, i) => this.add.rectangle(x, y, r * 0.24, r * 0.24, i % 2 ? 0x29b6f6 : 0x90a4ae).setStrokeStyle(3, 0x37474f).setAngle(a * 57), reach, r * 0.4, 500);
+        break;
       case 'dino':
         ring(8, (a, i) => this.add.triangle(x, y, -r * 0.12, r * 0.2, r * 0.12, r * 0.2, 0, -r * 0.28, i % 2 ? 0xfff3d6 : 0xaeea00).setStrokeStyle(3, 0x6d4c41).setRotation(a + Math.PI / 2), reach, r * 0.5, 500);
         break;
@@ -971,6 +1030,10 @@ export class FightScene extends Phaser.Scene {
       f.hp = f.maxHp;
       f.down = false;
     }
+    this.fightData.fight.stomp?.forEach((damage, i) => {
+      const f = this.enemies[i];
+      if (f) f.hp -= damage;
+    });
     for (const ev of this.fightData.fight.events) {
       if (ev.type === 'hit') {
         const target = this.team(ev.side === 'player' ? 'enemy' : 'player')[ev.to];

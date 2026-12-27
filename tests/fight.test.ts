@@ -458,3 +458,31 @@ describe('6x6 from level 75 and 7x7 from level 100', () => {
     expect(r.ticks).toBeLessThanOrEqual(maxTicks);
   });
 });
+
+describe('the opening stomp', () => {
+  const board = boardOf(p('fire', 3), p('water', 2), p('steam', 1));
+  const run = (stomp?: number, level = 12) => simulateFight(board, level, mulberry32(7), inGame, false, stomp);
+
+  it('takes exactly its share of every enemy\'s full health', () => {
+    const enemies = enemyTeamFor(12, inGame).enemies;
+    expect(run(0.15).stomp).toEqual(enemies.map((e) => e.power * inGame.fight.fightSeconds * 0.15));
+  });
+  it('without it the result is exactly as before, with no stomp key', () => {
+    expect(run(0)).toEqual(run());
+    expect('stomp' in run()).toBe(false);
+  });
+  it('never beats an enemy by itself, and the hits still do the rest', () => {
+    const lone = simulateFight(boardOf(p('fire', 1)), 30, mulberry32(3), inGame, false, 0.15);
+    const enemies = enemyTeamFor(30, inGame).enemies;
+    lone.stomp!.forEach((damage, i) => expect(damage).toBeLessThan(enemies[i]!.power * inGame.fight.fightSeconds));
+    expect(lone.events.filter((e) => e.type === 'down' && e.side === 'enemy' && e.tick === 0)).toEqual([]);
+  });
+  it('makes an enemy fall no later, and is deterministic', () => {
+    expect(run(0.15)).toEqual(run(0.15));
+    const downs = (r: ReturnType<typeof run>) => r.events.filter((e) => e.type === 'down' && e.side === 'enemy').length;
+    const strong = boardOf(p('fire', 10), p('water', 10), p('earth', 10), p('air', 10));
+    const [plain, stomped] = [simulateFight(strong, 12, mulberry32(7), inGame), simulateFight(strong, 12, mulberry32(7), inGame, false, 0.15)];
+    expect(downs(stomped)).toBeGreaterThanOrEqual(downs(plain));
+    expect(stomped.ticks).toBeLessThanOrEqual(plain.ticks);
+  });
+});

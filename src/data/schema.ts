@@ -127,6 +127,8 @@ export const WorldsFileSchema = z.object({
         ui: z.record(z.string(), z.string()),
         /** The color that shows between the board's tiles. */
         backing: hexColor,
+        /** The color of the dots still to walk on the map (left out: tan). */
+        path: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
         /** Every creature of the player's fights this many times harder here (the reward of the Big Hatch). */
         strength: z.number().min(1).finite(),
         /** Enemy teams are this many times stronger here from fight level 20 on, and grow into it before that. */
@@ -164,7 +166,7 @@ export const FightCurveFileSchema = z.object({
 });
 
 /** The Big Hatch (data/hatch.json). */
-export const HatchFileSchema = z.object({ eggAbove: z.number().int().min(1), buddyCoins: z.number().min(0).max(2), buddyWishEggs: z.number().int().min(0).max(5) });
+export const HatchFileSchema = z.object({ eggAbove: z.number().int().min(1), buddyCoins: z.number().min(0).max(2), buddyWishEggs: z.number().int().min(0).max(5), buddyStomp: z.number().min(0).max(0.5) });
 
 /** Friends ask (data/requests.json): when the friends arrive, what they ask for and what they pay. */
 const tierReward = { winCoins: z.number().int().min(0), luckyEggs: z.number().int().min(0).max(10) };

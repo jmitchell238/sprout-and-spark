@@ -20,6 +20,8 @@ export interface FightResult {
   result: 'win' | 'tooWeak';
   ticks: number;
   events: FightEvent[];
+  /** What the opening stomp took from each enemy, by team index (left out when there was none). */
+  stomp?: number[];
 }
 
 export interface EnemyFighter {
@@ -243,8 +245,11 @@ interface Fighter {
   hp: number;
 }
 
-/** Run a fight. The board is only read; it is never changed. */
-export function simulateFight(board: Board, fightLevel: number, rng: () => number, rules: FightRules, giants = false): FightResult {
+/**
+ * Run a fight. The board is only read; it is never changed. `stomp` is the share of its full health every enemy loses
+ * before the first tick (Baby Cosmodon); it uses no rng.
+ */
+export function simulateFight(board: Board, fightLevel: number, rng: () => number, rules: FightRules, giants = false, stomp = 0): FightResult {
   const seconds = rules.fight.fightSeconds;
   const players: Fighter[] = [];
   for (const cell of board.cells) {
@@ -260,6 +265,9 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
     power: e.power,
     hp: e.power * seconds,
   }));
+
+  const stomped = stomp > 0 ? enemies.map((e) => e.power * seconds * stomp) : null;
+  stomped?.forEach((damage, i) => (enemies[i]!.hp -= damage));
 
   const maxTicks = Math.round(seconds / TICK_SECONDS);
   const events: FightEvent[] = [];
@@ -307,5 +315,5 @@ export function simulateFight(board: Board, fightLevel: number, rng: () => numbe
     downs('player', players);
   }
 
-  return { result: enemies.some(alive) ? 'tooWeak' : 'win', ticks, events };
+  return { result: enemies.some(alive) ? 'tooWeak' : 'win', ticks, events, ...(stomped ? { stomp: stomped } : {}) };
 }

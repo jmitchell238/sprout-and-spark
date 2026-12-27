@@ -9,11 +9,22 @@ export const RAINBOW_H = 320;
 /** A baby giant's height on the board at the most. */
 export const BUDDY_H = 170;
 
-/** Where baby giant `i` of `n` stands: all in one row across `room` (the layout's `babies`), as big as fits. */
+/** More baby giants than this may stand in two rows, where that makes them bigger. */
+export const BUDDY_ROW = 5;
+/** A baby giant's height at the most when there are two rows. */
+const BUDDY_ROWS_H = 110;
+
+/** Where baby giant `i` of `n` stands: in one row across `room` (the layout's `babies`), or two (the back one first), as big as fits. */
 export function buddySpot(i: number, n: number, room: Rect): { x: number; y: number; h: number } {
-  const h = Math.min(BUDDY_H, room.h, room.w / n);
-  const step = Math.min(room.w / n, h * 1.1);
-  return { x: room.x + (i - (n - 1) / 2) * step, y: room.y + room.h / 2, h };
+  const oneRow = Math.min(BUDDY_H, room.h, room.w / n);
+  const twoRows = Math.min(BUDDY_ROWS_H, room.h / 2, room.w / Math.ceil(n / 2));
+  const rows = n > BUDDY_ROW && twoRows > oneRow ? 2 : 1;
+  const back = rows === 2 ? Math.floor(n / 2) : 0;
+  const front = i >= back;
+  const inRow = front ? n - back : back;
+  const h = rows === 2 ? twoRows : oneRow;
+  const step = Math.min(room.w / (n - back), h * 1.1);
+  return { x: room.x + ((front ? i - back : i) - (inRow - 1) / 2) * step, y: room.y + room.h / 2 - (front ? 0 : h), h };
 }
 
 /** RAINBOW_H tall around (0, 0); drawn in code when there is no art. */

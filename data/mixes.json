@@ -105,6 +105,21 @@
       "a": "star",
       "b": "air",
       "result": "pegastar"
+    },
+    {
+      "a": "robot",
+      "b": "fire",
+      "result": "rocket"
+    },
+    {
+      "a": "robot",
+      "b": "water",
+      "result": "subbot"
+    },
+    {
+      "a": "robot",
+      "b": "earth",
+      "result": "digger"
     }
   ]
 }

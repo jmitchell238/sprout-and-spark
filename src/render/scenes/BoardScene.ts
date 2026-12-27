@@ -38,7 +38,7 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { bossEggs, bringsMatch, eggReady, extraCoins, hatchesTwo } from '../../save/hatch';
+import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo } from '../../save/hatch';
 import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
@@ -1078,7 +1078,7 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: this.swordButton, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 3, onComplete: () => this.swordButton.setAngle(0) });
       return;
     }
-    const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules, this.secretUnlocked());
+    const fight = simulateFight(this.board, this.saved.fightLevel, this.rng, this.rules, this.secretUnlocked(), fightStomp(this.saved, this.data_));
     const payload: FightSceneData = {
       team: team.map((p) => ({ ...p })),
       cells: teamCells,
