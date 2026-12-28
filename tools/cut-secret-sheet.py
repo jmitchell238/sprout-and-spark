@@ -24,9 +24,9 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy']
 # Sheets whose file in art/gen is not named <id>_anim.png.
-SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim'}
+SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim', 'thumpadon_candy': 'candygiant_anim'}
 
 
 def source(monster):
@@ -100,12 +100,21 @@ MOUTHS = {
         'stomp': [(31, -241), (-25, -270), (89, -134), (60, -233)],
         'roar': [(109, -141), (112, -133), (135, -165), (93, -173)],
     },
+    'thumpadon_candy': {
+        'idle': [(58, -238), (38, -245), (40, -246), (52, -230)],
+        'stomp': [(36, -240), (-44, -260), (102, -152), (52, -240)],
+        'roar': [(131, -108), (131, -108), (112, -145), (124, -120)],
+    },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],
         'stomp': [(56, -196), (-22, -224), (74, -114), (58, -192)],
         'roar': [(92, -94), (96, -100), (62, -132), (60, -186)],
     },
 }
+
+
+# A frame the soles put in the wrong place (crouched feet run together): moved by this many source pixels.
+NUDGES = {('thumpadon_candy', 'roar', 2): (70, 0)}
 
 
 # A blast painted from the mouth on a sheet, in source-sheet pixels (measure again if a sheet is repainted).
@@ -250,7 +259,8 @@ def cut(monster):
             fx = n * cell_w + pin_x + dx - x0
             fy = r * cell_h + pin_y + dy - y0
             print(f'  {action}_{n}: soles {len(matched)}, shift ({dx:+.0f}, {dy:+.0f}), dropped {dropped} px of loose bits')
-            frames.append((action, n, crop, fx, fy))
+            nx, ny = NUDGES.get((monster, action, n), (0, 0))
+            frames.append((action, n, crop, fx - nx, fy - ny))
 
     boxes = [(f[2].getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(), f[3], f[4]) for f in frames]
     half = max(max(fx - b[0], b[2] - fx) for b, fx, _ in boxes)

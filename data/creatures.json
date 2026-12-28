@@ -900,6 +900,96 @@
       "power": 512,
       "color": "#78909c",
       "shape": "square"
+    },
+    {
+      "id": "candy_1",
+      "name": "Sprinkle",
+      "element": "candy",
+      "level": 1,
+      "power": 1,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_2",
+      "name": "Gumdrop",
+      "element": "candy",
+      "level": 2,
+      "power": 2,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_3",
+      "name": "Jellybean",
+      "element": "candy",
+      "level": 3,
+      "power": 4,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_4",
+      "name": "Mallow",
+      "element": "candy",
+      "level": 4,
+      "power": 8,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_5",
+      "name": "Lolly",
+      "element": "candy",
+      "level": 5,
+      "power": 16,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_6",
+      "name": "Taffy",
+      "element": "candy",
+      "level": 6,
+      "power": 32,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_7",
+      "name": "Waffles",
+      "element": "candy",
+      "level": 7,
+      "power": 64,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_8",
+      "name": "Cocoa",
+      "element": "candy",
+      "level": 8,
+      "power": 128,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_9",
+      "name": "Peppermint",
+      "element": "candy",
+      "level": 9,
+      "power": 256,
+      "color": "#f06292",
+      "shape": "circle"
+    },
+    {
+      "id": "candy_10",
+      "name": "Sundae Unicorn",
+      "element": "candy",
+      "level": 10,
+      "power": 512,
+      "color": "#f06292",
+      "shape": "circle"
     }
   ],
   "hybrids": [
@@ -1213,6 +1303,45 @@
         "earth"
       ],
       "color": "#f9a825",
+      "shape": "star"
+    },
+    {
+      "id": "toffee",
+      "name": "Toffee",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "candy",
+        "fire"
+      ],
+      "color": "#ffa000",
+      "shape": "star"
+    },
+    {
+      "id": "cookie",
+      "name": "Cookie",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "candy",
+        "earth"
+      ],
+      "color": "#a1662f",
+      "shape": "star"
+    },
+    {
+      "id": "cotton",
+      "name": "Cotton",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "candy",
+        "air"
+      ],
+      "color": "#f8bbd0",
       "shape": "star"
     }
   ]

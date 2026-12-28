@@ -3,7 +3,7 @@ import type { GameData } from '../data/schema';
 import { worldView } from '../data/worlds';
 import { createBoard } from '../sim/board';
 import { giantsUnlocked } from '../sim/fight';
-import { rulesFromData } from '../sim/rules';
+import { rulesFromData, type FightRules } from '../sim/rules';
 import type { SaveData } from './types';
 
 /** True when the rainbow egg stands by the board: this world's giant found, far enough in the fights, and a world to go to. */
@@ -39,6 +39,12 @@ export function bossEggs(save: SaveData, boss: boolean): number {
 /** Baby Cosmodon's power: the share of every enemy's full health his stomp takes at the start of a fight (0 without him). */
 export function fightStomp(save: SaveData, data: GameData): number {
   return save.buddies.includes('thumpadon_star') ? data.hatch.buddyStomp : 0;
+}
+
+/** Baby Robodon's power: more eggs are lucky ones (from the egg button and the shop). The rules as they are without him. */
+export function luckyRules(rules: FightRules, save: SaveData, data: GameData): FightRules {
+  if (!save.buddies.includes('thumpadon_robot')) return rules;
+  return { ...rules, egg: { ...rules.egg, luckyChance: Math.min(1, rules.egg.luckyChance + data.hatch.buddyLuck) } };
 }
 
 /**

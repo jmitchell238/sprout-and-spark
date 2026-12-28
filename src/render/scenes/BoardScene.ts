@@ -38,7 +38,7 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo } from '../../save/hatch';
+import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, luckyRules } from '../../save/hatch';
 import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
@@ -359,7 +359,7 @@ export class BoardScene extends Phaser.Scene {
 
   create(): void {
     this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
-    this.rules = afterLosses(rulesFromData(this.data_), this.saved.losses);
+    this.rules = afterLosses(luckyRules(rulesFromData(this.data_), this.saved, this.data_), this.saved.losses);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
     const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
     this.board = this.saved.board ? resizeBoard(this.saved.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);

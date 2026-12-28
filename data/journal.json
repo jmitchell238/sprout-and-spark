@@ -832,6 +832,98 @@
     "thumpadon_prism": {
       "name": "Prism",
       "text": "He is every color of the rainbow. Two giants joined together to make him, and he is the strongest of all!"
+    },
+    "candy_1": {
+      "name": "Sprinkle",
+      "text": "A tiny sugar bug covered in sprinkles. He leaves a sweet trail wherever he walks."
+    },
+    "candy_2": {
+      "name": "Gumdrop",
+      "text": "A sugary pink chick. Boing, boing! She bounces more than she walks."
+    },
+    "candy_3": {
+      "name": "Jellybean",
+      "text": "A shiny red frog. He hops so high he can taste the clouds."
+    },
+    "candy_4": {
+      "name": "Mallow",
+      "text": "A bunny as soft as a marshmallow. She loves a warm cup of cocoa and a nap."
+    },
+    "candy_5": {
+      "name": "Lolly",
+      "text": "A snail with a lollipop shell. She is slow, but she is always smiling."
+    },
+    "candy_6": {
+      "name": "Taffy",
+      "text": "A stretchy purple otter. He can stretch from one side of the river to the other!"
+    },
+    "candy_7": {
+      "name": "Waffles",
+      "text": "A fox with a waffle coat and a cream tail. Swish! Do not lick her, she is ticklish."
+    },
+    "candy_8": {
+      "name": "Cocoa",
+      "text": "A big chocolate bear who gives big chocolate hugs."
+    },
+    "candy_9": {
+      "name": "Peppermint",
+      "text": "A swan with red and white stripes. She swims on the caramel river very gracefully."
+    },
+    "candy_10": {
+      "name": "Sundae Unicorn",
+      "text": "The queen of Sugar Hills! She wears a gold crown with a cherry, and she shares her sprinkles."
+    },
+    "toffee_s1": {
+      "name": "Goo",
+      "text": "A warm little drop of toffee with a flame on top. Hello, hot stuff!"
+    },
+    "toffee_s2": {
+      "name": "Singe",
+      "text": "A little toffee lizard. His tail can toast a marshmallow."
+    },
+    "toffee_s3": {
+      "name": "Caramander",
+      "text": "His back is crackly and golden. Crunch! Flame! Crunch!"
+    },
+    "toffee_s4": {
+      "name": "Toffee King",
+      "text": "A great toffee dragon with a crown. His fire smells like caramel."
+    },
+    "cookie_s1": {
+      "name": "Crumb",
+      "text": "A round little cookie with two tiny feet. Do not nibble!"
+    },
+    "cookie_s2": {
+      "name": "Ginger",
+      "text": "A gingerbread kid with gumdrop buttons. Run, run, as fast as you can!"
+    },
+    "cookie_s3": {
+      "name": "Chunks",
+      "text": "His shoulders are big chocolate rocks. He can lift a whole cake."
+    },
+    "cookie_s4": {
+      "name": "Cookie King",
+      "text": "The strongest cookie ever baked. He never, ever crumbles."
+    },
+    "cotton_s1": {
+      "name": "Fluff",
+      "text": "A tiny pink puff of cotton candy. A little wind can carry her away."
+    },
+    "cotton_s2": {
+      "name": "Lambykin",
+      "text": "A fluffy lamb with little wings. Baa! She floats over the hills."
+    },
+    "cotton_s3": {
+      "name": "Floss",
+      "text": "A bird made of spun sugar. Her feathers are pink and blue."
+    },
+    "cotton_s4": {
+      "name": "Cotton Queen",
+      "text": "A sky dragon as soft as a cloud. Her wings paint the sunset pink."
+    },
+    "thumpadon_candy": {
+      "name": "Sugadon",
+      "text": "A giant chocolate monster with pink candy crystals. CRUNCH! STOMP! Sweet, loud ROAR!"
     }
   }
 }

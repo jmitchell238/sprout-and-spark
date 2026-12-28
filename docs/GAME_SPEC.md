@@ -257,13 +257,19 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Baby Volcadon** (from Dino Volcano's rainbow egg) adds one lucky egg (`buddyWishEggs` in `data/hatch.json`) to every wish a friend gets, on the card and in the pay.
 - **Numbers** (starters): twice as strong as Dino Volcano, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 14 minutes of nonstop tapping (at most 17), the end of the world after about 34 (at most 36), 5.6% of fights lost, nobody stuck. Without Baby Volcadon's power it is the same within a minute.
 - Art: painted on green; turquoise inside a creature is kept (`KEEP` in `tools/cut-world-art.py`).
-- Next worlds, in Anakin's order: Candy Land (planned, not started).
 
 ## Robot City, world 7 (0.0.065)
 
-- Fire, water, earth, robot (in air's place). Wheel: water > fire > earth > robot > water. Creatures: Beep, Scout, Buzz, Zippy, Turbo, Clamp, Jetwing, Prowler, Big Steel, King Mech. Mixes: robot + fire = Rocket, + water = Subbot, + earth = Digger. Giants: **Robodon** (`thumpadon_robot`: crowned King Mech + crowned Rocket) first, then Thumpadon, Grove and Prism. It is the last world for now, so it has no rainbow egg.
-- **Baby Cosmodon** (from Starry Sky's rainbow egg) opens every fight with one big stomp that takes 15% (`buddyStomp` in `data/hatch.json`) of every enemy's full health. He hops in, stomps and hops out; the attacks wait for him.
+- Fire, water, earth, robot (in air's place). Wheel: water > fire > earth > robot > water. Creatures: Beep, Scout, Buzz, Zippy, Turbo, Clamp, Jetwing, Prowler, Big Steel, King Mech. Mixes: robot + fire = Rocket, + water = Subbot, + earth = Digger. Giants: **Robodon** (`thumpadon_robot`: crowned King Mech + crowned Rocket) first, then Thumpadon, Grove and Prism. - **Baby Cosmodon** (from Starry Sky's rainbow egg) opens every fight with one big stomp that takes 15% (`buddyStomp` in `data/hatch.json`) of every enemy's full health. He hops in, stomps and hops out; the attacks wait for him.
 - **Numbers** (starters): twice as strong as Starry Sky, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 20), the end of the world after about 33 (at most 34), 3.4% of fights lost, never more than 3 in a row. Without the stomp 5.8% lost, with 10% 4.2%, with 25% 3.1%; the times stay within about a minute.
+
+## Sugar Hills, world 8 (0.0.066)
+
+- Fire, candy (in water's place), earth, air. Wheel: candy > fire > earth > air > candy. Creatures: Sprinkle, Gumdrop, Jellybean, Mallow, Lolly, Taffy, Waffles, Cocoa, Peppermint, Sundae Unicorn. Mixes: candy + fire = Toffee, + earth = Cookie, + air = Cotton. Giants: **Sugadon** (`thumpadon_candy`: crowned Sundae Unicorn + crowned Toffee) first, then Thumpadon, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- **Baby Robodon** (from Robot City's rainbow egg) makes eggs lucky 3 times in 10 instead of 2 (`buddyLuck` 0.1 in `data/hatch.json`), from the egg button and the shop.
+- **Numbers** (starters): twice as strong as Robot City, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 17), the end of the world after about 33 (at most 34), 2.8% of fights lost, never more than 3 in a row. Without Baby Robodon: 15 minutes (at most 20), 3.6% lost.
+- Art: painted on green.
+- Seven baby giants stand in two rows that overlap a little where the screen is low.
 
 ## Giant Valley (0.0.053)
 

@@ -113,6 +113,23 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "candy",
+      "name": "Sugar Hills",
+      "elements": ["fire", "candy", "earth", "air"],
+      "beats": { "air": "candy" },
+      "unlockGiant": "thumpadon_candy",
+      "backgrounds": { "board": "board_candy", "fight": "fight_candy", "map": "map_candy" },
+      "ui": { "tile": "tile_candy" },
+      "backing": "#6d3b4f",
+      "path": "#b0487a",
+      "strength": 128,
+      "enemies": 128,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

@@ -21,7 +21,7 @@ const exists = (file: string): boolean => assets.includes(`../public/assets/${fi
 const data = loadGameData();
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
-const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star'];
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot'];
 
 const WORLDS = [
   {
@@ -51,6 +51,13 @@ const WORLDS = [
     mixes: [['fire', 'rocket'], ['water', 'subbot'], ['earth', 'digger']],
     others: ['thumpadon', 'thumpadon_grove'], later: ['fire', 'lava', 'thumpadon'],
     names: ['Beep', 'King Mech', 'Rocket King', 'Subbot King', 'Digger King', 'Robodon'],
+  },
+  {
+    n: 8, id: 'candy', giant: 'thumpadon_candy', partner: 'toffee', style: 'rockcandy',
+    beats: { candy: 'fire', fire: 'earth', earth: 'air', air: 'candy' },
+    mixes: [['fire', 'toffee'], ['earth', 'cookie'], ['air', 'cotton']],
+    others: ['thumpadon', 'thumpadon_storm'], later: ['fire', 'lava', 'thumpadon'],
+    names: ['Sprinkle', 'Sundae Unicorn', 'Toffee King', 'Cookie King', 'Cotton Queen', 'Sugadon'],
   },
 ] as const;
 
@@ -103,19 +110,21 @@ for (const w of WORLDS) {
   });
 }
 
-describe('from Crystal Cave to Robot City', () => {
+describe('from Crystal Cave to Sugar Hills', () => {
   const cave: SaveData = { ...defaultSave(), world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 60, found: ['thumpadon:10', 'thumpadon_frost:10', 'thumpadon_crystal:10'], board: createBoard(5, 5) };
   const jungle = bigHatch(cave, data)!;
   const volcano = bigHatch({ ...jungle, fightLevel: 60, found: [...jungle.found, 'thumpadon_moon:10'] }, data)!;
   const stars = bigHatch({ ...volcano, fightLevel: 60, found: [...volcano.found, 'thumpadon_dino:10'] }, data)!;
   const robots = bigHatch({ ...stars, fightLevel: 60, found: [...stars.found, 'thumpadon_star:10'] }, data)!;
+  const sweets = bigHatch({ ...robots, fightLevel: 60, found: [...robots.found, 'thumpadon_robot:10'] }, data)!;
   it('each egg brings its baby, the save keeps them, and the last world has no egg', () => {
     expect(jungle).toMatchObject({ world: 4, buddies: FROM_EARLIER.slice(0, 3) });
     expect(volcano).toMatchObject({ world: 5, buddies: FROM_EARLIER.slice(0, 4), fightLevel: 1 });
     expect(stars).toMatchObject({ world: 6, buddies: FROM_EARLIER.slice(0, 5), fightLevel: 1 });
-    expect(robots).toMatchObject({ world: 7, buddies: FROM_EARLIER, fightLevel: 1 });
-    expect(migrateSave(JSON.parse(JSON.stringify(robots)))).toEqual(robots);
-    expect(eggReady({ ...robots, fightLevel: 99, found: [...robots.found, 'thumpadon_robot:10'] }, data)).toBe(false);
+    expect(robots).toMatchObject({ world: 7, buddies: FROM_EARLIER.slice(0, 6), fightLevel: 1 });
+    expect(sweets).toMatchObject({ world: 8, buddies: FROM_EARLIER, fightLevel: 1 });
+    expect(migrateSave(JSON.parse(JSON.stringify(sweets)))).toEqual(sweets);
+    expect(eggReady({ ...sweets, fightLevel: 99, found: [...sweets.found, 'thumpadon_candy:10'] }, data)).toBe(false);
   });
   it('Baby Gemadon digs up a quarter more coins, Baby Lunadon a lucky egg from a boss', () => {
     expect([extraCoins(cave, data, 100), extraCoins(jungle, data, 100), extraCoins(volcano, data, 10)]).toEqual([0, 25, 3]);
@@ -133,7 +142,7 @@ describe('from Crystal Cave to Robot City', () => {
     for (let w = 1600; w <= 2600; w += 20) {
       for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
         const l = boardLayout(w, cols, rows);
-        for (let n = 1; n <= 6; n++) {
+        for (let n = 1; n <= 7; n++) {
           const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
           const at = `${w} ${cols}x${rows}, ${n}`;
           expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);

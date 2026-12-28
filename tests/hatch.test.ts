@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { worldView } from '../src/data/worlds';
 import { rainbowEggTest } from '../src/save/debug';
-import { bigHatch, eggReady, fightStomp, hatchesTwo } from '../src/save/hatch';
+import { bigHatch, eggReady, fightStomp, hatchesTwo, luckyRules } from '../src/save/hatch';
 import { createSaveStore, type BlobStore } from '../src/save/saveStore';
 import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
 import { createBoard, eggLevel, gridForFightLevel } from '../src/sim/board';
@@ -40,6 +40,16 @@ describe('Baby Cosmodon\'s power', () => {
     expect(fightStomp(ready, data)).toBe(0);
     expect(fightStomp({ ...ready, buddies: ['thumpadon', 'thumpadon_dino'] }, data)).toBe(0);
     expect(fightStomp({ ...ready, buddies: ['thumpadon', 'thumpadon_star'] }, data)).toBe(0.15);
+  });
+});
+
+describe('Baby Robodon\'s power', () => {
+  const rules = rulesFromData(data);
+  it('makes 3 eggs in 10 lucky instead of 2, only when he is there', () => {
+    expect(luckyRules(rules, ready, data)).toBe(rules);
+    expect(luckyRules(rules, { ...ready, buddies: ['thumpadon_star'] }, data)).toBe(rules);
+    expect(luckyRules(rules, { ...ready, buddies: ['thumpadon_robot'] }, data).egg.luckyChance).toBeCloseTo(0.3);
+    expect(rules.egg.luckyChance).toBe(0.2);
   });
 });
 

@@ -73,6 +73,13 @@
       "color": "#78909c",
       "shape": "square",
       "beats": "water"
+    },
+    {
+      "id": "candy",
+      "name": "Candy",
+      "color": "#f06292",
+      "shape": "circle",
+      "beats": "fire"
     }
   ]
 }

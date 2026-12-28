@@ -6,7 +6,7 @@
  */
 import { loadGameData } from '../../src/data/load';
 import { collectFriend, updateFriends } from '../../src/save/friends';
-import { bossEggs, bringsMatch, fightStomp, hatchesTwo } from '../../src/save/hatch';
+import { bossEggs, bringsMatch, fightStomp, hatchesTwo, luckyRules } from '../../src/save/hatch';
 import { defaultSave, type SaveData } from '../../src/save/types';
 import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
@@ -40,6 +40,7 @@ export interface FullRun {
 export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minutes = 0, babies: string[] = []): FullRun {
   const rng = mulberry32(seed);
   const data = loadGameData();
+  rules = luckyRules(rules, { ...defaultSave(), buddies: babies }, data);
   const grid = gridForFightLevel(rules.grid.start, rules.grid.growth, 1);
   let save: SaveData = { ...defaultSave(), buddies: babies, board: createBoard(grid.cols, grid.rows) };
   const run: FullRun = { at: {}, firstMinute: { merges: 0, found: 0 }, edge: {}, strength: [], fights: 0, lost: 0, worstStreak: 0, requestsDone: 0, longestGap: 0 };

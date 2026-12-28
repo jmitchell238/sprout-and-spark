@@ -120,6 +120,21 @@
       "a": "robot",
       "b": "earth",
       "result": "digger"
+    },
+    {
+      "a": "candy",
+      "b": "fire",
+      "result": "toffee"
+    },
+    {
+      "a": "candy",
+      "b": "earth",
+      "result": "cookie"
+    },
+    {
+      "a": "candy",
+      "b": "air",
+      "result": "cotton"
     }
   ]
 }
