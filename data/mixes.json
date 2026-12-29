@@ -135,6 +135,21 @@
       "a": "candy",
       "b": "air",
       "result": "cotton"
+    },
+    {
+      "a": "space",
+      "b": "fire",
+      "result": "meteor"
+    },
+    {
+      "a": "space",
+      "b": "water",
+      "result": "astroseal"
+    },
+    {
+      "a": "space",
+      "b": "earth",
+      "result": "crater"
     }
   ]
 }

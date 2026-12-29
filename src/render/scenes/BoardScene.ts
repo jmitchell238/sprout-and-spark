@@ -38,7 +38,7 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, luckyRules } from '../../save/hatch';
+import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, levelEggs, luckyRules, sellCoins } from '../../save/hatch';
 import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
@@ -1106,7 +1106,7 @@ export class BoardScene extends Phaser.Scene {
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {
       const fought = this.saved.fightLevel;
-      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0, luckyEggs: this.saved.luckyEggs + bossEggs(this.saved, beaten.boss) };
+      this.saved = { ...this.saved, stars: this.saved.stars + STARS_PER_WIN, fightLevel: fought + 1, losses: 0, luckyEggs: this.saved.luckyEggs + bossEggs(this.saved, beaten.boss) + levelEggs(this.saved, this.data_, fought) };
       this.updateGift(); // this win may bring the rainbow egg
       this.rules = afterLosses(this.rules, 0);
       this.tendFriends({ win: { fightLevel: fought, boss: beaten.boss } });
@@ -1197,7 +1197,8 @@ export class BoardScene extends Phaser.Scene {
     }
     this.board = result.board;
     this.updateTug();
-    this.saved = { ...this.saved, coins: this.saved.coins + ev.coins };
+    const coins = sellCoins(this.saved, this.data_, ev.coins);
+    this.saved = { ...this.saved, coins: this.saved.coins + coins };
     this.updateEggButton();
     this.tendFriends(); // a sold giant can no longer be fed
     this.persist();
@@ -1210,7 +1211,7 @@ export class BoardScene extends Phaser.Scene {
       this.destroyView(from);
       audioBus.play('sell');
       this.tweens.add({ targets: this.jarButton, scaleX: 1.15, scaleY: 0.9, duration: 90, yoyo: true });
-      this.flyCoins(jar.x, jar.y - jar.h * 0.2, ev.coins, () => this.gate(gen));
+      this.flyCoins(jar.x, jar.y - jar.h * 0.2, coins, () => this.gate(gen));
     };
     if (!view) {
       land();

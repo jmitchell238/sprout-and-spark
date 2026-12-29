@@ -184,6 +184,7 @@ TESTS = {
     'thumpadon_star': lambda h, s, v: between(h, 165, 206) & (s > 0.2) & (v > 0.62),
     'thumpadon_robot': lambda h, s, v: between(h, 180, 232) & (s > 0.4) & (v > 0.55),
     'thumpadon_candy': lambda h, s, v: between(h, 290, 336) & (s > 0.26) & (v > 0.72),
+    'thumpadon_space': lambda h, s, v: between(h, 185, 232) & (s > 0.55) & (v > 0.55),
 }
 
 
@@ -231,6 +232,8 @@ STAR = {action: [everywhere(n, 382, 284) for n in range(4)] for action in ACTION
 ROBOT = {action: [everywhere(n, 362, 297) for n in range(4)] for action in ACTIONS}
 # Sugadon's pink rock candy.
 CANDY = {action: [everywhere(n, 386, 290) for n in range(4)] for action in ACTIONS}
+# Astrodon's back spikes.
+SPACE = {action: [everywhere(n, 380, 292) for n in range(4)] for action in ACTIONS}
 # His eye in every frame, in the frame's own pixels: never part of the glow.
 EYES = {
     'thumpadon_crystal': {
@@ -254,7 +257,7 @@ EYES = {
         'roar': [(283, 153), (282, 165), (292, 125), (279, 163)],
     },
 }
-REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL, 'thumpadon_moon': MOON, 'thumpadon_dino': DINO, 'thumpadon_star': STAR, 'thumpadon_robot': ROBOT, 'thumpadon_candy': CANDY}
+REGIONS = {'thumpadon': THUMPADON, 'thumpadon_tidal': TIDAL, 'thumpadon_storm': STORM, 'thumpadon_grove': GROVE, 'thumpadon_mist': MIST, 'thumpadon_prism': PRISM, 'thumpadon_frost': FROST, 'thumpadon_crystal': CRYSTAL, 'thumpadon_moon': MOON, 'thumpadon_dino': DINO, 'thumpadon_star': STAR, 'thumpadon_robot': ROBOT, 'thumpadon_candy': CANDY, 'thumpadon_space': SPACE}
 # How strong the faint parts are (Tidal's fin edge, Mist's wisps).
 FAINT = {'thumpadon_tidal': 0.55, 'thumpadon_mist': 0.3}
 

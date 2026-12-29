@@ -6,7 +6,7 @@ import type { SaveStore } from '../../save/saveStore';
 import { defaultSave, type SaveData } from '../../save/types';
 import { createBoard, emptyCount, gridForFightLevel, resizeBoard } from '../../sim/board';
 import { mulberry32 } from '../../sim/rng';
-import { luckyRules } from '../../save/hatch';
+import { luckyRules, saleRules } from '../../save/hatch';
 import { rulesFromData, type FightRules } from '../../sim/rules';
 import { shopShelves, type ShopItem, type ShopShelves } from '../../sim/shop';
 import { ART_ENABLED } from '../art';
@@ -84,7 +84,7 @@ export class ShopScene extends Phaser.Scene {
     setSafe(false);
     audioBus.enterScene('Shop');
     this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
-    this.rules = luckyRules(rulesFromData(this.data_), this.saved, this.data_);
+    this.rules = saleRules(luckyRules(rulesFromData(this.data_), this.saved, this.data_), this.saved, this.data_);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;
     const grid = gridForFightLevel(this.data_.board.start, this.data_.board.growth, this.saved.fightLevel);
     const board = this.saved.board ? resizeBoard(this.saved.board, grid.cols, grid.rows) : createBoard(grid.cols, grid.rows);

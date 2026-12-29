@@ -80,6 +80,13 @@
       "color": "#f06292",
       "shape": "circle",
       "beats": "fire"
+    },
+    {
+      "id": "space",
+      "name": "Space",
+      "color": "#cfd8dc",
+      "shape": "circle",
+      "beats": "water"
     }
   ]
 }

@@ -130,6 +130,23 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "space",
+      "name": "The Moon",
+      "elements": ["fire", "water", "earth", "space"],
+      "beats": { "earth": "space" },
+      "unlockGiant": "thumpadon_space",
+      "backgrounds": { "board": "board_space", "fight": "fight_space", "map": "map_space" },
+      "ui": { "tile": "tile_space" },
+      "backing": "#3b4a66",
+      "path": "#3d5a99",
+      "strength": 256,
+      "enemies": 256,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

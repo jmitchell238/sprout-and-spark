@@ -990,6 +990,96 @@
       "power": 512,
       "color": "#f06292",
       "shape": "circle"
+    },
+    {
+      "id": "space_1",
+      "name": "Nibbles",
+      "element": "space",
+      "level": 1,
+      "power": 1,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_2",
+      "name": "Chirp",
+      "element": "space",
+      "level": 2,
+      "power": 2,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_3",
+      "name": "Clacker",
+      "element": "space",
+      "level": 3,
+      "power": 4,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_4",
+      "name": "Astropup",
+      "element": "space",
+      "level": 4,
+      "power": 8,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_5",
+      "name": "Moonmoth",
+      "element": "space",
+      "level": 5,
+      "power": 16,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_6",
+      "name": "Wheelie",
+      "element": "space",
+      "level": 6,
+      "power": 32,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_7",
+      "name": "Captain Cat",
+      "element": "space",
+      "level": 7,
+      "power": 64,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_8",
+      "name": "Moondeer",
+      "element": "space",
+      "level": 8,
+      "power": 128,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_9",
+      "name": "Jet Eagle",
+      "element": "space",
+      "level": 9,
+      "power": 256,
+      "color": "#cfd8dc",
+      "shape": "circle"
+    },
+    {
+      "id": "space_10",
+      "name": "Silver Dragon",
+      "element": "space",
+      "level": 10,
+      "power": 512,
+      "color": "#cfd8dc",
+      "shape": "circle"
     }
   ],
   "hybrids": [
@@ -1342,6 +1432,45 @@
         "air"
       ],
       "color": "#f8bbd0",
+      "shape": "star"
+    },
+    {
+      "id": "meteor",
+      "name": "Meteor",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "space",
+        "fire"
+      ],
+      "color": "#ff8f00",
+      "shape": "star"
+    },
+    {
+      "id": "astroseal",
+      "name": "Astro Seal",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "space",
+        "water"
+      ],
+      "color": "#4fc3f7",
+      "shape": "star"
+    },
+    {
+      "id": "crater",
+      "name": "Crater",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "space",
+        "earth"
+      ],
+      "color": "#90a4ae",
       "shape": "star"
     }
   ]

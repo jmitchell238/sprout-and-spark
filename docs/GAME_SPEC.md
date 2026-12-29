@@ -265,11 +265,18 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 
 ## Sugar Hills, world 8 (0.0.066)
 
-- Fire, candy (in water's place), earth, air. Wheel: candy > fire > earth > air > candy. Creatures: Sprinkle, Gumdrop, Jellybean, Mallow, Lolly, Taffy, Waffles, Cocoa, Peppermint, Sundae Unicorn. Mixes: candy + fire = Toffee, + earth = Cookie, + air = Cotton. Giants: **Sugadon** (`thumpadon_candy`: crowned Sundae Unicorn + crowned Toffee) first, then Thumpadon, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- Fire, candy (in water's place), earth, air. Wheel: candy > fire > earth > air > candy. Creatures: Sprinkle, Gumdrop, Jellybean, Mallow, Lolly, Taffy, Waffles, Cocoa, Peppermint, Sundae Unicorn. Mixes: candy + fire = Toffee, + earth = Cookie, + air = Cotton. Giants: **Sugadon** (`thumpadon_candy`: crowned Sundae Unicorn + crowned Toffee) first, then Thumpadon, Storm and Prism.
 - **Baby Robodon** (from Robot City's rainbow egg) makes eggs lucky 3 times in 10 instead of 2 (`buddyLuck` 0.1 in `data/hatch.json`), from the egg button and the shop.
 - **Numbers** (starters): twice as strong as Robot City, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 17), the end of the world after about 33 (at most 34), 2.8% of fights lost, never more than 3 in a row. Without Baby Robodon: 15 minutes (at most 20), 3.6% lost.
 - Art: painted on green.
 - Seven baby giants stand in two rows that overlap a little where the screen is low.
+
+## The Moon, world 9 (0.0.067)
+
+- Fire, water, earth, space (in air's place). Wheel: water > fire > earth > space > water. Creatures: Nibbles, Chirp, Clacker, Astropup, Moonmoth, Wheelie, Captain Cat, Moondeer, Jet Eagle, Silver Dragon. Mixes: space + fire = Meteor, + water = Astro Seal, + earth = Crater. Giants: **Astrodon** (`thumpadon_space`: crowned Silver Dragon + crowned Meteor) first, then Thumpadon, Grove and Prism. The id is `space` because `moon` is Moonlight Jungle's.
+- **Baby Sugadon** (from Sugar Hills' rainbow egg) takes a quarter (`buddySale` in `data/hatch.json`) off every price in the shop. The cheapest things still cost 2.
+- **Numbers** (starters): twice as strong as Sugar Hills, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 14 minutes of nonstop tapping (at most 20), the end of the world after about 33 (at most 34), 3.1% of fights lost, never more than 3 in a row. The simulated players do not shop, so the sale does not change these.
+- With eight or more baby giants by the nest they overlap a little.
 
 ## Giant Valley (0.0.053)
 

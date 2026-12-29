@@ -26,6 +26,7 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | Crossed swords and fast-forward button | `ui/swords.png`, `ui/fast.png` | `art/gen/ui_swords.png`, `art/gen/ui_fast.png` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original; cut by `tools/cut-ui-art.py` | 2026-12-21 |
 | Secret giant monsters | `thumpadon`, `thumpadon_tidal`, `thumpadon_storm`, `thumpadon_grove`, `thumpadon_mist`, `thumpadon_prism` | `art/gen/thumpadon_v5.png`, `art/gen/thumpadon_<form>.png` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original; cut by `tools/cut-secret-art.py` | 2026-12-21 |
 | Sugar Hills | `candy_1` to `_10`, `toffee`, `cookie`, `cotton` stages, `thumpadon_candy`, `bg/*_candy.jpg`, `ui/tile_candy.png` | `art/gen/*candy*`, `toffee_stages`, `cookie_stages`, `cotton_stages` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original | 2026-12-27 |
+| The Moon | `space_1` to `_10`, `meteor`, `astroseal`, `crater` stages, `thumpadon_space`, `bg/*_space.jpg`, `ui/tile_space.png` | `art/gen/*space*`, `meteor_stages`, `astroseal_stages`, `crater_stages` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original | 2026-12-28 |
 
 ## Sound and music
 

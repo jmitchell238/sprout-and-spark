@@ -924,6 +924,98 @@
     "thumpadon_candy": {
       "name": "Sugadon",
       "text": "A giant chocolate monster with pink candy crystals. CRUNCH! STOMP! Sweet, loud ROAR!"
+    },
+    "space_1": {
+      "name": "Nibbles",
+      "text": "A tiny moon mouse with a big piece of cheese. He says the moon is very tasty."
+    },
+    "space_2": {
+      "name": "Chirp",
+      "text": "A little chick in a bubble helmet. Chirp, chirp! Can you hear her in there?"
+    },
+    "space_3": {
+      "name": "Clacker",
+      "text": "A crab with craters on his back. Click, clack, he walks sideways over the moon."
+    },
+    "space_4": {
+      "name": "Astropup",
+      "text": "A puppy in a space suit. He jumps very high and wags all the way down."
+    },
+    "space_5": {
+      "name": "Moonmoth",
+      "text": "Her wings are silver and soft. She flutters by the light of the Earth."
+    },
+    "space_6": {
+      "name": "Wheelie",
+      "text": "A turtle with wheels. Vroom! He is slow to wake up and fast to roll."
+    },
+    "space_7": {
+      "name": "Captain Cat",
+      "text": "The captain of the moon base. She always lands on her feet, very softly."
+    },
+    "space_8": {
+      "name": "Moondeer",
+      "text": "Her antlers shine like little moons. She leaps over the widest craters."
+    },
+    "space_9": {
+      "name": "Jet Eagle",
+      "text": "Whoosh! His jet pack takes him higher than any bird has ever flown."
+    },
+    "space_10": {
+      "name": "Silver Dragon",
+      "text": "The great dragon of the Moon. She wears a gold crown and watches over everyone."
+    },
+    "meteor_s1": {
+      "name": "Ashpebble",
+      "text": "A little space rock with a hot tail. Zoom! Look out below!"
+    },
+    "meteor_s2": {
+      "name": "Scorch",
+      "text": "A meteor lizard. His tail leaves a bright trail in the sky."
+    },
+    "meteor_s3": {
+      "name": "Meteorhorn",
+      "text": "His rocky skin glows in the cracks. He charges like a falling star."
+    },
+    "meteor_s4": {
+      "name": "Meteor King",
+      "text": "A lion with a mane of fire. When he roars, the craters shake."
+    },
+    "astroseal_s1": {
+      "name": "Bubblepup",
+      "text": "A seal pup in a bubble full of water. Blub, blub, hello!"
+    },
+    "astroseal_s2": {
+      "name": "Sealy",
+      "text": "She has her own little air tank. Now she can swim in space."
+    },
+    "astroseal_s3": {
+      "name": "Splashdown",
+      "text": "He surfs on a wave all the way home. Splash!"
+    },
+    "astroseal_s4": {
+      "name": "Walrus King",
+      "text": "A mighty walrus with long tusks, a gold crown and a very big laugh."
+    },
+    "crater_s1": {
+      "name": "Chip",
+      "text": "A moon pebble with two tiny feet. He fell off a big rock."
+    },
+    "crater_s2": {
+      "name": "Craggy",
+      "text": "A stone kid who collects blue crystals in his pockets."
+    },
+    "crater_s3": {
+      "name": "Boulderoo",
+      "text": "His shoulders are full of craters. He can roll a mountain."
+    },
+    "crater_s4": {
+      "name": "Crater King",
+      "text": "The oldest rock on the Moon, wearing blue crystal armor and a crown."
+    },
+    "thumpadon_space": {
+      "name": "Astrodon",
+      "text": "A giant moon-rock monster with blue crystals. BOOM! He stomps and the moon dust flies!"
     }
   }
 }

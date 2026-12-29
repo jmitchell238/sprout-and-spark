@@ -47,6 +47,22 @@ export function luckyRules(rules: FightRules, save: SaveData, data: GameData): F
   return { ...rules, egg: { ...rules.egg, luckyChance: Math.min(1, rules.egg.luckyChance + data.hatch.buddyLuck) } };
 }
 
+/** Baby Sugadon's power: everything in the shop costs less. The rules as they are without him. */
+export function saleRules(rules: FightRules, save: SaveData, data: GameData): FightRules {
+  if (!save.buddies.includes('thumpadon_candy')) return rules;
+  return { ...rules, shop: { ...rules.shop, creatureMultiplier: rules.shop.creatureMultiplier * (1 - data.hatch.buddySale) } };
+}
+
+/** Baby Astrodon's power: the coins a sold creature pays. */
+export function sellCoins(save: SaveData, data: GameData, coins: number): number {
+  return save.buddies.includes('thumpadon_space') ? Math.round(coins * data.hatch.buddySell) : coins;
+}
+
+/** Baby Solardon's power: every third fight level won leaves a lucky egg. */
+export function levelEggs(save: SaveData, data: GameData, level: number): number {
+  return save.buddies.includes('thumpadon_sun') && level % data.hatch.buddyEvery === 0 ? 1 : 0;
+}
+
 /**
  * The save after the Big Hatch, or null when the egg is not there. Everything he found, his giants' Mega levels, stars and
  * lucky eggs stay; the board, levels, coins and fights start again in the next world.

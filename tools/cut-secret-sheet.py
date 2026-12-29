@@ -24,9 +24,9 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space']
 # Sheets whose file in art/gen is not named <id>_anim.png.
-SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim', 'thumpadon_candy': 'candygiant_anim'}
+SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim', 'thumpadon_candy': 'candygiant_anim', 'thumpadon_space': 'spacegiant_anim'}
 
 
 def source(monster):
@@ -104,6 +104,11 @@ MOUTHS = {
         'idle': [(58, -238), (38, -245), (40, -246), (52, -230)],
         'stomp': [(36, -240), (-44, -260), (102, -152), (52, -240)],
         'roar': [(131, -108), (131, -108), (112, -145), (124, -120)],
+    },
+    'thumpadon_space': {
+        'idle': [(60, -226), (52, -240), (54, -240), (62, -218)],
+        'stomp': [(46, -244), (-22, -264), (102, -146), (56, -244)],
+        'roar': [(115, -133), (116, -126), (130, -153), (110, -171)],
     },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],

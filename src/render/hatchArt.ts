@@ -13,19 +13,20 @@ export const BUDDY_H = 170;
 export const BUDDY_ROW = 5;
 /** A baby giant's height at the most when there are two rows. */
 const BUDDY_ROWS_H = 110;
-/** Where the area is too low for two rows this tall, the rows overlap a little instead. */
+/** Where the area is too low or narrow for this height, the babies overlap a little instead. */
 const BUDDY_MIN_H = 70;
 
 /** Where baby giant `i` of `n` stands: in one row across `room` (the layout's `babies`), or two (the back one first), as big as fits. */
 export function buddySpot(i: number, n: number, room: Rect): { x: number; y: number; h: number } {
   const oneRow = Math.min(BUDDY_H, room.h, room.w / n);
-  const twoRows = Math.min(BUDDY_ROWS_H, Math.max(room.h / 2, Math.min(BUDDY_MIN_H, room.h / 1.9)), room.w / Math.ceil(n / 2));
+  const twoRows = Math.min(BUDDY_ROWS_H, Math.max(room.h / 2, Math.min(BUDDY_MIN_H, room.h / 1.8)), Math.max(room.w / Math.ceil(n / 2), BUDDY_MIN_H));
   const rows = n > BUDDY_ROW && twoRows > oneRow ? 2 : 1;
   const back = rows === 2 ? Math.floor(n / 2) : 0;
   const front = i >= back;
   const inRow = front ? n - back : back;
   const h = rows === 2 ? twoRows : oneRow;
-  const step = Math.min(room.w / (n - back), h * 1.1);
+  // A full row of many babies closes up, so both ends stay inside the room.
+  const step = Math.min(room.w / (n - back), h * 1.1, n - back > 1 ? (room.w - h) / (n - back - 1) : room.w);
   return { x: room.x + ((front ? i - back : i) - (inRow - 1) / 2) * step, y: room.y + room.h / 2 - (front ? 0 : Math.min(h, room.h - h)), h };
 }
 

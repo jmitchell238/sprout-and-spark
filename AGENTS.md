@@ -12,6 +12,8 @@ You do not know this game yet. This file explains it. Read the docs below before
 4. `docs/WHERE_WE_ARE.md` - what is built right now.
 5. `docs/ARCADE_HUB.md` - how it plugs into James's Arcade Hub.
 
+Adding a new world (map)? Follow `docs/ADDING_A_WORLD.md`.
+
 Then run `bd ready` and `bd show <id>`. The beads under the epic "Sprout & Spark v1" are the build plan.
 
 ## 2. The game, in plain words

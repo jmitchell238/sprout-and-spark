@@ -149,7 +149,7 @@ def main():
         if tag in sys.argv[1:]:
             world(tag, key_green)
             return
-    for tag in ('moon', 'dino', 'robot'):
+    for tag in ('moon', 'dino', 'robot', 'space'):
         if tag in sys.argv[1:]:
             world(tag, key_magenta)
             return
