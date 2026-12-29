@@ -5,12 +5,13 @@ import { rulesFromData } from '../src/sim/rules';
 import { buy, creaturePrice, shopItems, shopShelves } from '../src/sim/shop';
 
 const data = loadGameData();
-const rules = rulesFromData(data);
+// Priced at twice the sell price here, so the sums below stay easy to read; the game's own number is checked on its own.
+const rules = { ...rulesFromData(data), shop: { creatureMultiplier: 2 } };
 
 describe('shop data', () => {
   it('loads with the starter numbers', () => {
     expect('elementEgg' in data.shop).toBe(false);
-    expect(data.shop.creatureMultiplier).toBe(2);
+    expect(data.shop.creatureMultiplier).toBe(3);
   });
 });
 
@@ -58,10 +59,10 @@ describe('shopShelves', () => {
     expect(shelves.elements[1]!.creatures.map((c) => c.level)).toEqual([1]);
     expect(shelves.elements[2]!.creatures).toEqual([]);
   });
-  it('the egg shows the level it hatches without luck (best minus 2, never below 1)', () => {
+  it('the egg shows the level it hatches without luck (best minus 2, between 1 and 5)', () => {
     expect(shelves.elements[0]!.hatchLevel).toBe(4);
     expect(shelves.elements[1]!.hatchLevel).toBe(1);
-    expect(shopShelves([], { air: 10 }, rules).elements[3]!.hatchLevel).toBe(8);
+    expect(shopShelves([], { air: 10 }, rules).elements[3]!.hatchLevel).toBe(5);
   });
   it('mixes are in mix-rule order, then by level, and never repeat or include junk', () => {
     const order = rules.mixes.map((m) => m.result);

@@ -84,6 +84,8 @@ export interface Rules {
     levelBelowBest: number;
     /** Missing: every egg hatches at the best level it can. */
     mix?: EggMix;
+    /** A plain egg never hatches above this (missing: the top level). */
+    topLevel?: number;
     minLevel: number;
     luckyChance: number;
     luckyLevelBonus: number;
@@ -324,7 +326,7 @@ function pickElement(rules: Rules, rng: () => number): string {
 
 /** The best level an egg of this element hatches at: best minus the gap, at least the minimum, capped at the top level. */
 export function eggLevel(element: string, best: BestLevels, rules: Rules, lucky: boolean): number {
-  const base = Math.min(rules.egg.mix?.topLevel ?? rules.maxLevel, Math.max(rules.egg.minLevel, (best[element] ?? 1) - rules.egg.levelBelowBest));
+  const base = Math.min(rules.egg.mix?.topLevel ?? rules.egg.topLevel ?? rules.maxLevel, Math.max(rules.egg.minLevel, (best[element] ?? 1) - rules.egg.levelBelowBest));
   return lucky ? luckier(base, element, best, rules) : Math.min(rules.maxLevel, base);
 }
 

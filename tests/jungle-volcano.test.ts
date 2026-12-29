@@ -134,12 +134,12 @@ for (const w of WORLDS) {
 }
 
 describe('from Crystal Cave to the last world', () => {
-  const cave: SaveData = { ...defaultSave(), world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 60, found: ['thumpadon:10', 'thumpadon_frost:10', 'thumpadon_crystal:10'], board: createBoard(5, 5) };
+  const cave: SaveData = { ...defaultSave(), world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 110, found: ['thumpadon:10', 'thumpadon_frost:10', 'thumpadon_crystal:10'], board: createBoard(5, 5) };
   /** chain[w] is the save that has just hatched into world w. */
   const chain: Record<number, SaveData> = { 3: cave };
   for (let w = 4; w <= data.worlds.length; w++) {
     const before = chain[w - 1]!;
-    chain[w] = bigHatch({ ...before, fightLevel: 60, found: [...new Set([...before.found, `${data.worlds[w - 2]!.unlockGiant}:10`])] }, data)!;
+    chain[w] = bigHatch({ ...before, fightLevel: 110, found: [...new Set([...before.found, `${data.worlds[w - 2]!.unlockGiant}:10`])] }, data)!;
   }
   const jungle = chain[4]!;
   const volcano = chain[5]!;
@@ -148,7 +148,7 @@ describe('from Crystal Cave to the last world', () => {
     for (let w = 4; w <= data.worlds.length; w++) expect(chain[w], `world ${w}`).toMatchObject({ world: w, buddies: FROM_EARLIER.slice(0, w - 1), fightLevel: 1 });
     const last = chain[data.worlds.length]!;
     expect(migrateSave(JSON.parse(JSON.stringify(last)))).toEqual(last);
-    expect(eggReady({ ...last, fightLevel: 99, found: [...last.found, `${data.worlds.at(-1)!.unlockGiant}:10`] }, data)).toBe(false);
+    expect(eggReady({ ...last, fightLevel: 199, found: [...last.found, `${data.worlds.at(-1)!.unlockGiant}:10`] }, data)).toBe(false);
   });
   it('Baby Gemadon digs up a quarter more coins, Baby Lunadon a lucky egg from a boss', () => {
     expect([extraCoins(cave, data, 100), extraCoins(jungle, data, 100), extraCoins(volcano, data, 10)]).toEqual([0, 25, 3]);

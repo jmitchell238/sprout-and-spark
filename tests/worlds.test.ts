@@ -102,7 +102,7 @@ describe('world 2 rules', () => {
       expect(got.enemies.map((e) => e.kind)).toEqual(want.enemies.map((e) => (e.kind === 'fire' ? 'ice' : e.kind)));
       // The same share each, for a team that has grown into this world.
       const sum = (t: typeof want): number => t.enemies.reduce((n, e) => n + e.power, 0);
-      expect(sum(got) / sum(want)).toBeCloseTo((1 + Math.min(1, level / 20)) * (level <= 5 ? 1 : 0.5), 1);
+      expect(sum(got) / sum(want)).toBeCloseTo((1 + Math.min(1, level / 20)) * (level <= 5 ? 1 : 0.8), 1);
     }
   });
 

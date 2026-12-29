@@ -14,8 +14,8 @@
       "enemies": 1,
       "start": null,
       "levelBelowBest": null,
-      "eggs": null,
-      "curve": 1
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 1, "helper": 0.6, "matches": true },
+      "curve": 0.5
     },
     {
       "id": "snow",
@@ -30,8 +30,8 @@
       "enemies": 2,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4, "matches": true },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "crystal",
@@ -46,8 +46,8 @@
       "enemies": 4,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "moon",
@@ -62,8 +62,8 @@
       "enemies": 10,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "dino",
@@ -78,8 +78,8 @@
       "enemies": 22,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "star",
@@ -94,8 +94,8 @@
       "enemies": 47,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "robot",
@@ -111,8 +111,8 @@
       "enemies": 102,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "candy",
@@ -128,8 +128,8 @@
       "enemies": 220,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "space",
@@ -145,8 +145,8 @@
       "enemies": 471,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "sun",
@@ -162,8 +162,8 @@
       "enemies": 1004,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     },
     {
       "id": "mars",
@@ -179,8 +179,8 @@
       "enemies": 2130,
       "start": { "cols": 4, "rows": 4 },
       "levelBelowBest": 1,
-      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
-      "curve": 0.5
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "_note": "starter - James to approve. The Big Hatch: the rainbow egg appears once a world's own giant is found and a fight level above eggAbove is reached. Baby Gemadon adds buddyCoins of the coins to every win, Baby Volcadon buddyWishEggs lucky eggs to every wish a friend gets. Baby Cosmodon opens every fight with a stomp that takes buddyStomp of every enemy's full health. Baby Robodon adds buddyLuck to the chance that an egg is lucky. Baby Sugadon takes buddySale off every shop price, Baby Astrodon sells creatures for buddySell times the coins, Baby Solardon leaves a lucky egg after every buddyEvery-th fight level won. What each world gives is in data/worlds.json.",
-  "eggAbove": 50,
+  "eggAbove": 100,
   "buddyCoins": 0.25,
   "buddyWishEggs": 1,
   "buddyStomp": 0.15,

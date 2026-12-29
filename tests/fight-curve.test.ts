@@ -8,7 +8,9 @@ import { mulberry32 } from '../src/sim/rng';
 import { afterLosses, rulesFromData } from '../src/sim/rules';
 
 const data = loadGameData();
-const rules = rulesFromData(data);
+// The curve as written in data/fightcurve.json (each world then scales it).
+const meadow = rulesFromData(data);
+const rules = { ...meadow, fight: { ...meadow.fight, curve: data.curve } };
 const { points, boss, easierPerLoss, easiest } = data.curve;
 
 describe('enemy strength follows the curve', () => {

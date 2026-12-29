@@ -33,7 +33,7 @@ describe('eggs on a new world', () => {
     expect(savedLucky(5, {}, rules)).toBe(0);
     expect(savedLucky(5, { fire: 4 }, rules)).toBe(0);
     expect(savedLucky(5, ready, rules)).toBe(5);
-    expect(savedLucky(5, {}, rulesFromData(data, 1))).toBe(5);
+    expect(savedLucky(5, {}, rulesFromData(data, 1))).toBe(0);
   });
-  it('leave the Meadow as it was', () => expect(Math.max(...hatched(1, {}, 1))).toBe(2));
+  it('are the same on the Meadow', () => expect(Math.max(...hatched(1, {}, 1))).toBe(1));
 });

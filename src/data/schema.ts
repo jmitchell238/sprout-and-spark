@@ -45,6 +45,8 @@ export const EggsFileSchema = z.object({
   minLevel: z.number().int().min(1),
   luckyChance: z.number().min(0).max(1),
   luckyLevelBonus: z.number().int().min(0),
+  /** A plain egg never hatches above this level (a world's own `eggs.topLevel` replaces it). */
+  topLevel: z.number().int().min(1),
   elementWeights: z.record(z.string(), z.number().min(0)),
 });
 

@@ -37,6 +37,25 @@ function knownKind(kind: string, rules: Rules): boolean {
 }
 
 /**
+ * For sale only well below what he has made in THIS world (James, 2026-12-29: the shop let him buy level 10s of creatures
+ * found on earlier maps and beat a new one in minutes). An element: two levels under his best of it here. A mix: one level
+ * under the lower best of its two elements.
+ */
+export function forSale(kind: string, level: number, best: BestLevels, rules: Rules): boolean {
+  const mix = rules.mixes.find((m) => m.result === kind);
+  if (!mix) return level <= (best[kind] ?? 1) - 2;
+  return level <= Math.min(best[mix.a] ?? 1, best[mix.b] ?? 1) - 1;
+}
+
+/** The found "kind:level" keys that are for sale now: hand these to `shopShelves`. */
+export function forSaleKeys(found: readonly string[], best: BestLevels, rules: Rules): string[] {
+  return found.filter((key) => {
+    const [kind, level] = key.split(':');
+    return forSale(kind!, Number(level), best, rules);
+  });
+}
+
+/**
  * Everything on the shelves: one egg per element (in the game's element order), each priced as the creature it would
  * normally hatch from `best` (level 1 when the element is missing), then one creature per found "kind:level", cheapest
  * first (ties: lower level, then name). Unreadable or unknown entries are skipped.

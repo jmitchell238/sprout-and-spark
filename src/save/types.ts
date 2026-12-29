@@ -39,10 +39,15 @@ export interface SaveData {
   hatches: number;
   /** The baby giants he got from them (giant ids), oldest first. */
   buddies: string[];
+  /** The worlds he has been in and is away from, by world number (src/save/places.ts). */
+  places: Record<string, Place>;
 }
 
+/** What stays behind in a world. */
+export type Place = Pick<SaveData, 'board' | 'best' | 'coins' | 'fightLevel' | 'losses' | 'requests'>;
+
 export function defaultSave(): SaveData {
-  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, world: 1, worldsSeen: 1, board: null, requests: [null, null, null], requestsDone: 0, friendMerges: 0, losses: 0, hatches: 0, buddies: [] };
+  return { version: SAVE_VERSION, best: {}, found: [], fightLevel: 1, stars: 0, coins: 0, luckyEggs: 0, lastGift: '', champions: [], mega: {}, world: 1, worldsSeen: 1, board: null, requests: [null, null, null], requestsDone: 0, friendMerges: 0, losses: 0, hatches: 0, buddies: [], places: {} };
 }
 
 const MAX_SIDE = 12;
@@ -166,5 +171,14 @@ export function migrateSave(raw: unknown): SaveData | null {
   save.losses = wholeNumber(raw.losses, 0, 1_000) ?? 0;
   save.hatches = wholeNumber(raw.hatches, 0, 1_000_000) ?? 0;
   if (Array.isArray(raw.buddies)) save.buddies = [...new Set(raw.buddies.filter((b): b is string => typeof b === 'string' && /^[a-z0-9_]+$/.test(b)))].slice(0, 20);
+  if (isRecord(raw.places)) {
+    for (const [key, stored] of Object.entries(raw.places)) {
+      const n = Number(key);
+      if (!Number.isInteger(n) || n < 1 || n > WORLD_COUNT || !isRecord(stored) || !readBoard(stored.board)) continue;
+      // A place is read just as the save itself is.
+      const { board, best, coins, fightLevel, losses, requests } = migrateSave({ ...stored, places: undefined })!;
+      save.places[String(n)] = { board, best, coins, fightLevel, losses, requests };
+    }
+  }
   return save;
 }

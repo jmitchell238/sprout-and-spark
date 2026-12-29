@@ -50,12 +50,12 @@ describe('world 1 is unchanged', () => {
   it('pacing bot, 20 seeds', () => {
     const ctx = createPacingContext();
     const runs = Array.from({ length: 20 }, (_, i) => runBot(i + 1, ctx, { maxTaps: 3000 }));
-    expect(hash(runs)).toBe('01dd12b7');
+    expect(hash(runs)).toBe('01c6657b');
   });
 
   it('enemy teams, levels 1 to 200, with and without giant bosses', () => {
     const teams = Array.from({ length: 200 }, (_, i) => [enemyTeamFor(i + 1, rules, false), enemyTeamFor(i + 1, rules, true)]);
-    expect(hash(teams)).toBe('b7153ec3');
+    expect(hash(teams)).toBe('f35bacd3');
   });
 
   it('fights and team strength', () => {
@@ -64,7 +64,7 @@ describe('world 1 is unchanged', () => {
       const rng = mulberry32(1000 + i);
       return [teamStrength(board, rules), simulateFight(board, 1 + i * 3, rng, rules, i % 2 === 0), rng()];
     });
-    expect(hash(out)).toBe('09a2d5a5');
+    expect(hash(out)).toBe('a3319395');
   });
 
   it('eggs, gift eggs and rescue', () => {
@@ -78,7 +78,7 @@ describe('world 1 is unchanged', () => {
     }
     for (let i = 0; i < 20; i++) out.push(rescueBoard(randomBoard(200 + i), rules));
     out.push(rng());
-    expect(hash(out)).toBe('e19e9b49');
+    expect(hash(out)).toBe('c323caae');
   });
 
   it('shop shelves, lists and purchases', () => {
@@ -92,7 +92,7 @@ describe('world 1 is unchanged', () => {
       coins = r.coins;
       return r.events;
     });
-    expect(hash([items, shopShelves(found, best, rules), bought, coins])).toBe('def732b4');
+    expect(hash([items, shopShelves(found, best, rules), bought, coins])).toBe('1603917d');
   });
 
   it('book pages, unlock list and shot looks', () => {

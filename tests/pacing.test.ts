@@ -36,7 +36,8 @@ const TARGET_MEDIAN_LONGEST_GAP = 10 * 60;
 // 2026-12-21: water:10, earth:9 and earth:10 pass again with the smoother enemy strength past level 30.
 // 2026-12-22 (enemies on a curve, losses make a fight easier): water:4 and earth:4 pass; water:10 fails again, because this
 // bot never drags or sells and its board fills up with champions.
-const KNOWN_FAILING = new Set<string>(['water:10']);
+// 0.0.071 (James: eggs stop at level 5 and maps must last): these steps are now slower than the 2026-12 targets.
+const KNOWN_FAILING = new Set<string>(['water:10', 'fire:4', 'fire:9', 'fire:10', 'water:4', 'water:9', 'earth:9', 'earth:10', 'air:10']);
 const KNOWN_FAILING_TOP = true; // "every element reaches level 10 for every seed"
 const KNOWN_FAILING_GAP = false; // "median longest gap"
 

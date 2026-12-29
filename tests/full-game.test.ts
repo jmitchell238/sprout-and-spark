@@ -32,10 +32,10 @@ for (const world of data.worlds.map((_, i) => i + 1)) {
     it('friends have wishes come true all along', () => {
       expect(median(runs.map((r) => r.requestsDone))).toBeGreaterThan(20);
     });
-    // Measured 2026-12-22: the egg after about 30 minutes, the first giant after 8: creatures level up too fast for it.
-    it.fails('takes 45 to 75 minutes of nonstop tapping', () => {
+    // Met since 0.0.071 (James: a map beaten in minutes cannot be replaced that fast).
+    it('takes 45 to 90 minutes of nonstop tapping', () => {
       expect(minutes('egg')).toBeGreaterThanOrEqual(45);
-      expect(minutes('egg')).toBeLessThanOrEqual(75);
+      expect(minutes('egg')).toBeLessThanOrEqual(90);
     });
     it('fights are fair: 1 to 4 times the enemy (in a later world once the enemies have grown into it)', () => {
       const spans = world === 1 ? [[4, 9], [10, 20], [21, 30], [31, 40], [41, 50]] : [[21, 30], [31, 40], [41, 50]];

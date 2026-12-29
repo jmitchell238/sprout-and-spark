@@ -296,6 +296,17 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Now** `enemies` in `data/worlds.json` is `strength` plus 12% of it for each world after Snowy Peaks (Crystal Cave 1.12 times, Mars 2.08 times). A starter number. 48 simulated players: a world takes 34 minutes of nonstop tapping at Snowy Peaks and 41 at Mars, fights lost rise from 6% to 23%, never more than 4 in a row, nobody stuck. The per-world numbers above are from before this.
 - **Eggs:** from Snowy Peaks on, a lucky egg is never above the best he has made of that element in that world, so a new world starts at level 1. Saved lucky eggs wait until every element has reached level 2.
 
+## Longer worlds (0.0.071, James, 2026-12-29: a map was being beaten in 10 minutes)
+
+These starter numbers replace the egg, shop, curve and rainbow egg numbers above.
+
+- **Why so fast:** the shop sold anything he had ever found, so on a new map level 10s of the shared elements were a few fights' coins away.
+- **Shop:** an element up to two levels under his best of it in this world; a mix one level under the lower of its two elements. Prices are 3 times the sell price (was 2), which also closes a loop where Baby Sugadon and Baby Astrodon together paid out more than a creature cost.
+- **Eggs:** a plain egg is level 5 at the most on every world, a lucky one 6. Every world, the Meadow too, now hatches a partner when nothing on the board matches.
+- **Enemies:** the curve is 0.4 as high (the Meadow 0.5) to go with the lower eggs; `enemies` still climbs 12% a world.
+- **Rainbow egg:** fight level above 100.
+- **Measured** with a simulated player who also shops: a world takes 66 to 78 minutes of nonstop tapping (was about 10 for Anakin), 8% of fights lost on Snowy Peaks and 23% on Mars, nobody stuck. The high creature levels come more slowly: see the known failures in `tests/pacing.test.ts`.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

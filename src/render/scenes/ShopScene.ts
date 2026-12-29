@@ -8,7 +8,7 @@ import { createBoard, emptyCount, gridForFightLevel, resizeBoard } from '../../s
 import { mulberry32 } from '../../sim/rng';
 import { luckyRules, saleRules } from '../../save/hatch';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { shopShelves, type ShopItem, type ShopShelves } from '../../sim/shop';
+import { forSaleKeys, shopShelves, type ShopItem, type ShopShelves } from '../../sim/shop';
 import { ART_ENABLED } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, hasCreatureArt, makeCoin, makeCreatureArt, makeJarArt, JAR_ART_H, JAR_ART_W, makePropImage } from '../draw';
 import { WORLD_H, powerLook } from '../feel';
@@ -104,7 +104,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private readShelves(): void {
-    this.shelves = shopShelves(this.saved.found, this.saved.best, this.rules);
+    this.shelves = shopShelves(forSaleKeys(this.saved.found, this.saved.best, this.rules), this.saved.best, this.rules);
     this.mixItems = this.shelves.mixes.map((m) => ({ type: 'creature', ...m }));
     this.states = cardStates(this.shelves, this.saved.coins);
   }

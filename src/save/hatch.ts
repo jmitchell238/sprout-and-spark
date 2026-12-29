@@ -4,11 +4,13 @@ import { worldView } from '../data/worlds';
 import { createBoard } from '../sim/board';
 import { giantsUnlocked } from '../sim/fight';
 import { rulesFromData, type FightRules } from '../sim/rules';
+import { placeOf } from './places';
 import type { SaveData } from './types';
 
 /** True when the rainbow egg stands by the board: this world's giant found, far enough in the fights, and a world to go to. */
 export function eggReady(save: SaveData, data: GameData): boolean {
-  return save.world < data.worlds.length && save.fightLevel > data.hatch.eggAbove && giantsUnlocked(save.found, rulesFromData(data, save.world));
+  // Only in the furthest world he has reached: going back to an earlier one never hatches him forward again.
+  return save.world >= save.worldsSeen && save.world < data.worlds.length && save.fightLevel > data.hatch.eggAbove && giantsUnlocked(save.found, rulesFromData(data, save.world));
 }
 
 /** The baby giant this world's rainbow egg brings. */
@@ -83,5 +85,6 @@ export function bigHatch(save: SaveData, data: GameData): SaveData | null {
     losses: 0,
     coins: 0,
     requests: [null, null, null],
+    places: { ...save.places, [save.world]: placeOf(save) },
   };
 }

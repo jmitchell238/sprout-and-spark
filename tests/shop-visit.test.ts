@@ -7,7 +7,7 @@ import { createBoard, emptyCount } from '../src/sim/board';
 import { rulesFromData } from '../src/sim/rules';
 import { shopShelves, type ShopItem } from '../src/sim/shop';
 
-const rules = rulesFromData(loadGameData());
+const rules = { ...rulesFromData(loadGameData()), shop: { creatureMultiplier: 2 } };
 const fire1: ShopItem = { type: 'creature', kind: 'fire', level: 1, price: 2 };
 const water1: ShopItem = { type: 'creature', kind: 'water', level: 1, price: 2 };
 const eggFire: ShopItem = { type: 'egg', element: 'fire', price: 8 };

@@ -13,16 +13,16 @@ const data = loadGameData();
 const board = createBoard(5, 5);
 board.cells[0] = { kind: 'thumpadon', level: 10, mega: 8 };
 const ready: SaveData = {
-  ...defaultSave(), losses: 2, fightLevel: 64, stars: 63, coins: 9000, luckyEggs: 4, lastGift: '2026-12-22', champions: ['fire', 'lava'], mega: { thumpadon: 8 },
+  ...defaultSave(), losses: 2, fightLevel: 114, stars: 63, coins: 9000, luckyEggs: 4, lastGift: '2026-12-22', champions: ['fire', 'lava'], mega: { thumpadon: 8 },
   best: { fire: 10, water: 9 }, found: ['fire:1', 'fire:10', 'thumpadon:10'], board, requestsDone: 12, friendMerges: 9,
   requests: [{ type: 'win', kind: '', level: 0, count: 1, progress: 1, face: 'fire:1' }, null, null],
 };
 
 describe('the rainbow egg', () => {
-  it('is there with the giant found and fight level 50 beaten, and not before', () => {
+  it('is there with the giant found and fight level 100 beaten, and not before', () => {
     expect(eggReady(ready, data)).toBe(true);
-    expect(eggReady({ ...ready, fightLevel: 51 }, data)).toBe(true);
-    expect(eggReady({ ...ready, fightLevel: 50 }, data)).toBe(false);
+    expect(eggReady({ ...ready, fightLevel: 101 }, data)).toBe(true);
+    expect(eggReady({ ...ready, fightLevel: 100 }, data)).toBe(false);
     expect(eggReady({ ...ready, found: ['fire:10'] }, data)).toBe(false);
     expect(eggReady(defaultSave(), data)).toBe(false);
   });
@@ -85,8 +85,8 @@ describe('the Big Hatch', () => {
     const [meadow, snow] = [rulesFromData(data), rulesFromData(data, 2)];
     expect(pieceFightPower({ kind: 'water', level: 5 }, snow)).toBe(2 * pieceFightPower({ kind: 'water', level: 5 }, meadow));
     expect(pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, snow)).toBe(2 * pieceFightPower({ kind: 'thumpadon_tidal', level: 10, mega: 8 }, meadow));
-    // Twice the Meadow's, on a curve half as high (easier enemies to go with the lower eggs).
-    expect(enemyStrength(35, snow) / enemyStrength(35, meadow)).toBeCloseTo(1);
+    // Twice the Meadow's, on a curve 0.4 high against the Meadow's 0.5.
+    expect(enemyStrength(35, snow) / enemyStrength(35, meadow)).toBeCloseTo(1.6);
     expect(enemyStrength(5, snow)).toBeCloseTo(1.25 * enemyStrength(5, meadow));
     expect(eggLevel('water', { water: 6 }, snow, false)).toBe(5);
     expect(eggLevel('water', { water: 6 }, meadow, false)).toBe(4);
@@ -105,7 +105,7 @@ describe('helpers', () => {
   });
   it('the grown-up button makes the egg appear and never lowers a fight level', () => {
     expect(eggReady(rainbowEggTest(defaultSave(), data), data)).toBe(true);
-    expect(rainbowEggTest(ready, data).fightLevel).toBe(64);
+    expect(rainbowEggTest(ready, data).fightLevel).toBe(114);
   });
   it('broken stored values are put right', () => {
     expect(migrateSave({ hatches: -2, buddies: ['thumpadon', 'thumpadon', 7, '<b>'] })).toMatchObject({ hatches: 0, buddies: ['thumpadon'] });

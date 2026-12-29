@@ -71,7 +71,7 @@ describe('Crystal Cave', () => {
 });
 
 describe('from Snowy Peaks to Crystal Cave', () => {
-  const ready: SaveData = { ...defaultSave(), world: 2, worldsSeen: 2, hatches: 1, buddies: ['thumpadon'], fightLevel: 60, found: ['thumpadon:10', 'thumpadon_frost:10'], board: createBoard(5, 5) };
+  const ready: SaveData = { ...defaultSave(), world: 2, worldsSeen: 2, hatches: 1, buddies: ['thumpadon'], fightLevel: 110, found: ['thumpadon:10', 'thumpadon_frost:10'], board: createBoard(5, 5) };
   const after = bigHatch(ready, data)!;
   it('brings Baby Frostadon and is kept by the save', () => {
     expect(after).toMatchObject({ world: 3, worldsSeen: 3, hatches: 2, buddies: ['thumpadon', 'thumpadon_frost'], fightLevel: 1 });
@@ -86,11 +86,12 @@ describe('from Snowy Peaks to Crystal Cave', () => {
   it('Baby Frostadon brings a partner whenever nothing matches, and only then', () => {
     const alone = boardOf({ kind: 'crystal', level: 2 }, null, { kind: 'opal', level: 5 });
     for (let seed = 1; seed <= 30; seed++) expect(next(alone, true, seed)).toBe('crystal:2');
-    expect(new Set(Array.from({ length: 30 }, (_, i) => next(alone, false, i + 1))).size).toBeGreaterThan(1);
+    // Since 0.0.071 every world does this by itself.
+    for (let seed = 1; seed <= 30; seed++) expect(next(alone, false, seed)).toBe('crystal:2');
     const pair = boardOf({ kind: 'crystal', level: 2 }, null, { kind: 'crystal', level: 2 });
     for (let seed = 1; seed <= 30; seed++) expect(next(pair, true, seed)).toBe(next(pair, false, seed));
   });
-  it('Snowy Peaks does that by itself, the Meadow does not', () => {
+  it('every world does that by itself', () => {
     const egg = (world: number, seed: number): unknown => {
       const r = rulesFromData(data, world);
       const kind = r.egg.elements.find((e) => e.weight > 0)!.id;
@@ -99,7 +100,7 @@ describe('from Snowy Peaks to Crystal Cave', () => {
     };
     const always = (world: number): boolean => Array.from({ length: 30 }, (_, i) => egg(world, i + 1)).every(Boolean);
     expect(always(2)).toBe(true);
-    expect(always(1)).toBe(false);
+    expect(always(1)).toBe(true);
   });
   it('an empty board, or one with nothing an egg can match, just gets an egg', () => {
     for (const b of [boardOf(null, null), boardOf({ kind: 'opal', level: 5 }, null)]) expect(next(b, true, 4)).toBe(next(b, false, 4));

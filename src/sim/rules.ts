@@ -73,6 +73,7 @@ export function rulesFromData(from: GameData, world: number = from.world): Fight
     champion: { powerMultiplier: data.board.champion.powerMultiplier },
     egg: {
       levelBelowBest: data.eggs.levelBelowBest,
+      topLevel: data.eggs.topLevel,
       ...(here.eggs ? { mix: here.eggs } : {}),
       minLevel: data.eggs.minLevel,
       luckyChance: data.eggs.luckyChance,

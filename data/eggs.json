@@ -1,6 +1,7 @@
 {
   "_note": "starter - James to approve",
   "levelBelowBest": 2,
+  "topLevel": 5,
   "minLevel": 1,
   "luckyChance": 0.2,
   "luckyLevelBonus": 1,

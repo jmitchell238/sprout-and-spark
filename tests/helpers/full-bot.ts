@@ -9,13 +9,15 @@ import { collectFriend, updateFriends } from '../../src/save/friends';
 import { bossEggs, bringsMatch, fightStomp, hatchesTwo, luckyRules } from '../../src/save/hatch';
 import { defaultSave, type SaveData } from '../../src/save/types';
 import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, savedLucky, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
+import { fightCoins } from '../../src/sim/rules';
+import { buy, forSaleKeys, shopItems, type ShopItem } from '../../src/sim/shop';
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
 import { isDone } from '../../src/sim/requests';
 import { mulberry32 } from '../../src/sim/rng';
 import { afterLosses, type FightRules } from '../../src/sim/rules';
 import { SECONDS_PER_FIGHT, SECONDS_PER_TAP } from './pacing-bot';
 
-export const EGG_BOSS = 50;
+export const EGG_BOSS = loadGameData().hatch.eggAbove;
 const FIGHT_EVERY = 25;
 
 export interface FullRun {
@@ -108,6 +110,17 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
       }
     }
     if (room > 0) {
+      // He shops too: the dearest creature he can pay for that completes a pair.
+      const single = (k: string, l: number): boolean => cells.filter((c) => c && !c.champion && c.kind === k && c.level === l).length % 2 === 1;
+      const item = shopItems(forSaleKeys(save.found, save.best, rules), save.best, rules)
+        .filter((i): i is Extract<ShopItem, { type: 'creature' }> => i.type === 'creature' && i.price <= save.coins && single(i.kind, i.level))
+        .pop();
+      if (item) {
+        const bought = buy(save.board!, save.coins, item, rng, save.best, rules);
+        save = { ...save, coins: bought.coins };
+        apply(bought);
+        return;
+      }
       const lucky = savedLucky(save.luckyEggs, save.best, rules) > 0 ? 1 : 0;
       save = { ...save, luckyEggs: save.luckyEggs - lucky };
       apply(spawnEggs(save.board!, rng, save.best, rules, lucky, bringsMatch(save)));
@@ -153,7 +166,7 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
     const team = enemyTeamFor(level, rules, giants);
     if (team.giant && level >= EGG_BOSS) mark('egg');
     const next = gridForFightLevel(rules.grid.start, rules.grid.growth, level + 1);
-    save = { ...save, fightLevel: level + 1, luckyEggs: save.luckyEggs + bossEggs(save, team.boss), board: resizeBoard(save.board!, next.cols, next.rows) };
+    save = { ...save, coins: save.coins + fightCoins('win', level, team.boss, rules, !!team.giant), fightLevel: level + 1, luckyEggs: save.luckyEggs + bossEggs(save, team.boss), board: resizeBoard(save.board!, next.cols, next.rows) };
     save = updateFriends(save, rng, rules, { win: { fightLevel: level, boss: team.boss } }).save;
     mark(`fight:${level + 1}`);
     fresh();
