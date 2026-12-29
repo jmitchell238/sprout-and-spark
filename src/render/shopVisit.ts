@@ -89,23 +89,33 @@ export function cardStates(shelves: ShopShelves, coins: number): CardState[] {
   ];
 }
 
-export interface CardChanges {
-  /** Newly found creatures: cards that were not there before. */
-  added: CardState[];
-  /** The picture or price changed (an egg that now hatches higher): draw the card again. */
-  redrawn: CardState[];
-  /** Same card, but it went grey or came back. */
-  regreyed: CardState[];
+/** The characters down the side: every element, then each mix this world has that has been found at any level. */
+export function shopTabKinds(found: readonly string[], rules: ShopRulesAll): string[] {
+  const made = new Set(found.map((key) => key.split(':')[0]));
+  return [...rules.egg.elements.map((e) => e.id), ...rules.mixes.map((m) => m.result).filter((kind) => made.has(kind))];
 }
 
-export function changedCards(before: readonly CardState[], after: readonly CardState[]): CardChanges {
-  const old = new Map(before.map((c) => [c.key, c]));
-  const changes: CardChanges = { added: [], redrawn: [], regreyed: [] };
-  for (const card of after) {
-    const was = old.get(card.key);
-    if (!was) changes.added.push(card);
-    else if (was.item.price !== card.item.price || was.hatchLevel !== card.hatchLevel) changes.redrawn.push(card);
-    else if (was.affordable !== card.affordable) changes.regreyed.push(card);
+export interface ShopSlot {
+  /** Where it stands in the grid: 0 is the egg, then the level number, so a level is in the same place on every tab. */
+  slot: number;
+  /** Null for the egg. */
+  level: number | null;
+  /** The card to buy, or null when this level is not for sale. */
+  state: CardState | null;
+  /** He has made this one before (it can be shown even when it is not for sale). */
+  found: boolean;
+}
+
+/** Everything on one character's tab: its egg (elements only), then every level. */
+export function shopSlots(kind: string, states: readonly CardState[], found: readonly string[], rules: ShopRulesAll): ShopSlot[] {
+  const cards = new Map(states.map((c) => [c.key, c]));
+  const made = new Set(found);
+  const slots: ShopSlot[] = [];
+  const egg = cards.get(`egg:${kind}`);
+  if (egg) slots.push({ slot: 0, level: null, state: egg, found: true });
+  for (let level = 1; level <= rules.maxLevel; level++) {
+    const key = `${kind}:${level}`;
+    slots.push({ slot: level, level, state: cards.get(key) ?? null, found: made.has(key) });
   }
-  return changes;
+  return slots;
 }

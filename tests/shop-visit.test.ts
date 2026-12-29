@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { newlyFound } from '../src/render/feel';
-import { cardStates, changedCards, doubleTapGuard, handOff, startVisit, visitBuy, type Visit } from '../src/render/shopVisit';
+import { cardStates, doubleTapGuard, handOff, startVisit, visitBuy, type Visit } from '../src/render/shopVisit';
 import { defaultSave, type SaveData } from '../src/save/types';
 import { createBoard, emptyCount } from '../src/sim/board';
 import { rulesFromData } from '../src/sim/rules';
@@ -54,36 +54,6 @@ describe('handOff', () => {
     expect(out.foundBefore).toEqual(['fire:1']);
     expect(v.save.found).toEqual(['fire:1', 'fire:2']);
     expect(newlyFound(out.events, new Set(out.foundBefore))).toEqual([{ kind: 'fire', level: 2, index: 0 }]);
-  });
-});
-
-describe('changedCards', () => {
-  const states = (s: SaveData) => cardStates(shopShelves(s.found, s.best, rules), s.coins);
-  const keys = (list: { key: string }[]): string[] => list.map((c) => c.key);
-  it('only the cards that can no longer be paid for go grey', () => {
-    const start = visitWith({ coins: 10, found: ['fire:1', 'fire:2'] });
-    const after = buys(start, [{ type: 'creature', kind: 'fire', level: 2, price: 8 }]);
-    const changes = changedCards(states(start.save), states(after.save));
-    expect(keys(changes.regreyed)).toEqual(['fire:2']);
-    expect(changes.added).toEqual([]);
-    expect(changes.redrawn).toEqual([]);
-  });
-  it('a creature first hatched from an egg is added to its shelf', () => {
-    const start = visitWith({ coins: 1000, best: { fire: 4 }, found: ['fire:1'] });
-    const after = buys(start, [eggFire]);
-    const changes = changedCards(states(start.save), states(after.save));
-    expect(keys(changes.added)).toEqual(['fire:2']);
-    expect(changes.redrawn).toEqual([]);
-    expect(changes.regreyed).toEqual([]);
-  });
-  it('an egg is drawn again only when its level or price really changes', () => {
-    const start = visitWith({ coins: 1000, best: { fire: 4 } });
-    // A lucky egg hatches a 3; best stays 4, so the egg does not change.
-    const same = visitBuy(start, eggFire, () => 0, rules).visit;
-    expect(changedCards(states(start.save), states(same.save)).redrawn).toEqual([]);
-    // A level 7 creature raises best, so the egg now hatches a 5.
-    const up = buys(start, [{ type: 'creature', kind: 'fire', level: 7, price: 98 }]);
-    expect(keys(changedCards(states(start.save), states(up.save)).redrawn)).toEqual(['egg:fire']);
   });
 });
 

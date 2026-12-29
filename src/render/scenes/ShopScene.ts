@@ -8,13 +8,13 @@ import { createBoard, emptyCount, gridForFightLevel, resizeBoard } from '../../s
 import { mulberry32 } from '../../sim/rng';
 import { luckyRules, saleRules } from '../../save/hatch';
 import { rulesFromData, type FightRules } from '../../sim/rules';
-import { forSaleKeys, shopShelves, type ShopItem, type ShopShelves } from '../../sim/shop';
+import { forSaleKeys, shopShelves, type ShopShelves } from '../../sim/shop';
 import { ART_ENABLED } from '../art';
 import { ART_SIZE_PER_RADIUS, GOLD, GOLD_EDGE, INK, colorForKind, hasCreatureArt, makeCoin, makeCreatureArt, makeJarArt, JAR_ART_H, JAR_ART_W, makePropImage } from '../draw';
 import { WORLD_H, powerLook } from '../feel';
 import { shopLayout, SHOP_BG_H, SHOP_BG_W, type ShopLayout } from '../shop';
 import { css, disc, label, stamp, uploadStamps, type Stamp } from '../stamps';
-import { cardStates, changedCards, doubleTapGuard, handOff, startVisit, visitBuy, type CardState, type Visit } from '../shopVisit';
+import { cardStates, doubleTapGuard, handOff, shopSlots, shopTabKinds, startVisit, visitBuy, type CardState, type ShopSlot, type Visit } from '../shopVisit';
 import { audioBus } from '../../audio/audio';
 
 const CREAM = 0xfff3d6;
@@ -25,27 +25,16 @@ const EDGE_STRIP = 6;
 const POP_MS = 120;
 /** A small copy of what was bought flies to the back arrow (to the board) in this long. */
 const FLY_MS = 300;
-const PLANK_H = 46;
-
-type Spot = { x: number; y: number; w: number; h: number };
-
-interface Card {
-  state: CardState;
-  rect: Spot;
-  box: Phaser.GameObjects.Container;
-  price: Phaser.GameObjects.Image;
-  /** The grey wash and padlock; made the first time the card cannot be paid for. */
-  veil: Phaser.GameObjects.GameObject[];
-}
-
-type CreatureItem = Extract<ShopItem, { type: 'creature' }>;
+const PLANK_H = 58;
+/** The picture sits this far above the middle of its card, over the price. */
+const PIC_DY = -28;
 
 /**
- * The shop: a painted market stall with no words and five shelves. One shelf per element (fire, water, earth, air): the
- * egg first (with a small picture of what it hatches and its level), then every creature the child has found, level 1
- * upward. The bottom shelf holds the found mixes (with arrows when there are more than fit). Each item shows its picture,
- * level badge, and a gold coin with the price. Items the child cannot pay for are greyed with a padlock but still show
- * the price. Tapping an item buys it at once and the child stays here; the back arrow takes everything bought to the
+ * The shop: a painted market stall with no words and nothing to scroll. The characters are big pictures down the left (the
+ * four elements, then each found mix); tapping one shows all of it on the right: its egg (with a small picture of what it
+ * hatches and the level), then levels 1 to 10. A level that is for sale shows its picture, level badge and a gold coin with
+ * the price, greyed with a padlock when it costs too much. A level that is not for sale has no price: faded if he has made
+ * it, a "?" if not. Tapping an item buys it at once and the child stays here; the back arrow takes everything bought to the
  * board, where it all hatches together. Nothing in the shop moves until it is touched.
  */
 export class ShopScene extends Phaser.Scene {
@@ -56,11 +45,12 @@ export class ShopScene extends Phaser.Scene {
   /** Everything bought since the shop opened; `saved` is always its newest save. */
   private visit!: Visit;
   private shelves!: ShopShelves;
-  private mixItems: CreatureItem[] = [];
   private states: CardState[] = [];
-  private cards = new Map<string, Card>();
+  /** The cards for sale that are on screen, by key ("egg:fire", "fire:3"). */
+  private cards = new Map<string, Phaser.GameObjects.Container>();
   private accept = doubleTapGuard();
-  private mixPage = 0;
+  /** The character whose tab is open. */
+  private selected = '';
   private layout!: ShopLayout;
   private background!: Phaser.GameObjects.Rectangle;
   private paintedBg: Phaser.GameObjects.GameObject[] = [];
@@ -92,7 +82,7 @@ export class ShopScene extends Phaser.Scene {
     this.visit = startVisit(this.saved, board);
     this.accept = doubleTapGuard();
     this.readShelves();
-    this.mixPage = 0;
+    this.selected = this.rules.egg.elements[0]!.id;
     this.leaving = false;
     // The seed is chosen here, in the render layer, so the sim itself never reads the clock.
     this.rng = mulberry32(Date.now() % 2147483647);
@@ -105,7 +95,6 @@ export class ShopScene extends Phaser.Scene {
 
   private readShelves(): void {
     this.shelves = shopShelves(forSaleKeys(this.saved.found, this.saved.best, this.rules), this.saved.best, this.rules);
-    this.mixItems = this.shelves.mixes.map((m) => ({ type: 'creature', ...m }));
     this.states = cardStates(this.shelves, this.saved.coins);
   }
 
@@ -118,9 +107,8 @@ export class ShopScene extends Phaser.Scene {
 
   private render(): void {
     const w = this.scale.width;
-    this.layout = shopLayout(w, this.mixItems.length);
-    this.mixPage = Math.min(this.mixPage, this.layout.mixPages - 1);
-    this.tweens.killAll();
+    this.layout = shopLayout(w);
+    this.tweens.killTweensOf(this.content.list);
     this.content.removeAll(true);
     for (const o of this.paintedBg) o.destroy();
     this.paintedBg = [];
@@ -130,9 +118,9 @@ export class ShopScene extends Phaser.Scene {
     this.drawCoinCounter();
     this.jar = null;
     if (this.full) this.drawJarHint();
+    shopTabKinds(this.saved.found, this.rules).forEach((kind, i) => this.drawTab(kind, i));
     this.cards.clear();
-    for (const state of this.states) this.drawCard(state);
-    this.drawMixArrows();
+    for (const slot of shopSlots(this.selected, this.states, this.saved.found, this.rules)) this.drawSlot(slot);
     uploadStamps(this);
   }
 
@@ -169,14 +157,7 @@ export class ShopScene extends Phaser.Scene {
       mid.setDepth(-9);
       return;
     }
-    const g = this.add.graphics().setDepth(-10);
-    g.fillStyle(0xa1704a, 1);
-    g.lineStyle(6, INK, 1);
-    for (const y of l.shelfY) {
-      g.fillRoundedRect(l.span.left, y, l.span.right - l.span.left, 40 * l.scale, 10);
-      g.strokeRoundedRect(l.span.left, y, l.span.right - l.span.left, 40 * l.scale, 10);
-    }
-    this.paintedBg.push(g);
+    this.paintedBg.push(this.add.rectangle(w / 2, WORLD_H / 2, w, WORLD_H, 0xa1704a).setDepth(-10));
   }
 
   private drawBack(): void {
@@ -218,89 +199,87 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.add({ targets: jar, angle: { from: -8, to: 8 }, duration: 80, yoyo: true, repeat: 1, onComplete: () => jar.setAngle(0) });
   }
 
-  /** Where a card stands: its shelf slot, or its place on this page of the mix shelf (null when on another page). */
-  private rectFor(state: CardState): Spot | null {
-    const l = this.layout;
-    const item = state.item;
-    if (item.type === 'egg') return l.elementRect(this.shelves.elements.findIndex((s) => s.element === item.element), 0);
-    const row = this.shelves.elements.findIndex((s) => s.element === item.kind);
-    if (row >= 0) return l.elementRect(row, item.level);
-    const per = l.mixPaged ? l.mixPerPage : this.mixItems.length;
-    const i = this.mixItems.findIndex((m) => m.kind === item.kind && m.level === item.level) - this.mixPage * per;
-    return i >= 0 && i < per ? l.mixRect(i) : null;
-  }
-
-  /** The bottom shelf gets left and right arrows only when there are more mixes than fit. */
-  private drawMixArrows(): void {
-    const l = this.layout;
-    if (!l.mixPaged) return;
-    const make = (r: Spot, dir: -1 | 1): void => {
-      const enabled = dir < 0 ? this.mixPage > 0 : this.mixPage < l.mixPages - 1;
-      const btn = this.button(r, () => this.setMixPage(this.mixPage + dir));
-      const bg = this.add.circle(0, 0, r.w / 2 - 6, 0xffe0b2).setStrokeStyle(8, 0xffb74d);
-      const tri = this.add.graphics();
-      tri.fillStyle(INK, 1);
-      tri.fillTriangle(dir * 36, 0, -dir * 22, -38, -dir * 22, 38);
-      btn.add([bg, tri]);
-      btn.setAlpha(enabled ? 1 : 0.3);
-    };
-    make(l.mixPrev, -1);
-    make(l.mixNext, 1);
-  }
-
-  private setMixPage(i: number): void {
-    if (this.leaving || i < 0 || i >= this.layout.mixPages || i === this.mixPage) return;
-    this.mixPage = i;
-    this.render();
-  }
-
   private colorOf(element: string): number {
     return colorForKind(this.data_, element);
   }
 
+  /** A rounded card behind a tab or a slot. */
+  private tileStamp(w: number, h: number, look: 'sale' | 'poor' | 'none' | 'chosen'): Stamp {
+    const fill = { sale: 0xfffaf0, poor: 0xc4beb6, none: 0xd9c3a0, chosen: 0xfff0a8 }[look];
+    const line = look === 'chosen' ? 12 : 6;
+    return stamp(this, `tile:${w}:${h}:${look}`, w + 2, h + 2, (ctx) => {
+      ctx.beginPath();
+      // iPads before iOS 16 have no roundRect: square corners there.
+      const [x, y, iw, ih] = [-w / 2 + line / 2, -h / 2 + line / 2, w - line, h - line];
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, iw, ih, 24);
+      else ctx.rect(x, y, iw, ih);
+      ctx.fillStyle = css(fill, look === 'none' ? 0.85 : 0.96);
+      ctx.fill();
+      ctx.lineWidth = line;
+      ctx.strokeStyle = css(look === 'chosen' ? GOLD_EDGE : WOOD_EDGE);
+      ctx.stroke();
+    });
+  }
+
+  /** One character down the side, shown at the highest level he has made. Tapping it opens its tab. */
+  private drawTab(kind: string, i: number): void {
+    const r = this.layout.tabRect(i);
+    const top = Math.max(1, ...this.saved.found.filter((key) => key.startsWith(`${kind}:`)).map((key) => Number(key.split(':')[1])));
+    const radius = this.layout.tabPic / ART_SIZE_PER_RADIUS;
+    const tab = this.button(r, () => this.openTab(kind));
+    tab.add([
+      this.image(this.tileStamp(r.w, r.h, kind === this.selected ? 'chosen' : 'sale'), 0, 0),
+      makeCreatureArt(this, this.data_, kind, top, radius, { plain: true, badge: false }),
+    ]);
+  }
+
+  private openTab(kind: string): void {
+    if (this.leaving || kind === this.selected) return;
+    this.selected = kind;
+    audioBus.play('button');
+    this.render();
+  }
+
   /**
-   * One item standing on its shelf: its picture (an egg also shows the creature it hatches and that creature's level), a
-   * grey veil and padlock when it costs too much, and a gold coin with the price on the shelf's front face.
+   * One card of the open tab: the egg or a level. For sale: picture and price, with a grey veil and padlock when it costs
+   * too much. Not for sale: no price, and only a shake when tapped.
    */
-  private drawCard(state: CardState): void {
-    const r = this.rectFor(state);
-    if (!r) return;
-    const l = this.layout;
+  private drawSlot(slot: ShopSlot): void {
+    const r = this.layout.slotRect(slot.slot);
+    const state = slot.state;
     const box = this.add.container(r.x, r.y);
     box.setSize(r.w, r.h);
-    const pic = this.picture(state);
-    pic.setPosition(0, l.picDy);
-    const plank = this.image(this.plankStamp(r.w - 6), 0, l.priceDy);
-    const price = this.image(this.priceStamp(state.item.price, state.affordable), -r.w / 2 + 50 + 40, l.priceDy);
-    box.add([pic, plank, price]);
+    box.add(this.image(this.tileStamp(r.w, r.h, !state ? 'none' : state.affordable ? 'sale' : 'poor'), 0, 0));
+    if (state) {
+      const plankW = Math.min(r.w - 24, 200);
+      const priceY = r.h / 2 - PLANK_H / 2 - 12;
+      box.add(this.picture(state).setPosition(0, PIC_DY).setAlpha(state.affordable ? 1 : 0.55));
+      if (!state.affordable) box.add(this.image(this.lockStamp(), -r.w / 2 + 34, -r.h / 2 + 40));
+      // The price stamp starts its text at its left edge, 40 left of its middle.
+      box.add([this.image(this.plankStamp(plankW), 0, priceY), this.image(this.priceStamp(state.item.price, state.affordable), -plankW / 2 + 54 + 40, priceY)]);
+      this.cards.set(state.key, box);
+    } else if (slot.found) {
+      box.add(this.creaturePicture(this.selected, slot.level!, this.layout.pic).setAlpha(0.35));
+    } else {
+      box.add(this.unknownPicture(slot.level!, this.layout.pic));
+    }
     box.setInteractive({ useHandCursor: true });
     box.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const at = p.downTime;
-      this.time.delayedCall(0, () => this.onCard(state.key, at));
+      this.time.delayedCall(0, () => (state ? this.onCard(state, box, at) : this.refuse(box)));
     });
     this.content.add(box);
-    const card: Card = { state, rect: r, box, price, veil: [] };
-    this.cards.set(state.key, card);
-    this.grey(card);
-    // Paint the greyed look now too, so a purchase has nothing new to send to the graphics card.
-    this.priceStamp(state.item.price, false);
-    this.lockStamp();
   }
 
-  /** Put the grey wash and padlock on (or take them off) and print the price in the matching color. */
-  private grey(card: Card): void {
-    const { rect, box, state } = card;
-    const l = this.layout;
-    if (!state.affordable && card.veil.length === 0) {
-      const wash = this.add.image(0, l.picDy, '__WHITE').setDisplaySize(rect.w - 4, l.pic + 14).setTint(0x9e9e9e).setAlpha(0.5);
-      const lock = this.image(this.lockStamp(), -rect.w / 2 + 24, l.picDy - l.pic / 2 + 22);
-      card.veil = [wash, lock];
-      box.addAt(wash, 1);
-      box.addAt(lock, 2);
-    }
-    for (const o of card.veil) (o as Phaser.GameObjects.Image).setVisible(!state.affordable);
-    const s = this.priceStamp(state.item.price, state.affordable);
-    card.price.setTexture(s.key, s.frame);
+  /** A creature not made yet: a question mark with its level badge. */
+  private unknownPicture(level: number, size: number): Phaser.GameObjects.Container {
+    const mark = stamp(this, `unknown:${size}`, size, size, (ctx) => {
+      disc(ctx, size * 0.34, css(0xbfa47c), 6, css(WOOD_EDGE));
+      label(ctx, '?', 0, Math.round(size * 0.42), '#fff8e1', 'center');
+    });
+    const d = size * 0.3;
+    const at = size / 2 - d / 2;
+    return this.add.container(0, 0, [this.image(mark, 0, 0), this.image(this.badgeStamp(level, d, Math.max(2, d * 0.08), Math.round(d * 0.62)), at, at)]);
   }
 
   private image(s: Stamp, x: number, y: number): Phaser.GameObjects.Image {
@@ -340,8 +319,9 @@ export class ShopScene extends Phaser.Scene {
       ctx.lineWidth = 3;
       ctx.strokeStyle = css(0x3b2314);
       ctx.strokeRect(-w / 2, -PLANK_H / 2, w, PLANK_H);
-      // The same coin as `makeCoin` at radius 16, 28 in from the card's left edge (the plank is 6 narrower than the card).
-      ctx.translate(-w / 2 + 25, 0);
+      // The same coin as `makeCoin` at radius 18.
+      ctx.translate(-w / 2 + 29, 0);
+      ctx.scale(1.15, 1.15);
       disc(ctx, 16, css(GOLD), 3, css(GOLD_EDGE));
       disc(ctx, 16 * 0.62, css(0xffee58), 2, css(GOLD_EDGE));
       ctx.translate(-16 * 0.18, -16 * 0.05);
@@ -440,13 +420,18 @@ export class ShopScene extends Phaser.Scene {
     });
   }
 
-  private onCard(key: string, at: number): void {
-    const card = this.cards.get(key);
-    if (!card || this.leaving || !this.accept(key, at)) return;
-    const result = this.full ? null : visitBuy(this.visit, card.state.item, this.rng, this.rules);
+  /** Not for sale, too dear, or no room. */
+  private refuse(box: Phaser.GameObjects.Container): void {
+    if (this.leaving) return;
+    audioBus.play('nope');
+    this.shake(box);
+  }
+
+  private onCard(state: CardState, box: Phaser.GameObjects.Container, at: number): void {
+    if (this.leaving || !this.accept(state.key, at)) return;
+    const result = this.full ? null : visitBuy(this.visit, state.item, this.rng, this.rules);
     if (!result || result.refused) {
-      audioBus.play('nope');
-      this.shake(card.box);
+      this.refuse(box);
       this.wiggleJar();
       return;
     }
@@ -456,41 +441,13 @@ export class ShopScene extends Phaser.Scene {
     // Saved and on its way to disk before anything moves, so closing the game here loses nothing. Nothing waits for it.
     this.store?.save(this.saved);
     void this.store?.flush();
-    this.coinText.setText(String(this.saved.coins));
-    this.bump(this.coinIcon, 1.3, 80);
-    this.flyToBoard(card);
-    this.refreshCards(key);
-  }
-
-  /** Change only the cards a purchase touched, then pop the one that was bought. */
-  private refreshCards(bought: string): void {
-    const before = this.states;
+    this.flyToBoard(state, box.x, box.y + PIC_DY);
     this.readShelves();
-    const changes = changedCards(before, this.states);
-    // A new mix would move the others along the bottom shelf, so that rare case draws everything again.
-    const moved = changes.added.some((c) => c.item.type === 'creature' && !this.shelves.elements.some((s) => c.item.type === 'creature' && s.element === c.item.kind));
-    if (!this.full && emptyCount(this.visit.board) === 0) {
-      this.full = true;
-      this.drawJarHint();
-    }
-    if (moved) {
-      this.render();
-    } else {
-      for (const state of changes.redrawn) {
-        this.cards.get(state.key)?.box.destroy();
-        this.drawCard(state);
-      }
-      for (const state of changes.added) this.drawCard(state);
-      for (const state of changes.regreyed) {
-        const card = this.cards.get(state.key);
-        if (!card) continue;
-        card.state = state;
-        this.grey(card);
-      }
-      uploadStamps(this);
-    }
-    const card = this.cards.get(bought);
-    if (card) this.bump(card.box, 1.15, POP_MS / 2);
+    this.full = emptyCount(this.visit.board) === 0;
+    this.render();
+    this.bump(this.coinIcon, 1.3, 80);
+    const card = this.cards.get(state.key);
+    if (card) this.bump(card, 1.06, POP_MS / 2);
   }
 
   /** A quick grow and back. Starting again while it is still growing does not add up. */
@@ -500,12 +457,11 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.add({ targets: target, scale, duration: ms, yoyo: true });
   }
 
-  /** A small copy of what was bought flies to the back arrow: it has gone to the board. */
-  private flyToBoard(card: Card): void {
-    const l = this.layout;
-    const copy = this.picture(card.state).setPosition(card.rect.x, card.rect.y + l.picDy);
-    this.content.add(copy);
-    this.tweens.add({ targets: copy, x: l.back.x, y: l.back.y, scale: 0.4, duration: FLY_MS, ease: 'Quad.In', onComplete: () => copy.destroy() });
+  /** A small copy of what was bought flies to the back arrow: it has gone to the board. It outlives a redraw. */
+  private flyToBoard(state: CardState, x: number, y: number): void {
+    const back = this.layout.back;
+    const copy = this.picture(state).setPosition(x, y).setDepth(20);
+    this.tweens.add({ targets: copy, x: back.x, y: back.y, scale: 0.4, duration: FLY_MS, ease: 'Quad.In', onComplete: () => copy.destroy() });
   }
 
   /** Back to the board, taking everything bought on this visit so it hatches there. */
