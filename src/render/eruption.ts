@@ -12,7 +12,7 @@ export const ERUPTION_MS = 620;
 
 /** `x`,`y` is the ground under the target; `size` is the fight's slot width. */
 /** The crystals that burst out of the ground: four tints (null: the giant's own colour) and the outline. */
-const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks' | 'starshards' | 'sparkbolts' | 'rockcandy' | 'moonstones', { tints: (number | null)[]; edge: number }> = {
+const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks' | 'starshards' | 'sparkbolts' | 'rockcandy' | 'moonstones' | 'sunbursts', { tints: (number | null)[]; edge: number }> = {
   crystals: { tints: [null, 0xab47bc, 0x29b6f6, 0xffca28], edge: 0xffffff },
   gems: { tints: [null, 0xec6fd0, 0x7e57c2, 0xf3a6e6], edge: 0xffffff },
   moons: { tints: [0xffd54f, 0xffecb3, 0xffc107, 0xfff8e1], edge: 0x3949ab },
@@ -21,6 +21,7 @@ const SHARDS: Record<'crystals' | 'gems' | 'moons' | 'lavarocks' | 'starshards' 
   sparkbolts: { tints: [0x29b6f6, 0xe1f5fe, 0x4fc3f7, 0x0288d1], edge: 0x0d47a1 },
   rockcandy: { tints: [0xff4081, 0xffc1e3, 0xf06292, 0xffffff], edge: 0xad1457 },
   moonstones: { tints: [0x2979ff, 0xcfd8dc, 0x82b1ff, 0xffffff], edge: 0x0d47a1 },
+  sunbursts: { tints: [0xffab00, 0xfff59d, 0xff6d00, 0xffffff], edge: 0xbf360c },
 };
 
 export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, style: EruptionStyle, color: number, x: number, y: number, size: number, lifeMs = ERUPTION_MS): void {
@@ -107,6 +108,7 @@ export function makeEruption(scene: Phaser.Scene, layer: Phaser.GameObjects.Cont
     case 'sparkbolts':
     case 'rockcandy':
     case 'moonstones':
+    case 'sunbursts':
     case 'crystals': {
       const { tints, edge } = SHARDS[style];
       for (const [dx, h, w, k] of [[-0.34, 0.6, 0.13, 1], [0.34, 0.65, 0.13, 2], [-0.17, 0.9, 0.15, 3], [0.17, 0.8, 0.15, 1], [0, 1.2, 0.19, 0]] as const) {

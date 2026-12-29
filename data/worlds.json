@@ -147,6 +147,23 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
       "curve": 0.5
+    },
+    {
+      "id": "sun",
+      "name": "The Sun",
+      "elements": ["sun", "water", "earth", "air"],
+      "beats": { "water": "sun" },
+      "unlockGiant": "thumpadon_sun",
+      "backgrounds": { "board": "board_sun", "fight": "fight_sun", "map": "map_sun" },
+      "ui": { "tile": "tile_sun" },
+      "backing": "#8a3b12",
+      "path": "#a84300",
+      "strength": 512,
+      "enemies": 512,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 6, "spread": 3, "rarer": 0.5, "helper": 0.4 },
+      "curve": 0.5
     }
   ]
 }

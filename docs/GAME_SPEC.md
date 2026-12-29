@@ -278,6 +278,12 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Numbers** (starters): twice as strong as Sugar Hills, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 14 minutes of nonstop tapping (at most 20), the end of the world after about 33 (at most 34), 3.1% of fights lost, never more than 3 in a row. The simulated players do not shop, so the sale does not change these.
 - With eight or more baby giants by the nest they overlap a little.
 
+## The Sun, world 10 (0.0.068)
+
+- Sun (in fire's place), water, earth, air. Wheel: water > sun > earth > air > water. Creatures: Glint, Peeps, Basker, Honey, Marigold, Lookout, Dune, Goldhorn, Sunmane, Sun Griffin. Mixes: sun + water = Sunfish, + earth = Sunflower, + air = Flare. Giants: **Solardon** (`thumpadon_sun`: crowned Sun Griffin + crowned Flare) first, then Tidal, Grove and Prism.
+- **Baby Astrodon** (from the Moon's rainbow egg) doubles the coins for a sold creature (`buddySell` in `data/hatch.json`).
+- **Numbers** (starters): twice as strong as the Moon, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 17), the end of the world after about 32 (at most 34), 3.0% of fights lost, never more than 2 in a row. The simulated players sell rarely if ever, so the baby does not change these.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

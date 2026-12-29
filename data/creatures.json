@@ -1080,6 +1080,96 @@
       "power": 512,
       "color": "#cfd8dc",
       "shape": "circle"
+    },
+    {
+      "id": "sun_1",
+      "name": "Glint",
+      "element": "sun",
+      "level": 1,
+      "power": 1,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_2",
+      "name": "Peeps",
+      "element": "sun",
+      "level": 2,
+      "power": 2,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_3",
+      "name": "Basker",
+      "element": "sun",
+      "level": 3,
+      "power": 4,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_4",
+      "name": "Honey",
+      "element": "sun",
+      "level": 4,
+      "power": 8,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_5",
+      "name": "Marigold",
+      "element": "sun",
+      "level": 5,
+      "power": 16,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_6",
+      "name": "Lookout",
+      "element": "sun",
+      "level": 6,
+      "power": 32,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_7",
+      "name": "Dune",
+      "element": "sun",
+      "level": 7,
+      "power": 64,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_8",
+      "name": "Goldhorn",
+      "element": "sun",
+      "level": 8,
+      "power": 128,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_9",
+      "name": "Sunmane",
+      "element": "sun",
+      "level": 9,
+      "power": 256,
+      "color": "#ffb300",
+      "shape": "circle"
+    },
+    {
+      "id": "sun_10",
+      "name": "Sun Griffin",
+      "element": "sun",
+      "level": 10,
+      "power": 512,
+      "color": "#ffb300",
+      "shape": "circle"
     }
   ],
   "hybrids": [
@@ -1471,6 +1561,45 @@
         "earth"
       ],
       "color": "#90a4ae",
+      "shape": "star"
+    },
+    {
+      "id": "sunfish",
+      "name": "Sunfish",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "sun",
+        "water"
+      ],
+      "color": "#ffca28",
+      "shape": "star"
+    },
+    {
+      "id": "sunflower",
+      "name": "Sunflower",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "sun",
+        "earth"
+      ],
+      "color": "#c0a000",
+      "shape": "star"
+    },
+    {
+      "id": "flare",
+      "name": "Flare",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "sun",
+        "air"
+      ],
+      "color": "#ff7043",
       "shape": "star"
     }
   ]

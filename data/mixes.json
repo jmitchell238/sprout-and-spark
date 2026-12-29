@@ -150,6 +150,21 @@
       "a": "space",
       "b": "earth",
       "result": "crater"
+    },
+    {
+      "a": "sun",
+      "b": "water",
+      "result": "sunfish"
+    },
+    {
+      "a": "sun",
+      "b": "earth",
+      "result": "sunflower"
+    },
+    {
+      "a": "sun",
+      "b": "air",
+      "result": "flare"
     }
   ]
 }

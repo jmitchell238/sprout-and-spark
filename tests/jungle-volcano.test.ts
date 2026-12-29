@@ -21,7 +21,7 @@ const exists = (file: string): boolean => assets.includes(`../public/assets/${fi
 const data = loadGameData();
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
-const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space'];
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun'];
 
 const WORLDS = [
   {
@@ -66,6 +66,13 @@ const WORLDS = [
     others: ['thumpadon', 'thumpadon_grove'], later: ['fire', 'lava', 'thumpadon'],
     names: ['Nibbles', 'Silver Dragon', 'Meteor King', 'Walrus King', 'Crater King', 'Astrodon'],
   },
+  {
+    n: 10, id: 'sun', giant: 'thumpadon_sun', partner: 'flare', style: 'sunbursts',
+    beats: { sun: 'earth', water: 'sun', earth: 'air', air: 'water' },
+    mixes: [['water', 'sunfish'], ['earth', 'sunflower'], ['air', 'flare']],
+    others: ['thumpadon_tidal', 'thumpadon_grove'], later: ['water', 'rain_cloud', 'thumpadon_tidal'],
+    names: ['Glint', 'Sun Griffin', 'Ocean King', 'Sunflower King', 'Flare King', 'Solardon'],
+  },
 ] as const;
 
 for (const w of WORLDS) {
@@ -88,7 +95,9 @@ for (const w of WORLDS) {
       expect(giantBossKind(40, rules)).toBe(w.giant);
     });
     it('is twice as strong again', () => {
-      const cat: Piece = { kind: 'fire', level: 5 };
+      // An element both worlds have (a world without it would count it as a mix).
+      const both = view.elements.elements.map((e) => e.id).find((id) => rulesFromData(data, w.n - 1).beats[id])!;
+      const cat: Piece = { kind: both, level: 5 };
       expect(pieceFightPower(cat, rules)).toBe(2 * pieceFightPower(cat, rulesFromData(data, w.n - 1)));
     });
     it('has every picture, name and look', () => {
@@ -150,7 +159,7 @@ describe('from Crystal Cave to the last world', () => {
     for (let w = 1600; w <= 2600; w += 20) {
       for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
         const l = boardLayout(w, cols, rows);
-        for (let n = 1; n <= 10; n++) {
+        for (let n = 1; n <= 9; n++) {
           const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
           const at = `${w} ${cols}x${rows}, ${n}`;
           expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);

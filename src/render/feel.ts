@@ -1083,6 +1083,10 @@ const PROJECTILE_STYLES: Record<string, ProjectileStyle> = {
   meteor: { shape: 'fireball', color: 0x5d4037, accent: 0xff8f00, trail: 'ember', burst: 0xff7043 },
   astroseal: { shape: 'waterball', color: 0x81d4fa, accent: 0xffffff, trail: 'drop', burst: 0xb3e5fc },
   crater: { shape: 'rock', color: 0x9e9e9e, accent: 0x42a5f5, trail: 'dust', burst: 0xbdbdbd },
+  sun: { shape: 'fireball', color: 0xffc107, accent: 0xfff59d, trail: 'star', burst: 0xffd54f },
+  sunfish: { shape: 'waterball', color: 0xffb300, accent: 0x4dd0e1, trail: 'drop', burst: 0xffe082 },
+  sunflower: { shape: 'shard', color: 0xfdd835, accent: 0x6d4c41, trail: 'leaf', burst: 0xfdd835 },
+  flare: { shape: 'gust', color: 0xffab91, accent: 0xff6f00, trail: 'ember', burst: 0xff8a65 },
   earth: { shape: 'rock', color: 0x8d6e63, accent: 0x66bb6a, trail: 'leaf', burst: 0x8d6e63 },
   air: { shape: 'gust', color: 0xe3f2fd, accent: 0x90caf9, trail: 'streak', burst: 0xb3e5fc },
   steam: { shape: 'puff', color: 0xeceff1, accent: 0xb0bec5, trail: 'smoke', burst: 0xcfd8dc },
@@ -1136,7 +1140,7 @@ export function attackTiming(dist: number, instant = false): { windupMs: number;
 
 // ---------------------------------------------------------------- secret monster attacks
 
-export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice' | 'gems' | 'moons' | 'lavarocks' | 'starshards' | 'sparkbolts' | 'rockcandy' | 'moonstones';
+export type EruptionStyle = 'geyser' | 'wave' | 'lightning' | 'vines' | 'mist' | 'crystals' | 'ice' | 'gems' | 'moons' | 'lavarocks' | 'starshards' | 'sparkbolts' | 'rockcandy' | 'moonstones' | 'sunbursts';
 
 const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon: 'geyser',
@@ -1153,6 +1157,7 @@ const ERUPTIONS: Record<string, EruptionStyle> = {
   thumpadon_robot: 'sparkbolts',
   thumpadon_candy: 'rockcandy',
   thumpadon_space: 'moonstones',
+  thumpadon_sun: 'sunbursts',
 };
 
 /** How the ground erupts for a secret monster kind. */

@@ -36,6 +36,7 @@ describe('world data', () => {
       ['robot', ['fire', 'water', 'earth', 'robot']],
       ['candy', ['fire', 'candy', 'earth', 'air']],
       ['space', ['fire', 'water', 'earth', 'space']],
+      ['sun', ['sun', 'water', 'earth', 'air']],
     ]);
     expect(data.worlds.length).toBe(WORLD_COUNT);
     expect(data.world).toBe(1);
@@ -195,7 +196,7 @@ describe('world in the save', () => {
     expect(defaultSave()).toMatchObject({ world: 1, worldsSeen: 1 });
     for (const bad of [undefined, 0, -2, 1.5, '2', null, {}]) expect(migrateSave({ world: bad })).toMatchObject({ world: 1, worldsSeen: 1 });
     expect(migrateSave({ world: 2 })).toMatchObject({ world: 2, worldsSeen: 2 });
-    expect(migrateSave({ world: 9 })).toMatchObject({ world: WORLD_COUNT, worldsSeen: WORLD_COUNT });
+    expect(migrateSave({ world: 99 })).toMatchObject({ world: WORLD_COUNT, worldsSeen: WORLD_COUNT });
     expect(migrateSave({ world: 1, worldsSeen: 2 })).toMatchObject({ world: 1, worldsSeen: 2 });
     expect(migrateSave({ world: 1, worldsSeen: 'x' })).toMatchObject({ worldsSeen: 1 });
   });

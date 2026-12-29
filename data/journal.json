@@ -1016,6 +1016,98 @@
     "thumpadon_space": {
       "name": "Astrodon",
       "text": "A giant moon-rock monster with blue crystals. BOOM! He stomps and the moon dust flies!"
+    },
+    "sun_1": {
+      "name": "Glint",
+      "text": "A tiny sun bug who shines like a button. Blink, blink!"
+    },
+    "sun_2": {
+      "name": "Peeps",
+      "text": "A golden chick who wakes up with the sunrise. Peep, peep, good morning!"
+    },
+    "sun_3": {
+      "name": "Basker",
+      "text": "A lizard who loves to lie in the warm light all day long."
+    },
+    "sun_4": {
+      "name": "Honey",
+      "text": "A round bee made of gold. Her honey tastes like summer."
+    },
+    "sun_5": {
+      "name": "Marigold",
+      "text": "Her wings are orange and yellow. She dances in the bright sky."
+    },
+    "sun_6": {
+      "name": "Lookout",
+      "text": "He stands up tall to see far away. He is the first to say hello."
+    },
+    "sun_7": {
+      "name": "Dune",
+      "text": "A camel with a golden hump. He can walk all day and never get tired."
+    },
+    "sun_8": {
+      "name": "Goldhorn",
+      "text": "A ram with curly golden horns. Bonk! He is strong and kind."
+    },
+    "sun_9": {
+      "name": "Sunmane",
+      "text": "A lion whose mane is made of sunshine. He purrs like a warm engine."
+    },
+    "sun_10": {
+      "name": "Sun Griffin",
+      "text": "The great guardian of the Sun. She wears a gold crown and lights up the whole world."
+    },
+    "sunfish_s1": {
+      "name": "Nib",
+      "text": "A tiny golden fish. He splashes in a drop of warm water."
+    },
+    "sunfish_s2": {
+      "name": "Goldie",
+      "text": "Her fins sparkle like coins. Swish, swish!"
+    },
+    "sunfish_s3": {
+      "name": "Marlin",
+      "text": "A fast fish with a long nose. He jumps over the fire waves."
+    },
+    "sunfish_s4": {
+      "name": "Ocean King",
+      "text": "A grand golden fish with a crown. He rules the warm seas."
+    },
+    "sunflower_s1": {
+      "name": "Seedy",
+      "text": "A little seed with a smile. Water him and watch!"
+    },
+    "sunflower_s2": {
+      "name": "Sprig",
+      "text": "A small flower kid who always turns to face the sun."
+    },
+    "sunflower_s3": {
+      "name": "Bloomer",
+      "text": "Her petals are big and yellow. She gives sunny hugs."
+    },
+    "sunflower_s4": {
+      "name": "Sunflower King",
+      "text": "A tall flower giant with a gold crown. Bees love him very much."
+    },
+    "flare_s1": {
+      "name": "Flick",
+      "text": "A tiny flame that floats. Whee! Up he goes."
+    },
+    "flare_s2": {
+      "name": "Flicklet",
+      "text": "A little fire bird learning to fly in the hot wind."
+    },
+    "flare_s3": {
+      "name": "Sunhawk",
+      "text": "His wings are bright as noon. He swoops and soars."
+    },
+    "flare_s4": {
+      "name": "Flare King",
+      "text": "A huge bird of light with a crown. His wings make the sky glow."
+    },
+    "thumpadon_sun": {
+      "name": "Solardon",
+      "text": "A giant monster of gold and fire. FWOOSH! STOMP! His ROAR is as bright as the sun!"
     }
   }
 }

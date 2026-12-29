@@ -145,7 +145,7 @@ def main():
     if 'snow' in sys.argv[1:]:
         world('snow', key_magenta)
         return
-    for tag in ('crystal', 'star', 'candy'):
+    for tag in ('crystal', 'star', 'candy', 'sun'):
         if tag in sys.argv[1:]:
             world(tag, key_green)
             return

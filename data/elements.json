@@ -87,6 +87,13 @@
       "color": "#cfd8dc",
       "shape": "circle",
       "beats": "water"
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "color": "#ffb300",
+      "shape": "circle",
+      "beats": "earth"
     }
   ]
 }
