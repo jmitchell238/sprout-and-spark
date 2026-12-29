@@ -23,7 +23,8 @@ describe('visiting worlds', () => {
     expect(visit(visit({ ...back, coins: 100 }, data, 3), data, 2).coins).toBe(100);
   });
   it('a world with nothing kept starts fresh, and one not reached stays shut', () => {
-    expect(visit(cave, data, 1)).toMatchObject({ world: 1, coins: 0, fightLevel: 1, best: {} });
+    // A finished world with nothing kept: a new start, at the fight level an old version could first leave it (restore.test.ts).
+    expect(visit(cave, data, 1)).toMatchObject({ world: 1, coins: 0, fightLevel: 51, best: {} });
     expect(visit(cave, data, 4)).toBe(cave);
     expect(visit(cave, data, 3)).toBe(cave);
   });

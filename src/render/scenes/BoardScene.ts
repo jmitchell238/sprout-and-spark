@@ -40,6 +40,7 @@ import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
 import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, levelEggs, luckyRules, sellCoins } from '../../save/hatch';
+import { restoreLost } from '../../save/places';
 import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, type Action } from '../../sim/requests';
 import { buildFriendCard, FriendStrip } from '../friends';
@@ -360,6 +361,12 @@ export class BoardScene extends Phaser.Scene {
   }
 
   create(): void {
+    // A world he is standing in that lost its progress to an old version gets it back, once.
+    const restored = restoreLost(this.saved, this.registry.get('data') as GameData);
+    if (restored !== this.saved) {
+      this.saved = restored;
+      (this.registry.get('saveStore') as SaveStore | undefined)?.save(restored);
+    }
     this.data_ = worldView(this.registry.get('data') as GameData, this.saved.world);
     this.rules = afterLosses(luckyRules(rulesFromData(this.data_), this.saved, this.data_), this.saved.losses);
     this.store = (this.registry.get('saveStore') as SaveStore | undefined) ?? null;

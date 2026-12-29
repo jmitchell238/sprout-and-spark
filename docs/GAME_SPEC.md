@@ -315,6 +315,10 @@ These starter numbers replace the egg, shop, curve and rainbow egg numbers above
 - The rainbow egg only appears in the furthest world he has reached.
 - A tap on the strip under a world shows its achievements (`src/save/achievements.ts`): each kind's characters found of all, a crown when he has made its champion, and the giants. 100% needs all of it; then the world wears a gold star.
 
+## Lost worlds given back (0.0.074)
+
+- A world left before 0.0.072 kept no board. On going there (or if he is standing in it), a finished world at fight level 50 or lower gets one of the highest level of each kind he found there and its giant, best levels to match, and fight level 51. Coins and anything on the board stay. `restoreLost` in `src/save/places.ts`; it happens once.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.
