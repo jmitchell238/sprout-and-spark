@@ -18,6 +18,8 @@ const CREAM = 0xfff3d6;
 const BACK = { x: 85, y: 80, w: 130, h: 130 };
 /** Where the button to Giant Valley sits: `right` from the right edge. */
 const VALLEY_BUTTON = { right: 135, y: 135, r: 105 };
+/** The worlds and their achievements, under the valley button. */
+const WORLDS_BUTTON = { right: 135, y: 380, r: 105 };
 
 /**
  * The level map: a winding dotted path with one node per fight level. Drag sideways to look around (works with touch).
@@ -36,7 +38,7 @@ export class MapScene extends Phaser.Scene {
   private nodes: MapNode[] = [];
   private nodeViews = new Map<number, Phaser.GameObjects.Container>();
   private leaving = false;
-  private press: { id: number; x: number; y: number; scroll: number; dragging: boolean; onBack: boolean; onValley: boolean } | null = null;
+  private press: { id: number; x: number; y: number; scroll: number; dragging: boolean; onBack: boolean; onValley: boolean; onWorlds: boolean } | null = null;
 
   constructor() {
     super('Map');
@@ -104,6 +106,7 @@ export class MapScene extends Phaser.Scene {
     for (const node of this.nodes) this.drawNode(node);
     this.drawBack();
     this.drawValleyButton();
+    this.drawWorldsButton();
     this.cameras.main.setScroll(clampScroll(scroll, worldW, w), 0);
   }
 
@@ -240,6 +243,22 @@ export class MapScene extends Phaser.Scene {
     return valleyOpen(this.saved, this.data_) && Math.hypot(p.x - (this.scale.width - VALLEY_BUTTON.right), p.y - VALLEY_BUTTON.y) <= VALLEY_BUTTON.r + 10;
   }
 
+  /** A gold cup: the worlds he has reached, and what is left to do in each. */
+  private drawWorldsButton(): void {
+    const g = this.add.graphics();
+    g.fillStyle(0xfff8e6, 1).fillCircle(0, 0, WORLDS_BUTTON.r);
+    g.lineStyle(10, 0x8d5a3b, 1).strokeCircle(0, 0, WORLDS_BUTTON.r);
+    g.lineStyle(12, 0xffa000, 1).strokeCircle(-38, -22, 22).strokeCircle(38, -22, 22);
+    g.fillStyle(0xffc107, 1).fillRoundedRect(-42, -56, 84, 70, { tl: 6, tr: 6, bl: 38, br: 38 });
+    g.fillRect(-9, 10, 18, 30).fillRoundedRect(-36, 36, 72, 22, 8);
+    g.fillStyle(0xfff59d, 1).fillRect(-26, -46, 10, 36);
+    this.fixed.add(this.add.container(this.scale.width - WORLDS_BUTTON.right, WORLDS_BUTTON.y, [g]));
+  }
+
+  private overWorlds(p: Phaser.Input.Pointer): boolean {
+    return Math.hypot(p.x - (this.scale.width - WORLDS_BUTTON.right), p.y - WORLDS_BUTTON.y) <= WORLDS_BUTTON.r + 10;
+  }
+
   // ---------------------------------------------------------------- input
 
   private overBack(p: Phaser.Input.Pointer): boolean {
@@ -248,14 +267,14 @@ export class MapScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.leaving || this.press) return;
-    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.cameras.main.scrollX, dragging: false, onBack: this.overBack(p), onValley: this.overValley(p) };
+    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.cameras.main.scrollX, dragging: false, onBack: this.overBack(p), onValley: this.overValley(p), onWorlds: this.overWorlds(p) };
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
     const s = this.press;
     if (!s || s.id !== p.id || !p.isDown) return;
     if (Math.hypot(p.x - s.x, p.y - s.y) > MAP_TAP_SLOP) s.dragging = true;
-    if (!s.dragging || s.onBack || s.onValley) return;
+    if (!s.dragging || s.onBack || s.onValley || s.onWorlds) return;
     this.cameras.main.scrollX = clampScroll(s.scroll - (p.x - s.x), mapWorldWidth(this.nodes), this.scale.width);
   }
 
@@ -272,6 +291,12 @@ export class MapScene extends Phaser.Scene {
       this.leaving = true;
       audioBus.play('button');
       this.scene.start('Valley', { save: this.saved });
+      return;
+    }
+    if (s.onWorlds && this.overWorlds(p)) {
+      this.leaving = true;
+      audioBus.play('button');
+      this.scene.start('Worlds', { save: this.saved });
       return;
     }
     const hit = this.nodes.find((n) => {

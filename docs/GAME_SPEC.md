@@ -307,6 +307,13 @@ These starter numbers replace the egg, shop, curve and rainbow egg numbers above
 - **Rainbow egg:** fight level above 100.
 - **Measured** with a simulated player who also shops: a world takes 66 to 78 minutes of nonstop tapping (was about 10 for Anakin), 8% of fights lost on Snowy Peaks and 23% on Mars, nobody stuck. The high creature levels come more slowly: see the known failures in `tests/pacing.test.ts`.
 
+## Visiting worlds and achievements (0.0.072, James, 2026-12-29)
+
+- A gold cup on the map (under Giant Valley's button) opens every world he has reached. A tap on a world's picture goes there.
+- Each world keeps its own board, coins, fight level, best levels and friends (`places` in the save, `src/save/places.ts`). Found creatures, champions, Mega levels, stars, lucky eggs and babies go with him. A world hatched past before this version starts fresh when he goes back.
+- The rainbow egg only appears in the furthest world he has reached.
+- A tap on the strip under a world shows its achievements (`src/save/achievements.ts`): each kind's characters found of all, a crown when he has made its champion, and the giants. 100% needs all of it; then the world wears a gold star.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

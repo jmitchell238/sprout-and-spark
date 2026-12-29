@@ -63,6 +63,12 @@ export function preloadWorldArt(scene: Phaser.Scene, world: number): void {
   }
 }
 
+/** The pictures of the baby giants he has, wherever he is (in an earlier world some come from later ones). */
+export function preloadBabies(scene: Phaser.Scene, ids: readonly string[]): void {
+  if (!ART_ENABLED) return;
+  for (const id of ids) if (!scene.textures.exists(PREFIX + id)) scene.load.image(PREFIX + id, `${import.meta.env.BASE_URL}assets/creatures/${id}.png`);
+}
+
 /** Painted board-screen pieces (wooden frame, grass tile, buttons, ribbon, shelf), loaded as `ui:<name>`. */
 const UI_PIECES = ['frame', 'tile', 'button', 'nest', 'ring', 'ribbon', 'shelf', 'stand', 'stand_enemy', 'banner', 'pot', 'stall', 'swords', 'fast1', 'fast', 'fast3', 'skip', 'crown', 'gift', 'egg_rainbow'];
 

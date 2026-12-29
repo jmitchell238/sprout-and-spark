@@ -50,7 +50,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { mulberry32 } from '../../sim/rng';
 import { enemyTeamFor, giantsUnlocked, simulateFight, teamStrength, type EnemyTeam } from '../../sim/fight';
 import { afterLosses, fightCoins, rulesFromData, type FightRules } from '../../sim/rules';
-import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture, preloadWorldArt } from '../art';
+import { ART_ENABLED, makeBackground, fitBackground, makeUiImage, makeUiSlice, sizeUiSlice, uiTexture, preloadBabies, preloadWorldArt } from '../art';
 import { BOOK_ART, FACE_ART, SWORD_ART, colorForKind, makeCreatureArt, makeBookArt, makeFaceArt, makeMapArt, MAP_ART, makeShopArt, SHOP_ART, makePropImage, makeStar, makeSwordArt, makeCoin, makeJarArt, JAR_ART_W, JAR_ART_H } from '../draw';
 import type { FightSceneData } from './FightScene';
 import {
@@ -356,6 +356,7 @@ export class BoardScene extends Phaser.Scene {
 
   preload(): void {
     preloadWorldArt(this, this.saved.world);
+    preloadBabies(this, this.saved.buddies);
   }
 
   create(): void {
