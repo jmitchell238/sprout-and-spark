@@ -1108,6 +1108,98 @@
     "thumpadon_sun": {
       "name": "Solardon",
       "text": "A giant monster of gold and fire. FWOOSH! STOMP! His ROAR is as bright as the sun!"
+    },
+    "mars_1": {
+      "name": "Zig",
+      "text": "A little red beetle who zigs and zags across the sand."
+    },
+    "mars_2": {
+      "name": "Pogo",
+      "text": "He bounces on his long back legs. Boing! Boing!"
+    },
+    "mars_3": {
+      "name": "Rusty",
+      "text": "A small red lizard who likes to hide under warm rocks."
+    },
+    "mars_4": {
+      "name": "Tumble",
+      "text": "She curls into a ball and rolls down the red hills. Wheee!"
+    },
+    "mars_5": {
+      "name": "Burrow",
+      "text": "A sand mole with big paws. He digs tunnels all over Mars."
+    },
+    "mars_6": {
+      "name": "Pincer",
+      "text": "A friendly scorpion. He waves his claws to say hello."
+    },
+    "mars_7": {
+      "name": "Rusttail",
+      "text": "A clever red fox with a fluffy tail. She knows every canyon."
+    },
+    "mars_8": {
+      "name": "Dunehorn",
+      "text": "A big strong beast with horns. The ground thumps when he walks."
+    },
+    "mars_9": {
+      "name": "Canyon Hawk",
+      "text": "She glides over the deepest canyon and sees everything below."
+    },
+    "mars_10": {
+      "name": "Ruby Dragon",
+      "text": "The great red dragon of Mars. He wears a gold crown and guards the red mountain."
+    },
+    "rover_s1": {
+      "name": "Bolty",
+      "text": "A tiny robot with one wheel. Beep! He is looking for rocks."
+    },
+    "rover_s2": {
+      "name": "Rolly",
+      "text": "A little rover with a camera eye. Click! She takes your picture."
+    },
+    "rover_s3": {
+      "name": "Red Racer",
+      "text": "Vroom! He zooms over the sand faster than a dust storm."
+    },
+    "rover_s4": {
+      "name": "Rover King",
+      "text": "A giant machine with six wheels and a gold crown. Nothing can stop him."
+    },
+    "martian_s1": {
+      "name": "Meep",
+      "text": "A tiny green fellow with one antenna. Meep, meep!"
+    },
+    "martian_s2": {
+      "name": "Moxie",
+      "text": "She has three eyes and a very big smile."
+    },
+    "martian_s3": {
+      "name": "Zorp",
+      "text": "He carries a jar of water and shares it with his friends."
+    },
+    "martian_s4": {
+      "name": "Martian King",
+      "text": "The king of the little green folk. He waves to everyone."
+    },
+    "saucer_s1": {
+      "name": "Disky",
+      "text": "A tiny flying saucer. Wobble, wobble, up it goes."
+    },
+    "saucer_s2": {
+      "name": "Whizzer",
+      "text": "He spins and spins and never gets dizzy."
+    },
+    "saucer_s3": {
+      "name": "Starcruiser",
+      "text": "A sleek ship with blinking lights. Where will she fly today?"
+    },
+    "saucer_s4": {
+      "name": "Mothership",
+      "text": "The biggest saucer of all, with a golden crown on top."
+    },
+    "thumpadon_mars": {
+      "name": "Marsadon",
+      "text": "A giant red rock monster from Mars. CRASH! STOMP! His ROAR blows the sand away!"
     }
   }
 }

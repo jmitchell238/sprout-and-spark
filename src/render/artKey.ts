@@ -2,12 +2,12 @@
  * Pure key mapping for the painted creature art (no Phaser, so it can be tested in plain Node).
  * Files live in public/assets/creatures/<key>.png.
  */
-export const ART_ELEMENTS = ['fire', 'water', 'earth', 'air', 'ice', 'crystal', 'moon', 'dino', 'star', 'robot', 'candy', 'space', 'sun'] as const;
-export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', 'dust_bunny', 'slush', 'yeti', 'aurora', 'opal', 'pearl', 'glimmer', 'lantern', 'mooncroc', 'mushroom', 'spino', 'fossil', 'ptero', 'comet', 'jellystar', 'pegastar', 'rocket', 'subbot', 'digger', 'toffee', 'cookie', 'cotton', 'meteor', 'astroseal', 'crater', 'sunfish', 'sunflower', 'flare'] as const;
+export const ART_ELEMENTS = ['fire', 'water', 'earth', 'air', 'ice', 'crystal', 'moon', 'dino', 'star', 'robot', 'candy', 'space', 'sun', 'mars'] as const;
+export const ART_HYBRIDS = ['steam', 'lava', 'lightning', 'mud', 'rain_cloud', 'dust_bunny', 'slush', 'yeti', 'aurora', 'opal', 'pearl', 'glimmer', 'lantern', 'mooncroc', 'mushroom', 'spino', 'fossil', 'ptero', 'comet', 'jellystar', 'pegastar', 'rocket', 'subbot', 'digger', 'toffee', 'cookie', 'cotton', 'meteor', 'astroseal', 'crater', 'sunfish', 'sunflower', 'flare', 'rover', 'martian', 'saucer'] as const;
 export const ART_PROPS = ['egg', 'egg_lucky', 'sword'] as const;
 export const ART_MAX_LEVEL = 10;
 /** The hidden giant monsters (ids from data/secret.json): one picture each. */
-export const ART_SECRETS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_prism'] as const;
+export const ART_SECRETS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars', 'thumpadon_prism'] as const;
 
 export const HYBRID_STAGES = 4;
 

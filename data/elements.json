@@ -94,6 +94,13 @@
       "color": "#ffb300",
       "shape": "circle",
       "beats": "earth"
+    },
+    {
+      "id": "mars",
+      "name": "Mars",
+      "color": "#d84315",
+      "shape": "square",
+      "beats": "air"
     }
   ]
 }

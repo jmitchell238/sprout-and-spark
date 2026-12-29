@@ -45,6 +45,7 @@ SECRETS = {
     'thumpadon_candy': ('candygiant', GREEN, [], []),
     'thumpadon_space': ('spacegiant', MAGENTA, [], []),
     'thumpadon_sun': ('sungiant', GREEN, [], []),
+    'thumpadon_mars': ('marsgiant', GREEN, [], []),
     'thumpadon_prism': ('thumpadon_prism', 240, [(622, 886), (376, 777), (445, 703)], [(280, 810, 420, 850)]),
 }
 

@@ -284,6 +284,12 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Baby Astrodon** (from the Moon's rainbow egg) doubles the coins for a sold creature (`buddySell` in `data/hatch.json`).
 - **Numbers** (starters): twice as strong as the Moon, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 17), the end of the world after about 32 (at most 34), 3.0% of fights lost, never more than 2 in a row. The simulated players sell rarely if ever, so the baby does not change these.
 
+## Mars, world 11 (0.0.069)
+
+- Fire, water, mars (in earth's place), air. Wheel: water > fire > mars > air > water. Creatures: Zig, Pogo, Rusty, Tumble, Burrow, Pincer, Rusttail, Dunehorn, Canyon Hawk, Ruby Dragon. Mixes: mars + fire = Rover, + water = Martian, + air = Saucer. Giants: **Marsadon** (`thumpadon_mars`: crowned Ruby Dragon + crowned Rover) first, then Tidal, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- **Baby Solardon** (from the Sun's rainbow egg) leaves a lucky egg after every third fight level won (`buddyEvery` in `data/hatch.json`).
+- **Numbers** (starters): twice as strong as the Sun, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 19), the end of the world after about 32 (at most 34), 2.9% of fights lost, never more than 3 in a row. The simulation leaves this baby's eggs out, so they can only make it a little easier.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.

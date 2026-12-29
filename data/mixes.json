@@ -165,6 +165,21 @@
       "a": "sun",
       "b": "air",
       "result": "flare"
+    },
+    {
+      "a": "mars",
+      "b": "fire",
+      "result": "rover"
+    },
+    {
+      "a": "mars",
+      "b": "water",
+      "result": "martian"
+    },
+    {
+      "a": "mars",
+      "b": "air",
+      "result": "saucer"
     }
   ]
 }

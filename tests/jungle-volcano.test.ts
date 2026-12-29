@@ -21,7 +21,7 @@ const exists = (file: string): boolean => assets.includes(`../public/assets/${fi
 const data = loadGameData();
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
-const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun'];
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars'];
 
 const WORLDS = [
   {
@@ -72,6 +72,13 @@ const WORLDS = [
     mixes: [['water', 'sunfish'], ['earth', 'sunflower'], ['air', 'flare']],
     others: ['thumpadon_tidal', 'thumpadon_grove'], later: ['water', 'rain_cloud', 'thumpadon_tidal'],
     names: ['Glint', 'Sun Griffin', 'Ocean King', 'Sunflower King', 'Flare King', 'Solardon'],
+  },
+  {
+    n: 11, id: 'mars', giant: 'thumpadon_mars', partner: 'rover', style: 'marsrocks',
+    beats: { mars: 'air', fire: 'mars', water: 'fire', air: 'water' },
+    mixes: [['fire', 'rover'], ['water', 'martian'], ['air', 'saucer']],
+    others: ['thumpadon_tidal', 'thumpadon_storm'], later: ['water', 'rain_cloud', 'thumpadon_tidal'],
+    names: ['Zig', 'Ruby Dragon', 'Rover King', 'Martian King', 'Mothership', 'Marsadon'],
   },
 ] as const;
 
@@ -159,7 +166,7 @@ describe('from Crystal Cave to the last world', () => {
     for (let w = 1600; w <= 2600; w += 20) {
       for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
         const l = boardLayout(w, cols, rows);
-        for (let n = 1; n <= 9; n++) {
+        for (let n = 1; n <= 10; n++) {
           const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
           const at = `${w} ${cols}x${rows}, ${n}`;
           expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);

@@ -2,7 +2,7 @@
 
 The checklist for a new world (map), taken from how worlds 4 to 8 were built. Follow it in order. One world is one bead, one commit and one version.
 
-**Copy the newest world.** `git show 84c5e96` (Sugar Hills) touches every place a world needs. Search for `candy` in `src`, `tests` and `tools` to find them again.
+**Copy the newest world.** `git log --grep=world` finds each world's commit; the newest one touches every place a world needs. Search its id in `src`, `tests` and `tools` to find them again.
 
 ## 1. Decide the world (before any art)
 
@@ -61,6 +61,8 @@ Figma image generator (`generate_image`, model gpt-image-2.5-flare). Eleven pict
 
 Look at the cut creatures on a dark background: check for key-color fringes and holes.
 
+**Reading off the giant.** After the first cut of the animation, draw the 12 frames with gridlines measured from the feet (`meta.origin` in the atlas) and read the eye and mouth of each. Then draw the crown on every frame before looking in the game: it should sit on the skull. The crown offsets of the last giant mostly carry over, but check the rearing stomp frame and the last roar frame (some sheets stand up again), and lower or raise all 12 if it floats or sinks.
+
 ## 4. Data (`data/`)
 
 | File | Add |
@@ -92,7 +94,7 @@ Look at the cut creatures on a dark background: check for key-color fringes and 
 
 Update the counts and lists, then run only these while working:
 
-- `tests/jungle-volcano.test.ts`: the `WORLDS` entry, `FROM_EARLIER`, the hatch chain, and the number of babies in the layout loop
+- `tests/jungle-volcano.test.ts`: the `WORLDS` entry, `FROM_EARLIER` (add the new giant), and the number of babies in the layout loop (the hatch chain follows the world list by itself)
 - `tests/worlds.test.ts`: the world list
 - `tests/art-key.test.ts`: +10 element, +12 stage and +1 secret keys
 - `tests/data.test.ts`: journal entries +23
@@ -101,11 +103,13 @@ Update the counts and lists, then run only these while working:
 
 `npm test` (all of it) and `npm run build` must pass before a push. `tests/world1-unchanged.test.ts` and `tests/save-compat.test.ts` must pass without edits.
 
+Baby giants overlap once there are many of them; the layout test keeps them at least 70 tall and inside their corner.
+
 **Balance check** (throwaway test file, delete after): 48 runs of `playToEgg(seed, rulesFromData(data, N), ...)` with the babies from all earlier worlds. Record median and worst minutes to the first giant and to the end, the share of fights lost, the worst losing streak and anyone stuck. Run it with and without the newest baby power.
 
 ## 7. Look at it
 
-`npm run dev`, then use the grown-up tools (five taps on the version tag) to switch World. At iPad size (1366x1024) check: board, a fight, the map (path dots visible? else set `path`), book pages, shop, the giant's idle, stomp and roar, its Mega 8 crown and glow, all the babies by the nest, and the rainbow egg screen of the world before. No console errors. Stop the dev server.
+`npm run dev`, then use the grown-up tools (five taps on the version tag) to switch World. A script can instead start any scene with a made-up save through `window.__sproutAndSpark` (dev server only). At iPad size (1366x1024) check: board, a fight, the map (path dots visible? else set `path`), book pages, shop, the giant's idle, stomp and roar, its Mega 8 crown and glow, all the babies by the nest, and the rainbow egg screen of the world before. No console errors. Stop the dev server.
 
 ## 8. Ship
 
