@@ -17,7 +17,7 @@ The checklist for a new world (map), taken from how worlds 4 to 8 were built. Fo
 | Unlock giant | `thumpadon_<id>`: the crowned level 10 + one crowned stage 4 mix (fire's if fire is there). |
 | Other giants | `worldView` allows only those whose parents can be made here. Do not list them by hand. |
 | Baby power | The world **before** gets a rainbow egg that leads here, and hatching it gives that world's baby giant. Each power must be new and visible to a child. |
-| Numbers | `strength` and `enemies` are twice the world before. The rest is the same as the world before. |
+| Numbers | `strength` (his creatures) is twice the world before. `enemies` is `strength` x (1 + 0.12 x (world number - 2)), so each world is a little harder. The rest is the same as the world before. |
 | Names | Original only. Unique across the whole journal (`data/journal.json`). No names from any existing game or show. |
 
 Every number is a "starter - James to approve".

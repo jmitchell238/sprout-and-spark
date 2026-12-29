@@ -8,7 +8,7 @@ import { loadGameData } from '../../src/data/load';
 import { collectFriend, updateFriends } from '../../src/save/friends';
 import { bossEggs, bringsMatch, fightStomp, hatchesTwo, luckyRules } from '../../src/save/hatch';
 import { defaultSave, type SaveData } from '../../src/save/types';
-import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
+import { createBoard, dragMerge, emptyCount, gridForFightLevel, isSecret, megaOf, resizeBoard, savedLucky, sell, spawnEggs, updateBest, creaturesMade, type BoardResult } from '../../src/sim/board';
 import { enemyStrength, enemyTeamFor, giantsUnlocked, simulateFight, teamStrength } from '../../src/sim/fight';
 import { isDone } from '../../src/sim/requests';
 import { mulberry32 } from '../../src/sim/rng';
@@ -108,7 +108,7 @@ export function playToEgg(seed: number, rules: FightRules, maxTaps = 20000, minu
       }
     }
     if (room > 0) {
-      const lucky = save.luckyEggs > 0 ? 1 : 0;
+      const lucky = savedLucky(save.luckyEggs, save.best, rules) > 0 ? 1 : 0;
       save = { ...save, luckyEggs: save.luckyEggs - lucky };
       apply(spawnEggs(save.board!, rng, save.best, rules, lucky, bringsMatch(save)));
       if (hatchesTwo(save)) apply(spawnEggs(save.board!, rng, save.best, rules, 0, bringsMatch(save)));

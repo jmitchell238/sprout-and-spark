@@ -325,7 +325,16 @@ function pickElement(rules: Rules, rng: () => number): string {
 /** The best level an egg of this element hatches at: best minus the gap, at least the minimum, capped at the top level. */
 export function eggLevel(element: string, best: BestLevels, rules: Rules, lucky: boolean): number {
   const base = Math.min(rules.egg.mix?.topLevel ?? rules.maxLevel, Math.max(rules.egg.minLevel, (best[element] ?? 1) - rules.egg.levelBelowBest));
-  return Math.min(rules.maxLevel, base + (lucky ? rules.egg.luckyLevelBonus : 0));
+  return lucky ? luckier(base, element, best, rules) : Math.min(rules.maxLevel, base);
+}
+
+/**
+ * A lucky egg is a level better. On the later worlds (those with an egg mix) never above what he has made of that element
+ * there, so a new world starts at level 1 (James, 2026-12-29).
+ */
+function luckier(level: number, element: string, best: BestLevels, rules: Rules): number {
+  const made = rules.egg.mix ? Math.max(rules.egg.minLevel, best[element] ?? 1) : rules.maxLevel;
+  return Math.min(rules.maxLevel, made, level + rules.egg.luckyLevelBonus);
 }
 
 /** The level one egg really gets: `eggLevel`, or with an egg mix a roll in which each higher level is rarer. Without a mix no rng is drawn. */
@@ -342,7 +351,7 @@ function rollEggLevel(element: string, best: BestLevels, rules: Rules, lucky: bo
     if (roll < 0 || level === top) break;
     level++;
   }
-  return Math.min(rules.maxLevel, level + (lucky ? rules.egg.luckyLevelBonus : 0));
+  return lucky ? luckier(level, element, best, rules) : Math.min(rules.maxLevel, level);
 }
 
 /** The creatures on the board an egg could be the missing partner of. */
@@ -353,6 +362,12 @@ function lonely(board: Board, best: BestLevels, rules: Rules): { kind: string; l
     const same = board.cells.filter((o) => o && !o.champion && o.kind === c.kind && o.level === c.level).length;
     return same % 2 === 1 ? [{ kind: c.kind, level: c.level }] : [];
   });
+}
+
+/** How many saved lucky eggs can be spent now: they wait until every element that hatches here can come out a level up. */
+export function savedLucky(saved: number, best: BestLevels, rules: Rules): number {
+  const waiting = rules.egg.mix && rules.egg.elements.some((e) => e.weight > 0 && (best[e.id] ?? 1) <= rules.egg.minLevel);
+  return waiting ? 0 : saved;
 }
 
 /**

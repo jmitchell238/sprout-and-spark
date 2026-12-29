@@ -20,6 +20,7 @@ import {
   gridForFightLevel,
   isSecret,
   resizeBoard,
+  savedLucky,
   spawnEggs,
   tapMerge,
   updateBest,
@@ -1540,10 +1541,10 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     // One tap hatches one creature; a saved lucky egg (if any) is spent on that single hatch.
-    const forced = this.saved.luckyEggs;
+    const forced = savedLucky(this.saved.luckyEggs, this.best, this.rules);
     const match = bringsMatch(this.saved);
     let result = spawnEggs(this.board, this.rng, this.best, this.rules, forced, match);
-    if (forced > 0 && result.events.length > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, forced - 1) };
+    if (forced > 0 && result.events.length > 0) this.saved = { ...this.saved, luckyEggs: Math.max(0, this.saved.luckyEggs - 1) };
     if (hatchesTwo(this.saved)) {
       // Baby Thumpadon stomps out a second egg when there is room.
       const second = spawnEggs(result.board, this.rng, this.best, this.rules, 0, match);

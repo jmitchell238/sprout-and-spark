@@ -290,6 +290,12 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 - **Baby Solardon** (from the Sun's rainbow egg) leaves a lucky egg after every third fight level won (`buddyEvery` in `data/hatch.json`).
 - **Numbers** (starters): twice as strong as the Sun, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 19), the end of the world after about 32 (at most 34), 2.9% of fights lost, never more than 3 in a row. The simulation leaves this baby's eggs out, so they can only make it a little easier.
 
+## Harder worlds and first eggs (0.0.070, James, 2026-12-29)
+
+- **Why they were not getting harder:** `strength` doubles his creatures and the enemies doubled with it, so the two cancelled, and each new baby giant made it easier. The "twice as strong" in the world sections above means both sides.
+- **Now** `enemies` in `data/worlds.json` is `strength` plus 12% of it for each world after Snowy Peaks (Crystal Cave 1.12 times, Mars 2.08 times). A starter number. 48 simulated players: a world takes 34 minutes of nonstop tapping at Snowy Peaks and 41 at Mars, fights lost rise from 6% to 23%, never more than 4 in a row, nobody stuck. The per-world numbers above are from before this.
+- **Eggs:** from Snowy Peaks on, a lucky egg is never above the best he has made of that element in that world, so a new world starts at level 1. Saved lucky eggs wait until every element has reached level 2.
+
 ## Giant Valley (0.0.053)
 
 - A round button with his first giant's picture, top right on the map, opens the `Valley` scene. It is not there before the first giant is found.
