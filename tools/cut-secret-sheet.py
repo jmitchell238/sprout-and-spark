@@ -24,9 +24,9 @@ from _cutlib import components, key_white, load_flat, load_matte  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, 'art', 'gen')
 OUT = os.path.join(ROOT, 'public', 'assets', 'anim')
-IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars']
+IDS = ['thumpadon', 'thumpadon_tidal', 'thumpadon_storm', 'thumpadon_grove', 'thumpadon_mist', 'thumpadon_prism', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars', 'thumpadon_saturn']
 # Sheets whose file in art/gen is not named <id>_anim.png.
-SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim', 'thumpadon_candy': 'candygiant_anim', 'thumpadon_space': 'spacegiant_anim', 'thumpadon_sun': 'sungiant_anim', 'thumpadon_mars': 'marsgiant_anim'}
+SOURCES = {'thumpadon_frost': 'icegiant_anim', 'thumpadon_crystal': 'crystalgiant_anim', 'thumpadon_moon': 'moongiant_anim', 'thumpadon_dino': 'dinogiant_anim', 'thumpadon_star': 'stargiant_anim', 'thumpadon_robot': 'robogiant_anim', 'thumpadon_candy': 'candygiant_anim', 'thumpadon_space': 'spacegiant_anim', 'thumpadon_sun': 'sungiant_anim', 'thumpadon_mars': 'marsgiant_anim', 'thumpadon_saturn': 'saturngiant_anim'}
 
 
 def source(monster):
@@ -119,6 +119,11 @@ MOUTHS = {
         'idle': [(65, -231), (51, -249), (58, -259), (64, -232)],
         'stomp': [(39, -256), (45, -272), (87, -172), (65, -244)],
         'roar': [(113, -134), (105, -121), (115, -155), (105, -135)],
+    },
+    'thumpadon_saturn': {
+        'idle': [(64, -284), (58, -289), (56, -291), (64, -282)],
+        'stomp': [(60, -287), (10, -305), (88, -232), (65, -286)],
+        'roar': [(104, -200), (92, -228), (110, -234), (61, -285)],
     },
     'thumpadon_prism': {
         'idle': [(60, -194), (46, -209), (46, -211), (58, -192)],

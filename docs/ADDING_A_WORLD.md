@@ -103,7 +103,7 @@ Update the counts and lists, then run only these while working:
 
 `npm test` (all of it) and `npm run build` must pass before a push. `tests/world1-unchanged.test.ts` and `tests/save-compat.test.ts` must pass without edits.
 
-Baby giants overlap once there are many of them; the layout test keeps them at least 70 tall and inside their corner.
+The corner by the nest shows the ten newest babies; all of them still help.
 
 **Balance check** (throwaway test file, delete after): 48 runs of `playToEgg(seed, rulesFromData(data, N), ...)` with the babies from all earlier worlds. Record median and worst minutes to the first giant and to the end, the share of fights lost, the worst losing streak and anyone stuck. Run it with and without the newest baby power.
 

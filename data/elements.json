@@ -101,6 +101,13 @@
       "color": "#d84315",
       "shape": "square",
       "beats": "air"
+    },
+    {
+      "id": "saturn",
+      "name": "Saturn",
+      "color": "#9575cd",
+      "shape": "circle",
+      "beats": "fire"
     }
   ]
 }

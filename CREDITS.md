@@ -29,6 +29,7 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 | The Moon | `space_1` to `_10`, `meteor`, `astroseal`, `crater` stages, `thumpadon_space`, `bg/*_space.jpg`, `ui/tile_space.png` | `art/gen/*space*`, `meteor_stages`, `astroseal_stages`, `crater_stages` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original | 2026-12-28 |
 | The Sun | `sun_1` to `_10`, `sunfish`, `sunflower`, `flare` stages, `thumpadon_sun`, `bg/*_sun.jpg`, `ui/tile_sun.png` | `art/gen/*sun*`, `sunfish_stages`, `sunflower_stages`, `flare_stages` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original | 2026-12-28 |
 | Mars | `mars_1` to `_10`, `rover`, `martian`, `saucer` stages, `thumpadon_mars`, `bg/*_mars.jpg`, `ui/tile_mars.png` | `art/gen/*mars*`, `rover_stages`, `martian_stages`, `saucer_stages` | Generated with an AI image model (Figma image generator, gpt-image-2.5-flare), original | 2026-12-28 |
+| Saturn | `saturn_1` to `_10`, `firering`, `geode`, `nebula` stages, `thumpadon_saturn`, `bg/*_saturn.jpg`, `ui/tile_saturn.png` | `art/gen/*saturn*`, `firering_stages`, `geode_stages`, `nebula_stages` | Generated with AI image models (map: Figma image generator; creatures, mixes, giant and board: Recraft, free plan; fight, tile and giant animation: ChatGPT), original | 2026-12-29 |
 
 ## Sound and music
 

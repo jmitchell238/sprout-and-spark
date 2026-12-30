@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/load';
 import { worldView } from '../src/data/worlds';
 import { rainbowEggTest } from '../src/save/debug';
-import { bigHatch, eggReady, fightStomp, hatchesTwo, levelEggs, luckyRules, saleRules, sellCoins } from '../src/save/hatch';
+import { bossCoins, bigHatch, eggReady, fightStomp, hatchesTwo, levelEggs, luckyRules, saleRules, sellCoins } from '../src/save/hatch';
 import { createSaveStore, type BlobStore } from '../src/save/saveStore';
 import { defaultSave, migrateSave, type SaveData } from '../src/save/types';
 import { createBoard, eggLevel, gridForFightLevel } from '../src/sim/board';
@@ -56,6 +56,11 @@ describe('Baby Robodon\'s power', () => {
 describe('the powers of the newest babies', () => {
   const rules = rulesFromData(data);
   const with_ = (id: string): SaveData => ({ ...ready, buddies: [id] });
+  it('Baby Marsadon doubles what a boss pays, and only a boss', () => {
+    expect(bossCoins(with_('thumpadon_mars'), data, true, 100)).toBe(100);
+    expect(bossCoins(with_('thumpadon_mars'), data, false, 100)).toBe(0);
+    expect(bossCoins(ready, data, true, 100)).toBe(0);
+  });
   it('Baby Sugadon takes a quarter off the shop', () => {
     expect(saleRules(rules, ready, data)).toBe(rules);
     expect(saleRules(rules, with_('thumpadon_candy'), data).shop.creatureMultiplier).toBeCloseTo(rules.shop.creatureMultiplier * 0.75);

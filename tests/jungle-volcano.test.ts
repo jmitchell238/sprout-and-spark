@@ -21,7 +21,7 @@ const exists = (file: string): boolean => assets.includes(`../public/assets/${fi
 const data = loadGameData();
 const boardOf = (...cells: Cell[]): Board => ({ cols: cells.length, rows: 1, cells });
 const champ = (kind: string): Piece => ({ kind, level: 10, champion: true });
-const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars'];
+const FROM_EARLIER = ['thumpadon', 'thumpadon_frost', 'thumpadon_crystal', 'thumpadon_moon', 'thumpadon_dino', 'thumpadon_star', 'thumpadon_robot', 'thumpadon_candy', 'thumpadon_space', 'thumpadon_sun', 'thumpadon_mars', 'thumpadon_saturn'];
 
 const WORLDS = [
   {
@@ -79,6 +79,13 @@ const WORLDS = [
     mixes: [['fire', 'rover'], ['water', 'martian'], ['air', 'saucer']],
     others: ['thumpadon_tidal', 'thumpadon_storm'], later: ['water', 'rain_cloud', 'thumpadon_tidal'],
     names: ['Zig', 'Ruby Dragon', 'Rover King', 'Martian King', 'Mothership', 'Marsadon'],
+  },
+  {
+    n: 12, id: 'saturn', giant: 'thumpadon_saturn', partner: 'firering', style: 'gemshards',
+    beats: { saturn: 'fire', air: 'saturn', fire: 'earth', earth: 'air' },
+    mixes: [['fire', 'firering'], ['earth', 'geode'], ['air', 'nebula']],
+    others: ['thumpadon', 'thumpadon_storm'], later: ['fire', 'lava', 'thumpadon'],
+    names: ['Ringling', 'Amethyst Dragon', 'Flame Monarch', 'Geode King', 'Nebula Queen', 'Ringadon'],
   },
 ] as const;
 
@@ -166,7 +173,7 @@ describe('from Crystal Cave to the last world', () => {
     for (let w = 1600; w <= 2600; w += 20) {
       for (const [cols, rows] of [[4, 4], [5, 4], [5, 5], [6, 6], [7, 7]] as const) {
         const l = boardLayout(w, cols, rows);
-        for (let n = 1; n <= 10; n++) {
+        for (let n = 1; n <= 11; n++) {
           const spots = Array.from({ length: n }, (_, i) => buddySpot(i, n, l.babies));
           const at = `${w} ${cols}x${rows}, ${n}`;
           expect(spots[0]!.h, at).toBeGreaterThanOrEqual(70);

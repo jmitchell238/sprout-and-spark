@@ -24,11 +24,11 @@ SHEETS = ['ice_sheet', 'slush_stages', 'yeti_stages', 'aurora_stages', 'crystal_
           'star_sheet', 'comet_stages', 'jellystar_stages', 'pegastar_stages',
           'robot_sheet', 'rocket_stages', 'subbot_stages', 'digger_stages',
           'candy_sheet', 'toffee_stages', 'cookie_stages', 'cotton_stages',
-          'space_sheet', 'meteor_stages', 'astroseal_stages', 'crater_stages', 'sun_sheet', 'sunfish_stages', 'sunflower_stages', 'flare_stages', 'mars_sheet', 'rover_stages', 'martian_stages', 'saucer_stages']
+          'space_sheet', 'meteor_stages', 'astroseal_stages', 'crater_stages', 'sun_sheet', 'sunfish_stages', 'sunflower_stages', 'flare_stages', 'mars_sheet', 'rover_stages', 'martian_stages', 'saucer_stages', 'saturn_sheet', 'firering_stages', 'geode_stages', 'nebula_stages']
 # Painted on green instead of magenta (purple, pink and red creatures).
-GREEN = {'crystal', 'opal', 'pearl', 'glimmer', 'lantern', 'spino', 'star', 'comet', 'jellystar', 'pegastar', 'candy', 'toffee', 'cookie', 'cotton', 'sun', 'sunfish', 'flare', 'mars', 'rover', 'saucer'}
+GREEN = {'crystal', 'opal', 'pearl', 'glimmer', 'lantern', 'spino', 'star', 'comet', 'jellystar', 'pegastar', 'candy', 'toffee', 'cookie', 'cotton', 'sun', 'sunfish', 'flare', 'mars', 'rover', 'saucer', 'saturn', 'firering', 'geode', 'nebula'}
 # Of those, the orange ones: green left inside them is turned orange.
-WARM = {'opal', 'lantern', 'spino', 'comet', 'toffee', 'sun', 'sunfish', 'flare', 'mars', 'rover'}
+WARM = {'opal', 'lantern', 'spino', 'comet', 'toffee', 'sun', 'sunfish', 'flare', 'mars', 'rover', 'firering'}
 # And the turquoise ones: turquoise inside them stays.
 KEEP = {'star'}
 

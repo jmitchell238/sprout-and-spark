@@ -181,6 +181,23 @@
       "levelBelowBest": 1,
       "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
       "curve": 0.4
+    },
+    {
+      "id": "saturn",
+      "name": "Saturn",
+      "elements": ["fire", "saturn", "earth", "air"],
+      "beats": { "air": "saturn" },
+      "unlockGiant": "thumpadon_saturn",
+      "backgrounds": { "board": "board_saturn", "fight": "fight_saturn", "map": "map_saturn" },
+      "ui": { "tile": "tile_saturn" },
+      "backing": "#3d2b63",
+      "path": "#5b3a8c",
+      "strength": 2048,
+      "enemies": 4506,
+      "start": { "cols": 4, "rows": 4 },
+      "levelBelowBest": 1,
+      "eggs": { "topLevel": 5, "spread": 3, "rarer": 0.8, "helper": 0.5, "matches": true },
+      "curve": 0.4
     }
   ]
 }

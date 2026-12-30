@@ -995,6 +995,9 @@ export class FightScene extends Phaser.Scene {
       case 'mars':
         ring(8, (a, i) => this.add.rectangle(x, y, r * 0.22, r * 0.18, i % 2 ? 0xd84315 : 0x8d3b1f).setStrokeStyle(3, 0x4e1f0e).setAngle(a * 57), reach, r * 0.5, 520);
         break;
+      case 'saturn':
+        ring(10, (a, i) => this.add.circle(x, y, r * 0.13).setStrokeStyle(4, i % 2 ? 0xffd54f : 0x7e57c2), reach, r * 0.5, 540);
+        break;
       case 'dino':
         ring(8, (a, i) => this.add.triangle(x, y, -r * 0.12, r * 0.2, r * 0.12, r * 0.2, 0, -r * 0.28, i % 2 ? 0xfff3d6 : 0xaeea00).setStrokeStyle(3, 0x6d4c41).setRotation(a + Math.PI / 2), reach, r * 0.5, 500);
         break;

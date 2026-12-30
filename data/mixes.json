@@ -180,6 +180,21 @@
       "a": "mars",
       "b": "air",
       "result": "saucer"
+    },
+    {
+      "a": "saturn",
+      "b": "fire",
+      "result": "firering"
+    },
+    {
+      "a": "saturn",
+      "b": "earth",
+      "result": "geode"
+    },
+    {
+      "a": "saturn",
+      "b": "air",
+      "result": "nebula"
     }
   ]
 }

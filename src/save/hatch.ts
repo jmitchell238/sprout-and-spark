@@ -33,6 +33,11 @@ export function extraCoins(save: SaveData, data: GameData, earned: number): numb
   return save.buddies.includes('thumpadon_crystal') ? Math.round(earned * data.hatch.buddyCoins) : 0;
 }
 
+/** Baby Marsadon's power: the extra coins a beaten boss pays on top of what was earned. */
+export function bossCoins(save: SaveData, data: GameData, boss: boolean, earned: number): number {
+  return boss && save.buddies.includes('thumpadon_mars') ? Math.round(earned * (data.hatch.buddyBoss - 1)) : 0;
+}
+
 /** Baby Lunadon's power: a beaten boss leaves a lucky egg for the next egg tap. */
 export function bossEggs(save: SaveData, boss: boolean): number {
   return boss && save.buddies.includes('thumpadon_moon') ? 1 : 0;

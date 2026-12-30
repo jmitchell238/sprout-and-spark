@@ -38,6 +38,7 @@ describe('world data', () => {
       ['space', ['fire', 'water', 'earth', 'space']],
       ['sun', ['sun', 'water', 'earth', 'air']],
       ['mars', ['fire', 'water', 'mars', 'air']],
+      ['saturn', ['fire', 'saturn', 'earth', 'air']],
     ]);
     expect(data.worlds.length).toBe(WORLD_COUNT);
     expect(data.world).toBe(1);

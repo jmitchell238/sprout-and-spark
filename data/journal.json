@@ -1200,6 +1200,98 @@
     "thumpadon_mars": {
       "name": "Marsadon",
       "text": "A giant red rock monster from Mars. CRASH! STOMP! His ROAR blows the sand away!"
+    },
+    "saturn_1": {
+      "name": "Ringling",
+      "text": "A tiny beetle with a golden ring round her middle. Round and round she goes!"
+    },
+    "saturn_2": {
+      "name": "Twirly",
+      "text": "A little chick who spins her hoop all day. Whirl, whirl, whee!"
+    },
+    "saturn_3": {
+      "name": "Skates",
+      "text": "A lizard on a golden disc. He skates along the rings of Saturn."
+    },
+    "saturn_4": {
+      "name": "Hoops",
+      "text": "A bunny who can hula for hours. She never lets the ring fall."
+    },
+    "saturn_5": {
+      "name": "Lilac",
+      "text": "Her wings have golden circles. She flutters softly in the starlight."
+    },
+    "saturn_6": {
+      "name": "Roundy",
+      "text": "A turtle with a planet ring on his shell. Slow and steady wins."
+    },
+    "saturn_7": {
+      "name": "Velvet",
+      "text": "A soft fox with a golden collar. Her tail is as fluffy as a cloud."
+    },
+    "saturn_8": {
+      "name": "Halo Stag",
+      "text": "His antlers are made of golden rings. They chime when he walks."
+    },
+    "saturn_9": {
+      "name": "Skyray",
+      "text": "She glides through space like a kite. Swoosh, over the rings!"
+    },
+    "saturn_10": {
+      "name": "Amethyst Dragon",
+      "text": "The great dragon of Saturn. She wears a gold crown and guards the rings."
+    },
+    "firering_s1": {
+      "name": "Sizzle",
+      "text": "A tiny warm ball in a little ring of fire. Sizzle, sizzle!"
+    },
+    "firering_s2": {
+      "name": "Emberloop",
+      "text": "A small salamander who jumps through his own fiery hoop."
+    },
+    "firering_s3": {
+      "name": "Blaze Hoop",
+      "text": "Two rings of flame spin round him as he struts along."
+    },
+    "firering_s4": {
+      "name": "Flame Monarch",
+      "text": "A grand salamander with a mane of fire and a shining gold crown."
+    },
+    "geode_s1": {
+      "name": "Gemmy",
+      "text": "A little pebble with a purple gem. She sparkles when she smiles."
+    },
+    "geode_s2": {
+      "name": "Sparkrock",
+      "text": "A stone kid who is proud of his shiny amethysts."
+    },
+    "geode_s3": {
+      "name": "Gemback",
+      "text": "Little stones float all around him like tiny moons."
+    },
+    "geode_s4": {
+      "name": "Geode King",
+      "text": "A mighty rock giant full of purple crystals, with a gold crown."
+    },
+    "nebula_s1": {
+      "name": "Wisp",
+      "text": "A tiny purple cloud with two big eyes. Where will she drift?"
+    },
+    "nebula_s2": {
+      "name": "Swirlet",
+      "text": "He spins in circles until the stars go round too."
+    },
+    "nebula_s3": {
+      "name": "Starswirl",
+      "text": "A cloud bird with stars in her feathers and a long curly tail."
+    },
+    "nebula_s4": {
+      "name": "Nebula Queen",
+      "text": "The queen of the starry clouds. Her golden crown twinkles at night."
+    },
+    "thumpadon_saturn": {
+      "name": "Ringadon",
+      "text": "A giant violet monster with golden spikes. BOOM! STOMP! His ROAR makes the rings spin!"
     }
   }
 }

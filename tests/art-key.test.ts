@@ -39,10 +39,10 @@ describe('artKey', () => {
     }
   });
 
-  it('lists 140 element + 144 hybrid stage + 3 prop + 16 secret keys without duplicates', () => {
+  it('lists 150 element + 156 hybrid stage + 3 prop + 17 secret keys without duplicates', () => {
     const keys = allArtKeys();
-    expect(keys).toHaveLength(303);
-    expect(new Set(keys).size).toBe(303);
+    expect(keys).toHaveLength(326);
+    expect(new Set(keys).size).toBe(326);
     for (const id of ART_SECRETS) expect(keys).toContain(id);
     expect(keys).toContain('lava_s4');
     expect(keys).not.toContain('lava');

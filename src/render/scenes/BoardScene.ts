@@ -39,7 +39,7 @@ import { growStill, MegaArt, stillBox } from '../megaArt';
 import { playMegaFinale } from '../megaFinale';
 import { feedTimeline, megaBadge, megaFit, megaScale } from '../megaLook';
 import { claimGift, giftReady } from '../../save/gift';
-import { bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, levelEggs, luckyRules, sellCoins } from '../../save/hatch';
+import { bossCoins, bossEggs, bringsMatch, eggReady, extraCoins, fightStomp, hatchesTwo, levelEggs, luckyRules, sellCoins } from '../../save/hatch';
 import { restoreLost } from '../../save/places';
 import { collectFriend, friendReward, swapFriend, updateFriends } from '../../save/friends';
 import { isDone, type Action } from '../../sim/requests';
@@ -966,7 +966,8 @@ export class BoardScene extends Phaser.Scene {
     this.rainbowEgg = this.add.container(0, 0, [eggHopper]).setVisible(false);
     this.rainbowEgg.on('pointerdown', () => this.onRainbowEgg());
     animate(this, eggHopper, (ms) => eggHopper.setY(giftHop(ms)));
-    this.buddies = this.add.container(0, 0, this.saved.buddies.map((kind) => makeBuddy(this, this.data_.full, kind, BUDDY_H)));
+    this.buddies = this.add.container(0, 0, // The corner by the nest holds ten: the newest. All of them still help.
+      this.saved.buddies.slice(-10).map((kind) => makeBuddy(this, this.data_.full, kind, BUDDY_H)));
   }
 
   /** The rainbow egg opens its own page; nothing changes in the game until he holds the egg there. */
@@ -1110,7 +1111,7 @@ export class BoardScene extends Phaser.Scene {
     setSafe(!this.busy); // the fight scene marked it unsafe
     const beaten = this.nextEnemy();
     const pay = fightCoins(result, this.saved.fightLevel, beaten.boss, this.rules, beaten.giant);
-    const earned = pay + (result === 'win' ? extraCoins(this.saved, this.data_, pay) : 0);
+    const earned = pay + (result === 'win' ? extraCoins(this.saved, this.data_, pay) + bossCoins(this.saved, this.data_, beaten.boss, pay) : 0);
     const swordAt = { x: this.swordButton.x, y: this.swordButton.y };
     this.saved = { ...this.saved, coins: this.saved.coins + earned };
     if (result === 'win') {

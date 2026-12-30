@@ -1260,6 +1260,96 @@
       "power": 512,
       "color": "#d84315",
       "shape": "square"
+    },
+    {
+      "id": "saturn_1",
+      "name": "Ringling",
+      "element": "saturn",
+      "level": 1,
+      "power": 1,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_2",
+      "name": "Twirly",
+      "element": "saturn",
+      "level": 2,
+      "power": 2,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_3",
+      "name": "Skates",
+      "element": "saturn",
+      "level": 3,
+      "power": 4,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_4",
+      "name": "Hoops",
+      "element": "saturn",
+      "level": 4,
+      "power": 8,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_5",
+      "name": "Lilac",
+      "element": "saturn",
+      "level": 5,
+      "power": 16,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_6",
+      "name": "Roundy",
+      "element": "saturn",
+      "level": 6,
+      "power": 32,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_7",
+      "name": "Velvet",
+      "element": "saturn",
+      "level": 7,
+      "power": 64,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_8",
+      "name": "Halo Stag",
+      "element": "saturn",
+      "level": 8,
+      "power": 128,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_9",
+      "name": "Skyray",
+      "element": "saturn",
+      "level": 9,
+      "power": 256,
+      "color": "#9575cd",
+      "shape": "circle"
+    },
+    {
+      "id": "saturn_10",
+      "name": "Amethyst Dragon",
+      "element": "saturn",
+      "level": 10,
+      "power": 512,
+      "color": "#9575cd",
+      "shape": "circle"
     }
   ],
   "hybrids": [
@@ -1729,6 +1819,45 @@
         "air"
       ],
       "color": "#b0bec5",
+      "shape": "star"
+    },
+    {
+      "id": "firering",
+      "name": "Fire Ring",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "saturn",
+        "fire"
+      ],
+      "color": "#ff7043",
+      "shape": "star"
+    },
+    {
+      "id": "geode",
+      "name": "Geode",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "saturn",
+        "earth"
+      ],
+      "color": "#ab47bc",
+      "shape": "star"
+    },
+    {
+      "id": "nebula",
+      "name": "Nebula",
+      "element": "hybrid",
+      "level": 1,
+      "power": 1.5,
+      "parents": [
+        "saturn",
+        "air"
+      ],
+      "color": "#ce93d8",
       "shape": "star"
     }
   ]

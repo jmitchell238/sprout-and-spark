@@ -287,7 +287,7 @@ This replaces the older enemy strength numbers above from fight level 4 on.
 
 ## Mars, world 11 (0.0.069)
 
-- Fire, water, mars (in earth's place), air. Wheel: water > fire > mars > air > water. Creatures: Zig, Pogo, Rusty, Tumble, Burrow, Pincer, Rusttail, Dunehorn, Canyon Hawk, Ruby Dragon. Mixes: mars + fire = Rover, + water = Martian, + air = Saucer. Giants: **Marsadon** (`thumpadon_mars`: crowned Ruby Dragon + crowned Rover) first, then Tidal, Storm and Prism. It is the last world for now, so it has no rainbow egg.
+- Fire, water, mars (in earth's place), air. Wheel: water > fire > mars > air > water. Creatures: Zig, Pogo, Rusty, Tumble, Burrow, Pincer, Rusttail, Dunehorn, Canyon Hawk, Ruby Dragon. Mixes: mars + fire = Rover, + water = Martian, + air = Saucer. Giants: **Marsadon** (`thumpadon_mars`: crowned Ruby Dragon + crowned Rover) first, then Tidal, Storm and Prism.
 - **Baby Solardon** (from the Sun's rainbow egg) leaves a lucky egg after every third fight level won (`buddyEvery` in `data/hatch.json`).
 - **Numbers** (starters): twice as strong as the Sun, eggs, first board and enemy curve the same. 48 simulated players: first giant after about 13 minutes of nonstop tapping (at most 19), the end of the world after about 32 (at most 34), 2.9% of fights lost, never more than 3 in a row. The simulation leaves this baby's eggs out, so they can only make it a little easier.
 
@@ -318,6 +318,13 @@ These starter numbers replace the egg, shop, curve and rainbow egg numbers above
 ## Lost worlds given back (0.0.074)
 
 - A world left before 0.0.072 kept no board. On going there (or if he is standing in it), a finished world at fight level 50 or lower gets one of the highest level of each kind he found there and its giant, best levels to match, and fight level 51. Coins and anything on the board stay. `restoreLost` in `src/save/places.ts`; it happens once.
+
+## Saturn, world 12 (0.0.075)
+
+- Fire, saturn (in water's place), earth, air. Wheel: saturn > fire > earth > air > saturn. Creatures: Ringling, Twirly, Skates, Hoops, Lilac, Roundy, Velvet, Halo Stag, Skyray, Amethyst Dragon. Mixes: saturn + fire = Fire Ring, + earth = Geode, + air = Nebula. Giants: **Ringadon** (`thumpadon_saturn`: crowned Amethyst Dragon + crowned Flame Monarch) first. It is the last world for now, so it has no rainbow egg.
+- **Baby Marsadon** (from Mars's rainbow egg): a beaten boss pays `buddyBoss` (2) times the coins.
+- **The nest** shows the ten newest babies; all of them still help, and all are in Giant Valley.
+- **Numbers** (starters): strength 2048, enemies 4506 (12% more than the step before), eggs, first board and enemy curve as the other later worlds. 48 simulated players: first giant after about 21 minutes of nonstop tapping (at most 25), the end of the world after about 80 (at most 83), 25% of fights lost, never more than 5 in a row, none stuck.
 
 ## Giant Valley (0.0.053)
 
