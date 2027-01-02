@@ -12,6 +12,8 @@ export interface SettingsLayout {
   sound: Rect;
   music: Rect;
   close: Rect;
+  /** The small "i" in the lower corner: the credits. */
+  credits: Rect;
 }
 
 export function settingsLayout(worldW: number): SettingsLayout {
@@ -25,5 +27,6 @@ export function settingsLayout(worldW: number): SettingsLayout {
     sound: btn(1),
     music: btn(2),
     close: { x: panel.x + panel.w / 2 - 40, y: panel.y - panel.h / 2 + 40, w: CLOSE_BTN, h: CLOSE_BTN },
+    credits: { x: panel.x + panel.w / 2 - 70, y: panel.y + panel.h / 2 - 70, w: CLOSE_BTN, h: CLOSE_BTN },
   };
 }

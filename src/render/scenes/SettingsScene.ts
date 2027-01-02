@@ -8,7 +8,7 @@ import { defaultSave, type SaveData } from '../../save/types';
 import { fitBackground, makeBackground, makeUiSlice, preloadWorldArt } from '../art';
 import { WORLD_H } from '../feel';
 import { settingsLayout } from '../settings';
-import { CREAM, drawCross, drawFaces, drawNote, drawSlashBadge, drawSpeaker, drawTickBadge, makeIconButton, type IconDraw } from '../ui';
+import { CREAM, drawCross, drawFaces, drawInfo, drawNote, drawSlashBadge, drawSpeaker, drawTickBadge, makeIconButton, type IconDraw } from '../ui';
 import { audioBus } from '../../audio/audio';
 
 const FRAME_MARGIN = 120;
@@ -23,8 +23,8 @@ export interface SettingsSceneData {
 
 /**
  * Settings: a wordless wooden panel with three big round buttons. Faces = switch player (the title screen); speaker =
- * sound on/off; note = music on/off (green tick = on, red slash = off). There is no sound yet; the switches are only
- * stored (src/save/settings.ts). X closes it.
+ * sound on/off; note = music on/off (green tick = on, red slash = off). The switches are stored in src/save/settings.ts.
+ * X closes it; the "i" opens the credits.
  */
 export class SettingsScene extends Phaser.Scene {
   private from: 'Title' | 'Board' = 'Title';
@@ -82,6 +82,7 @@ export class SettingsScene extends Phaser.Scene {
     this.toggle(l.sound, drawSpeaker, 'sound');
     this.toggle(l.music, drawNote, 'music');
     this.layer.add(makeIconButton(this, l.close, drawCross, () => void this.close()));
+    this.layer.add(makeIconButton(this, l.credits, drawInfo, () => this.scene.start('Credits', { from: this.from, save: this.saved })));
   }
 
   /** A switch button: the icon, with a green tick badge when on, or a red slash badge and a dimmed icon when off. */

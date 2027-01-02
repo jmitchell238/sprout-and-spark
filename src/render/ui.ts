@@ -65,6 +65,13 @@ export const drawPlay: IconDraw = (g, r) => {
   g.strokeTriangle(-r * 0.6, -r * 0.9, -r * 0.6, r * 0.9, r * 0.95, 0);
 };
 
+/** An "i": more about the game (the credits). */
+export const drawInfo: IconDraw = (g, r) => {
+  g.fillStyle(INK, 1);
+  g.fillCircle(0, -r * 0.55, r * 0.2);
+  g.fillRoundedRect(-r * 0.18, -r * 0.22, r * 0.36, r * 0.9, r * 0.12);
+};
+
 export const drawCross: IconDraw = (g, r) => {
   g.lineStyle(r * 0.5, INK, 1);
   g.lineBetween(-r * 0.6, -r * 0.6, r * 0.6, r * 0.6);

@@ -119,3 +119,7 @@ The corner by the nest shows the ten newest babies; all of them still help.
 4. Commit all of it (art sources in `art/gen` too), message `X.Y.ZZZ: <World>, an Nth world with ...`.
 5. Push `origin main`, watch the deploy (`gh run watch`), check the live `js/config.js`.
 6. Close the bead.
+
+## Its music
+
+Add the world to `worlds` in `data/music.json`, naming one of the song lists there (without it the world plays the home songs).

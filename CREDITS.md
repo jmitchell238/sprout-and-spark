@@ -33,10 +33,24 @@ All painted art is original to this game. Cut from the sheets by `tools/cut-crea
 
 ## Sound and music
 
-Sound effects are generated with ElevenLabs from our own prompts (`data/sounds.json`, `tools/make-sound.mjs`), original, and used under the account's terms. The synthesized fallbacks in `src/audio/` are original code (WebAudio oscillators and hand-written note data); the two music tracks are CC0 recordings by other authors (rows below), converted to 128 kbps mp3 and loudness-normalised. If a music file fails to load, the synthesized tunes play instead.
+Sound effects are generated with ElevenLabs from our own prompts (`data/sounds.json`; the extra takes from `games-refresh/sounds/sprout-and-spark.json`), trimmed and volume adjusted, and used under the account's terms. The synthesized cues in `src/audio/sfx.ts` are original code and stand in when a file is missing. The credits screen in Settings names the songs.
 
 | Asset | Files | Source | Date |
 |---|---|---|---|
-| Sound effects (16 cues) | `public/audio/sfx/*.mp3` | ElevenLabs Sound Effects, generated original, used under the account's terms | 2026-12-20 |
-| Music: Meadow loop | `public/audio/music/meadow.mp3` | "Cozy Puzzle In-Game 3" by MintoDog, https://opengameart.org/content/cozy-puzzle-in-game-3 , CC0 (public domain dedication); normalised to -18 LUFS, 1.5 s fade-in | 2026-12-20 |
-| Music: Battle loop | `public/audio/music/battle.mp3` | "Children's March Theme" by Cleyton Kauffman, https://opengameart.org/content/childrens-march-theme , CC0 (public domain dedication); normalised to -18 LUFS, 1.5 s fade-in | 2026-12-20 |
+| Sound effects | `public/audio/sfx/*.mp3` | ElevenLabs Sound Effects, generated original | 2026-12-20, 2027-01-02 |
+
+### Music
+
+| Song | File | Author and source | Licence and changes | Date |
+|---|---|---|---|---|
+| "Life of Riley" | `public/audio/music/life-of-riley.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Carefree" | `public/audio/music/carefree.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Enchanted Valley" | `public/audio/music/enchanted-valley.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Enchanted%20Valley.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Sunflower Dance Party" | `public/audio/music/sunflower-dance-party.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sunflower%20Dance%20Party.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); shortened, converted and volume adjusted | 2027-01-02 |
+| "Savannah (Sketch)" | `public/audio/music/savannah-sketch.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Savannah%20Sketch.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Pookatori and Friends" | `public/audio/music/pookatori-and-friends.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pookatori%20and%20Friends.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Flying Kerfuffle" | `public/audio/music/flying-kerfuffle.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Flying%20Kerfuffle.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Jellyfish in Space" | `public/audio/music/jellyfish-in-space.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jellyfish%20in%20Space.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); shortened, converted and volume adjusted | 2027-01-02 |
+| "March of the Spoons" | `public/audio/music/march-of-the-spoons.mp3` | Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/March%20of%20the%20Spoons.mp3 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); converted and volume adjusted | 2027-01-02 |
+| "Cozy Puzzle In-Game 3" | `public/audio/music/cozy-puzzle.mp3` | MintoDog, https://opengameart.org/content/cozy-puzzle-in-game-3 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/); converted, volume adjusted and faded | 2027-01-02 |
+| "Children's March Theme" | `public/audio/music/childrens-march.mp3` | Cleyton Kauffman, https://opengameart.org/content/childrens-march-theme | [CC0](https://creativecommons.org/publicdomain/zero/1.0/); converted, volume adjusted and faded | 2027-01-02 |
