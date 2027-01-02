@@ -109,6 +109,16 @@ describe('jukebox', () => {
     expect(store.size).toBe(0);
   });
 
+  it('Music switched on after a tap starts without waiting for another', async () => {
+    on = false;
+    const box = make();
+    box.unlock();
+    on = true;
+    box.refresh();
+    await settle();
+    expect(sounding()).toHaveLength(1);
+  });
+
   it('a song ends, there is quiet, then a different one', async () => {
     const box = make();
     box.unlock();

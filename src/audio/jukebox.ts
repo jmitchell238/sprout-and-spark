@@ -117,6 +117,8 @@ export function createJukebox(options: JukeboxOptions): Jukebox {
   let active: Player | null = null;
   let spare: Player | null = null;
   let unlocked = false;
+  /** Has the player tapped at all? */
+  let tapped = false;
   let current: string | null = null;
   /** The song an interlude interrupted; it waits, paused, in the spare player. */
   let held: string | null = null;
@@ -415,6 +417,7 @@ export function createJukebox(options: JukeboxOptions): Jukebox {
   }
 
   function unlock(): void {
+    tapped = true;
     if (unlocked || !enabled() || hidden() || typeof Audio === 'undefined') return;
     unlocked = true;
     active ??= makePlayer();
@@ -501,7 +504,7 @@ export function createJukebox(options: JukeboxOptions): Jukebox {
     refresh() {
       if (!enabled()) return stop();
       // Only a tap starts the music: the saved switches are applied at boot, long before one.
-      if (!unlocked) return;
+      if (!unlocked) return tapped ? unlock() : undefined;
       if (!current && !gapTimer) {
         void playNext();
         void fillCache();
