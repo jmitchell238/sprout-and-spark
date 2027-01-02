@@ -455,7 +455,7 @@ export class BoardScene extends Phaser.Scene {
       // Same path as tapping the sword; a beat later so the board is on screen first.
       this.time.delayedCall(250, () => this.onSword());
     }
-    audioBus.enterScene('Board');
+    audioBus.enterScene('Board', this.data_.worlds[this.data_.world - 1]!.id);
     this.events.once('shutdown', () => {
       document.removeEventListener('visibilitychange', lookForGift);
       this.swordPulse = null;

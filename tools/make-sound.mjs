@@ -40,8 +40,8 @@ if (dry) {
   process.exit(0);
 }
 
+// The key is only needed when something has to be made; without it the manifest can still be rewritten.
 const key = process.env.ELEVENLABS_API_KEY;
-if (!key) fail('Set ELEVENLABS_API_KEY first (see tools/SOUND.md). Use --dry to list the clips without it.');
 
 mkdirSync(join(outDir, 'sfx'), { recursive: true });
 mkdirSync(join(outDir, 'music'), { recursive: true });
@@ -74,6 +74,7 @@ for (const item of todo) {
     console.log(`skip ${item.file}: external (CC0 file, see CREDITS.md); never regenerated.`);
     continue;
   }
+  if (!key) fail('Set ELEVENLABS_API_KEY first (see tools/SOUND.md). Use --dry to list the clips without it.');
   const response = await request(item);
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 400);
@@ -91,7 +92,9 @@ for (const item of todo) {
 // The manifest lists every clip whose file exists, with its playing level.
 const manifest = { sfx: {}, music: {} };
 for (const i of items) {
-  if (existsSync(join(outDir, i.file))) manifest[i.kind][i.id] = { file: i.file, gain: i.gain ?? 1, bytes: statSync(join(outDir, i.file)).size };
+  if (!existsSync(join(outDir, i.file))) continue;
+  const variants = (i.variants ?? []).filter((v) => existsSync(join(outDir, v.file)));
+  manifest[i.kind][i.id] = { file: i.file, gain: i.gain ?? 1, bytes: statSync(join(outDir, i.file)).size, ...(variants.length ? { variants } : {}) };
 }
 writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(`\nMade ${made} clips. Manifest has ${Object.keys(manifest.sfx).length + Object.keys(manifest.music).length} of ${items.length}.`);

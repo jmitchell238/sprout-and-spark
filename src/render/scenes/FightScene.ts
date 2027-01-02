@@ -1168,7 +1168,7 @@ export class FightScene extends Phaser.Scene {
     this.generation++;
     const result = this.fightData.fight.result;
     const board = this.scene.get('Board');
-    audioBus.setTrack('meadow');
+    audioBus.leaveFight();
     this.scene.stop();
     this.scene.resume('Board');
     board.events.emit('fight-done', result);

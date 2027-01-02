@@ -1,27 +1,26 @@
 {
   "style": "soft, warm, cute, high-quality, gentle children's game sound, never loud, harsh or scary",
   "sfx": [
-    { "id": "tap", "prompt": "a soft tiny wooden marimba tick, a single gentle pluck, cute", "duration": 0.5, "gain": 0.8 },
-    { "id": "drop", "prompt": "a soft round bubbly plop, a small toy set down on a cushion, cute", "duration": 0.6, "gain": 0.9 },
-    { "id": "merge", "prompt": "a warm happy glockenspiel chime with a tiny sparkle, a single bright rounded note, magical and cute", "duration": 1.2, "gain": 0.8 },
-    { "id": "mix", "prompt": "a sparkly magical two-tone chime with a soft bubbly swirl, whimsical, gentle", "duration": 1.5, "gain": 0.8 },
-    { "id": "champion", "prompt": "a short joyful little fanfare of glockenspiel and soft bells, triumphant but gentle, celebration for kids", "duration": 3, "gain": 0.8 },
-    { "id": "hatch", "prompt": "a soft egg shell crack followed by a round happy pop and a tiny sparkle, cute", "duration": 1.2, "gain": 0.9 },
-    { "id": "lucky", "prompt": "a shimmering golden sparkle, rising tinkling bells, magical and gentle", "duration": 1.5, "gain": 0.8 },
-    { "id": "sell", "prompt": "a few soft coins tumbling into a small wooden pot, gentle clinks", "duration": 1, "gain": 0.8 },
-    { "id": "buy", "prompt": "a soft bright coin clink and a happy little ding, cute shop sound", "duration": 0.8, "gain": 0.8 },
-    { "id": "nope", "prompt": "a soft low gentle boop, two friendly muted notes going down, not a harsh buzzer, kind", "duration": 0.7, "gain": 0.9 },
-    { "id": "shoot", "prompt": "a small soft magical whoosh, a gentle airy swoosh of a spell flying, cute", "duration": 0.6, "gain": 0.7 },
-    { "id": "hit", "prompt": "a soft round thump like a pillow bonk, cartoon gentle impact, cute", "duration": 0.5, "gain": 0.9 },
-    { "id": "win", "prompt": "a happy cheerful victory jingle with glockenspiel, marimba and soft bells, bouncy and warm for kids", "duration": 3, "gain": 0.8 },
-    { "id": "lose", "prompt": "a gentle warm descending three-note chime ending on a kind held note, comforting not sad", "duration": 2, "gain": 0.8 },
-    { "id": "button", "prompt": "a soft friendly wooden button click with a tiny rising chirp, cute", "duration": 0.5, "gain": 0.8 },
-    { "id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.8 },
-    { "id": "stomp", "prompt": "one giant storybook monster footstep, a deep soft earthy thud with a short low ground rumble, exciting but not loud or harsh", "duration": 0.8, "gain": 0.9 },
-    { "id": "roar", "prompt": "an original friendly giant volcano creature growl, a deep rumbling bubbling lava voice that swells and settles, thrilling but not harsh, not loud, not scary, not like any film monster", "duration": 2, "gain": 0.8 }
+    {"id": "tap", "prompt": "a soft tiny wooden marimba tick, a single gentle pluck, cute", "duration": 0.5, "gain": 0.309, "variants": [{"file": "sfx/tap-1.mp3", "gain": 0.309}, {"file": "sfx/tap-2.mp3", "gain": 0.299}]},
+    {"id": "drop", "prompt": "a soft round bubbly plop, a small toy set down on a cushion, cute", "duration": 0.6, "gain": 0.166, "variants": [{"file": "sfx/drop-1.mp3", "gain": 0.569}, {"file": "sfx/drop-2.mp3", "gain": 0.484}]},
+    {"id": "merge", "prompt": "a warm happy glockenspiel chime with a tiny sparkle, a single bright rounded note, magical and cute", "duration": 1.2, "gain": 2.917, "variants": [{"file": "sfx/merge-1.mp3", "gain": 0.668, "rate": 0.84}, {"file": "sfx/merge-2.mp3", "gain": 0.733}]},
+    {"id": "mix", "prompt": "a sparkly magical two-tone chime with a soft bubbly swirl, whimsical, gentle", "duration": 1.5, "gain": 0.158},
+    {"id": "champion", "prompt": "a short joyful little fanfare of glockenspiel and soft bells, triumphant but gentle, celebration for kids", "duration": 3, "gain": 0.767},
+    {"id": "hatch", "prompt": "a soft egg shell crack followed by a round happy pop and a tiny sparkle, cute", "duration": 1.2, "gain": 0.513},
+    {"id": "lucky", "prompt": "a shimmering golden sparkle, rising tinkling bells, magical and gentle", "duration": 1.5, "gain": 0.851},
+    {"id": "sell", "prompt": "a few soft coins tumbling into a small wooden pot, gentle clinks", "duration": 1, "gain": 0.676},
+    {"id": "buy", "prompt": "a soft bright coin clink and a happy little ding, cute shop sound", "duration": 0.8, "gain": 5.129},
+    {"id": "nope", "prompt": "a soft low gentle boop, two friendly muted notes going down, not a harsh buzzer, kind", "duration": 0.7, "gain": 0.335},
+    {"id": "shoot", "prompt": "a small soft magical whoosh, a gentle airy swoosh of a spell flying, cute", "duration": 0.6, "gain": 0.204, "variants": [{"file": "sfx/shoot-1.mp3", "gain": 0.351}, {"file": "sfx/shoot-2.mp3", "gain": 0.376}]},
+    {"id": "hit", "prompt": "a soft round thump like a pillow bonk, cartoon gentle impact, cute", "duration": 0.5, "gain": 4.217, "variants": [{"file": "sfx/hit-1.mp3", "gain": 0.372}, {"file": "sfx/hit-2.mp3", "gain": 0.437}]},
+    {"id": "win", "prompt": "a happy cheerful victory jingle with glockenspiel, marimba and soft bells, bouncy and warm for kids", "duration": 3, "gain": 0.226},
+    {"id": "lose", "prompt": "a gentle warm descending three-note chime ending on a kind held note, comforting not sad", "duration": 2, "gain": 0.164},
+    {"id": "button", "prompt": "a soft friendly wooden button click with a tiny rising chirp, cute", "duration": 0.5, "gain": 0.202},
+    {"id": "page", "prompt": "a soft papery page turn swish with a tiny sparkle, storybook", "duration": 0.8, "gain": 0.214},
+    {"id": "stomp", "prompt": "one giant storybook monster footstep, a deep soft earthy thud with a short low ground rumble, exciting but not loud or harsh", "duration": 0.8, "gain": 0.741},
+    {"id": "roar", "prompt": "an original friendly giant volcano creature growl, a deep rumbling bubbling lava voice that swells and settles, thrilling but not harsh, not loud, not scary, not like any film monster", "duration": 2, "gain": 0.596},
+    {"id": "chomp", "file": "sfx/chomp-1.mp3", "prompt": "a cute cartoon creature munching one quick happy chomp", "duration": 0.6, "gain": 0.468, "variants": [{"file": "sfx/chomp-2.mp3", "gain": 0.479}]},
+    {"id": "megaRoar", "file": "sfx/megaRoar-1.mp3", "prompt": "a huge friendly storybook giant bellowing happily, deep booming proud roar that swells and fades, not scary", "duration": 2.6, "gain": 0.741, "variants": [{"file": "sfx/megaRoar-2.mp3", "gain": 0.741}]}
   ],
-  "music": [
-    { "id": "meadow", "external": true, "prompt": "Gentle cozy instrumental children's adventure music: warm acoustic guitar, soft marimba and glockenspiel, light strings, calm and sunny, relaxed 92 bpm, seamless loop, no vocals, no drums build-up, not intense", "lengthMs": 75000, "gain": 1 },
-    { "id": "battle", "external": true, "prompt": "Playful bouncy upbeat cartoon adventure instrumental: pizzicato strings, marimba, glockenspiel, light hand percussion, cheerful and energetic but friendly, around 112 bpm, seamless loop, no vocals, not intense or scary", "lengthMs": 75000, "gain": 1 }
-  ]
+  "music": []
 }

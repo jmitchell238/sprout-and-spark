@@ -1,51 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { AudioBus } from '../src/audio/audio';
-import { TRACKS, eventsAt, loopSeconds, midiToFreq, parseNotes, stepSeconds, stepTime, trackForScene } from '../src/audio/music';
-import { chooseSource, clipRate, clipUrl, musicClip, parseManifest, sfxClip } from '../src/audio/clips';
+import { clampScroll, creditsSections } from '../src/render/credits';
+import { clipRate, clipUrl, parseManifest, pickTake, sfxClip, takes, wanders } from '../src/audio/clips';
+import { PLACES, SONGS, scenePlace, songLines, worldPlace } from '../src/audio/songs';
+import worlds from '../data/worlds.json';
+import manifestJson from '../public/audio/manifest.json';
 import sounds from '../data/sounds.json';
 import { CUE_GAP, cueLength, cueVoices, mergeFreq, mergeMidi, shootBend, type Cue } from '../src/audio/sfx';
 
 const CUES: Cue[] = ['tap', 'drop', 'merge', 'mix', 'champion', 'hatch', 'lucky', 'buy', 'sell', 'nope', 'shoot', 'hit', 'win', 'lose', 'button', 'page', 'stomp', 'roar', 'chomp', 'megaRoar'];
-
-describe('music helpers', () => {
-  it('turns notes into frequencies', () => {
-    expect(midiToFreq(69)).toBeCloseTo(440);
-    expect(midiToFreq(81)).toBeCloseTo(880);
-    expect(midiToFreq(60)).toBeCloseTo(261.63, 1);
-  });
-  it('parses note text with lengths and rests', () => {
-    const { notes, steps } = parseNotes('C5 -:2 E5:3 F#4');
-    expect(steps).toBe(7);
-    expect(notes.map((n) => [n.step, n.midi, n.len])).toEqual([
-      [0, 72, 1],
-      [3, 76, 3],
-      [6, 66, 1],
-    ]);
-    expect(() => parseNotes('H9')).toThrow();
-  });
-  it('times steps from the tempo', () => {
-    const meadow = TRACKS.meadow;
-    expect(stepSeconds(meadow)).toBeCloseTo(60 / meadow.bpm / 2);
-    expect(stepTime(meadow, 8)).toBeCloseTo(8 * stepSeconds(meadow));
-    expect(loopSeconds(meadow)).toBeCloseTo(meadow.steps * stepSeconds(meadow));
-  });
-  it('has two whole-bar loops of 16 to 32 bars that stay inside their length', () => {
-    for (const track of Object.values(TRACKS)) {
-      expect(track.steps % 8).toBe(0);
-      expect(track.steps / 8).toBeGreaterThanOrEqual(16);
-      expect(track.steps / 8).toBeLessThanOrEqual(32);
-      for (const n of [...track.lead, ...track.bass]) expect(n.step).toBeLessThan(track.steps);
-      expect(eventsAt(track, 0).lead).not.toBeNull();
-    }
-    expect(TRACKS.battle.bpm).toBeGreaterThan(TRACKS.meadow.bpm);
-  });
-  it('picks a track per scene', () => {
-    for (const s of ['Title', 'Board', 'Shop', 'Book', 'Map', 'Settings']) expect(trackForScene(s)).toBe('meadow');
-    expect(trackForScene('Fight')).toBe('battle');
-    expect(trackForScene('Boot')).toBeNull();
-    expect(trackForScene('Debug')).toBeNull();
-  });
-});
 
 describe('sound helpers', () => {
   it('raises the merge pitch with the result level', () => {
@@ -93,51 +56,105 @@ describe('the secret monster cues', () => {
 });
 
 describe('audio bus in Node', () => {
-  it('never makes an audio context, and remembers the wanted track', () => {
+  it('never makes an audio context, and remembers the wanted songs', () => {
     const bus = new AudioBus();
     bus.unlock();
     expect(bus.unlocked).toBe(false);
     bus.play('merge', 3);
-    bus.enterScene('Board');
-    expect(bus.track).toBe('meadow');
+    bus.enterScene('Board', 'mars');
+    expect(bus.place).toBe('space');
     bus.enterScene('Boot');
-    expect(bus.track).toBe('meadow');
+    bus.enterScene('Settings');
+    expect(bus.place).toBe('space');
     bus.enterScene('Fight');
-    expect(bus.track).toBe('battle');
-    expect(bus.playing).toBeNull();
+    expect(bus.place).toBe('fight');
+    bus.leaveFight();
+    expect(bus.place).toBe('space');
+    bus.enterScene('Title');
+    expect(bus.place).toBe('home');
+    bus.enterScene('Shop');
+    expect(bus.place).toBe('space');
     bus.setSettings({ sound: false, music: false });
+  });
+});
+
+const onDisk = Object.keys(import.meta.glob('../public/audio/{music,sfx}/*.mp3', { query: '?url' })).map((p) => p.replace('../public/', ''));
+
+describe('where the songs play', () => {
+  it('every world has a list of its own choosing', () => {
+    for (const world of worlds.worlds) expect(PLACES[worldPlace(world.id)]).toBeDefined();
+    expect(worlds.worlds.length).toBe(12);
+  });
+  it('every list has at least two songs, so nothing loops back to back', () => {
+    for (const place of Object.values(PLACES)) expect(new Set(place.ids).size).toBeGreaterThanOrEqual(2);
+  });
+  it('all eleven songs are used, have their file and are credited', () => {
+    expect(SONGS).toHaveLength(11);
+    const used = new Set(Object.values(PLACES).flatMap((p) => p.ids));
+    expect([...used].sort()).toEqual(SONGS.map((s) => s.id).sort());
+    for (const song of SONGS) expect(onDisk).toContain(song.file);
+    expect(songLines()).toHaveLength(11);
+    for (const song of SONGS) expect(songLines().join(' ')).toContain(song.source);
+  });
+  it('gives the four space worlds the space songs and fights their own', () => {
+    for (const id of ['space', 'sun', 'mars', 'saturn']) expect(PLACES[worldPlace(id)]!.ids).toContain('jellyfish-in-space');
+    expect(scenePlace('Fight', 'meadow')).toBe('fight');
+    expect(PLACES['fight']!.ids).toEqual(['march-of-the-spoons', 'childrens-march']);
+  });
+});
+
+describe('the credits screen', () => {
+  it('names every song and the effects', () => {
+    const words = creditsSections().flatMap((s) => s.paragraphs).join(' ');
+    for (const song of SONGS) expect(words).toContain(song.title);
+    expect(words).toContain('ElevenLabs');
+    expect(clampScroll(999, 500, 800)).toBe(0);
+    expect(clampScroll(999, 1500, 800)).toBe(700);
   });
 });
 
 describe('recorded clips', () => {
   const manifest = parseManifest({
-    sfx: { tap: { file: 'sfx/tap.mp3', gain: 0.8 }, bad: { gain: 1 }, loud: { file: 'sfx/loud.mp3', gain: 9 } },
-    music: { meadow: { file: 'music/meadow.mp3' } },
+    sfx: {
+      tap: { file: 'sfx/tap.mp3', gain: 0.8, variants: [{ file: 'sfx/tap-1.mp3', gain: 1.2, rate: 0.9 }, { gain: 1 }] },
+      bad: { gain: 1 },
+      loud: { file: 'sfx/loud.mp3', gain: 99 },
+    },
   });
   it('looks clips up and ignores bad entries', () => {
-    expect(sfxClip(manifest, 'tap')).toEqual({ file: 'sfx/tap.mp3', gain: 0.8 });
+    expect(takes(sfxClip(manifest, 'tap')!)).toEqual([
+      { file: 'sfx/tap.mp3', gain: 0.8 },
+      { file: 'sfx/tap-1.mp3', gain: 1.2, rate: 0.9 },
+    ]);
     expect(sfxClip(manifest, 'merge')).toBeNull();
-    expect(musicClip(manifest, 'meadow')?.gain).toBe(1);
-    expect(musicClip(manifest, 'battle')).toBeNull();
     expect(manifest.sfx['bad']).toBeUndefined();
     expect(manifest.sfx['loud']?.gain).toBe(1);
-    expect(parseManifest(null)).toEqual({ sfx: {}, music: {} });
-    expect(parseManifest('x')).toEqual({ sfx: {}, music: {} });
+    expect(parseManifest(null)).toEqual({ sfx: {} });
+    expect(parseManifest('x')).toEqual({ sfx: {} });
+  });
+  it('never picks the same take twice running', () => {
+    const all = takes(sfxClip(manifest, 'tap')!);
+    for (const random of [0, 0.5, 0.99]) expect(pickTake(all, 'sfx/tap.mp3', random)!.file).toBe('sfx/tap-1.mp3');
+    expect(pickTake(all.slice(0, 1), 'sfx/tap.mp3', 0.5)!.file).toBe('sfx/tap.mp3');
+    expect(pickTake([], undefined, 0.5)).toBeNull();
+  });
+  it('the shipped manifest has every take on disk and variants for the sounds heard all the time', () => {
+    const shipped = parseManifest(manifestJson);
+    for (const entry of Object.values(shipped.sfx)) for (const t of takes(entry!)) expect(onDisk).toContain(`audio/${t.file}`);
+    for (const cue of ['merge', 'tap', 'drop', 'hit', 'shoot'] as const) expect(takes(sfxClip(shipped, cue)!)).toHaveLength(3);
+    for (const cue of CUES) expect(sfxClip(shipped, cue)).not.toBeNull();
+    expect(wanders('tap')).toBe(true);
+    expect(wanders('merge')).toBe(false);
   });
   it('raises merge speed from 1.0 to 1.6 with the level', () => {
     expect(clipRate('merge', 1)).toBeCloseTo(1);
     expect(clipRate('merge', 10)).toBeCloseTo(1.6);
     for (let level = 1; level < 10; level++) expect(clipRate('mix', level + 1)).toBeGreaterThan(clipRate('mix', level));
     expect(clipRate('merge', 99)).toBeCloseTo(1.6);
+    expect(clipRate('megaRoar', 8)).toBeCloseTo(0.75);
     expect(clipRate('tap', 7)).toBe(1);
     expect(clipRate('shoot', 0.7)).toBeCloseTo(0.7);
     expect(clipRate('shoot', 0)).toBe(1);
-  });
-  it('falls back to the synth unless the clip is loaded', () => {
-    const entry = { file: 'sfx/tap.mp3', gain: 1 };
-    expect(chooseSource(entry, true)).toBe('clip');
-    expect(chooseSource(entry, false)).toBe('synth');
-    expect(chooseSource(null, true)).toBe('synth');
   });
   it('builds urls under the base path', () => {
     expect(clipUrl('/sprout-and-spark/', 'sfx/tap.mp3')).toBe('/sprout-and-spark/audio/sfx/tap.mp3');

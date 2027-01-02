@@ -1,0 +1,47 @@
+{
+  "_note": "Where each song plays. gap is the quiet between songs in seconds; an interlude gives the song it interrupted back afterwards. worlds: which list each world of data/worlds.json uses. more: credits for the songs not listed in data/tracks.json.",
+  "places": {
+    "home": { "ids": ["cozy-puzzle", "life-of-riley", "carefree"], "gap": [10, 30] },
+    "frosty": { "ids": ["enchanted-valley", "carefree", "cozy-puzzle"], "gap": [10, 40] },
+    "wild": { "ids": ["savannah-sketch", "flying-kerfuffle", "sunflower-dance-party"], "gap": [10, 40] },
+    "bright": { "ids": ["sunflower-dance-party", "pookatori-and-friends", "flying-kerfuffle", "life-of-riley"], "gap": [10, 40] },
+    "space": { "ids": ["jellyfish-in-space", "enchanted-valley", "pookatori-and-friends"], "gap": [10, 40] },
+    "fight": { "ids": ["march-of-the-spoons", "childrens-march"], "gap": [1, 4], "interlude": true }
+  },
+  "worlds": {
+    "meadow": "home",
+    "snow": "frosty",
+    "crystal": "frosty",
+    "moon": "wild",
+    "dino": "wild",
+    "star": "frosty",
+    "robot": "bright",
+    "candy": "bright",
+    "space": "space",
+    "sun": "space",
+    "mars": "space",
+    "saturn": "space"
+  },
+  "more": [
+    {
+      "id": "cozy-puzzle",
+      "file": "audio/music/cozy-puzzle.mp3",
+      "title": "Cozy Puzzle In-Game 3",
+      "author": "MintoDog",
+      "source": "https://opengameart.org/content/cozy-puzzle-in-game-3",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": "converted, volume adjusted and faded"
+    },
+    {
+      "id": "childrens-march",
+      "file": "audio/music/childrens-march.mp3",
+      "title": "Children's March Theme",
+      "author": "Cleyton Kauffman",
+      "source": "https://opengameart.org/content/childrens-march-theme",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": "converted, volume adjusted and faded"
+    }
+  ]
+}
